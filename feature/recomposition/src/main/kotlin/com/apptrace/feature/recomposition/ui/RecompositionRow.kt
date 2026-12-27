@@ -1,7 +1,8 @@
 package com.apptrace.feature.recomposition.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,10 +27,12 @@ import com.apptrace.feature.recomposition.tracker.RecompositionEntry
 import com.apptrace.feature.recomposition.tracker.RecompositionStability
 import java.util.Locale
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RecompositionRow(
     entry: RecompositionEntry,
     palette: AppTracePalette,
+    onClick: () -> Unit = {},
     onCopy: () -> Unit,
 ) {
     val badgeColor = when (entry.stability) {
@@ -44,7 +47,10 @@ internal fun RecompositionRow(
         horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onCopy)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onCopy,
+            )
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Column(

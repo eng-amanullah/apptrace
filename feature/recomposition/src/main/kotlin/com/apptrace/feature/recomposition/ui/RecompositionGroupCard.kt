@@ -24,6 +24,7 @@ internal fun RecompositionGroupCard(
     isExpanded: Boolean,
     palette: AppTracePalette,
     onToggleExpanded: () -> Unit,
+    onEntryClick: (RecompositionEntry) -> Unit,
     onCopy: (RecompositionEntry) -> Unit,
 ) {
     val totalRecomps = entries.sumOf { it.count }
@@ -44,6 +45,7 @@ internal fun RecompositionGroupCard(
             RecompositionRow(
                 entry = entry,
                 palette = palette,
+                onClick = { onEntryClick(entry) },
                 onCopy = { onCopy(entry) },
             )
             if (index < entries.lastIndex) {
@@ -70,6 +72,7 @@ private fun RecompositionGroupCardPreview() {
             isExpanded = false,
             palette = LocalAppTracePalette.current,
             onToggleExpanded = {},
+            onEntryClick = {},
             onCopy = {},
         )
     }

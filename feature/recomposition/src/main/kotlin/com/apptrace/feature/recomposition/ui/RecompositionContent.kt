@@ -105,6 +105,7 @@ fun RecompositionContent(
     val chipRowState = rememberLazyListState()
     var activeFilter by remember { mutableStateOf(value = "ALL") }
     var searchQuery by remember { mutableStateOf(value = "") }
+    var selectedEntry by remember { mutableStateOf<RecompositionEntry?>(value = null) }
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
     val groupEnabled = LocalAppTraceSettings.current.groupRecompositionItemsEnabled
     LaunchedEffect(key1 = searchVisible) {
@@ -234,6 +235,7 @@ fun RecompositionContent(
                                         isExpanded = isExpanded,
                                         palette = palette,
                                         onToggleExpanded = { expandedGroups[tag] = !isExpanded },
+                                        onEntryClick = { entry -> selectedEntry = entry },
                                         onCopy = { entry ->
                                             val rateStr = String.format(Locale.US, "%.1f/s", entry.ratePerSecond)
                                             onIntent(
@@ -249,6 +251,7 @@ fun RecompositionContent(
                                     RecompositionRow(
                                         entry = entry,
                                         palette = palette,
+                                        onClick = { selectedEntry = entry },
                                         onCopy = {
                                             val rateStr = String.format(Locale.US, "%.1f/s", entry.ratePerSecond)
                                             onIntent(
@@ -270,6 +273,7 @@ fun RecompositionContent(
                                 RecompositionRow(
                                     entry = entry,
                                     palette = palette,
+                                    onClick = { selectedEntry = entry },
                                     onCopy = {
                                         val rateStr = String.format(Locale.US, "%.1f/s", entry.ratePerSecond)
                                         onIntent(
@@ -287,6 +291,23 @@ fun RecompositionContent(
                 }
             }
         }
+    }
+
+    selectedEntry?.let { entry ->
+        RecompositionDetailSheet(
+            entry = entry,
+            palette = palette,
+            onCopy = {
+                val rateStr = String.format(Locale.US, "%.1f/s", entry.ratePerSecond)
+                onIntent(
+                    InspectorIntent.CopyText(
+                        label = entry.name,
+                        text = "${entry.name}: ${entry.count}x ($rateStr, ${entry.stability.label})",
+                    ),
+                )
+            },
+            onDismissRequest = { selectedEntry = null },
+        )
     }
 }
 

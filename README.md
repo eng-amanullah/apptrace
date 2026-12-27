@@ -134,11 +134,11 @@ pluginManagement {
 
 ```kotlin
 plugins {
-    id("com.apptrace.compose-tracker") version "1.0.17"
+    id("com.apptrace.compose-tracker") version "1.0.18"
 }
 
 dependencies {
-    debugImplementation("com.github.eng-amanullah.apptrace:apptrace:1.0.17")
+    debugImplementation("com.github.eng-amanullah.apptrace:apptrace:1.0.18")
     // No releaseImplementation needed!
 }
 ```
@@ -152,7 +152,7 @@ dependencies {
 If you want to call `AppTrace.logEvent(...)`, `AppTrace.addMockRule(...)`, `AppTrace.Overlay { ... }`, etc. inside `src/main/` without `src/debug/` source sets:
 
 ```kotlin
-val appTraceVersion = "1.0.17"
+val appTraceVersion = "1.0.18"
 
 dependencies {
     debugImplementation("com.github.eng-amanullah.apptrace:apptrace:$appTraceVersion")
@@ -172,7 +172,7 @@ val client = OkHttpClient.Builder()
 
 ```toml
 [versions]
-apptrace = "1.0.17"
+apptrace = "1.0.18"
 
 [libraries]
 apptrace-debug = { group = "com.github.eng-amanullah.apptrace", name = "apptrace", version.ref = "apptrace" }
