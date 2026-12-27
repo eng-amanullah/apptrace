@@ -1,6 +1,6 @@
 # AppTrace Android
 
-[![JitPack](https://jitpack.io/v/eng-amanullah/apptrace-android.svg)](https://jitpack.io/#eng-amanullah/apptrace-android)
+[![JitPack](https://jitpack.io/v/eng-amanullah/apptrace.svg)](https://jitpack.io/#eng-amanullah/apptrace)
 [![Platform](https://img.shields.io/badge/platform-Android-3DDC84.svg)](https://developer.android.com)
 [![API](https://img.shields.io/badge/minSdk-24%2B-blue.svg)](https://android-arsenal.com/api?level=24)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.x-7F52FF.svg)](https://kotlinlang.org)
