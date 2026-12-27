@@ -48,6 +48,10 @@ tasks.named("compileKotlin") {
     dependsOn(generateAppTraceVersion)
 }
 
+tasks.matching { it.name == "sourcesJar" || it.name == "kotlinSourcesJar" }.configureEach {
+    dependsOn(generateAppTraceVersion)
+}
+
 dependencies {
     api(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.serialization.json)
