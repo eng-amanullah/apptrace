@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.common.version.AppTraceVersion
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.ClearFeedConfirmSheet
 import com.apptrace.core.ui.common.CommonActionSheet
@@ -239,7 +240,7 @@ fun InspectorHubContent(
 
                 else -> {
                     Text(
-                        text = "v1.0.14",
+                        text = "v${AppTraceVersion.NAME}",
                         fontFamily = FontFamily.Monospace,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,

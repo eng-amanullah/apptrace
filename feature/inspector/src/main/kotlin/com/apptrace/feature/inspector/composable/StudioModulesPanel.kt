@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.common.version.AppTraceVersion
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -37,9 +38,6 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.inspector.devtools.DeviceStudioModuleSpec
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry
-
-private const val JITPACK_GROUP = "com.github.eng-amanullah.apptrace-android"
-private const val JITPACK_VERSION = "1.0.14"
 
 /**
  * Fallback module list shown inside Device Studio when no plugin tab is active.
@@ -95,7 +93,7 @@ internal fun StudioModulesPanel(
             val isInstalled = plugin != null
             val isEnabled = isInstalled && spec.key !in disabledKeys
             val depLine =
-                """debugImplementation("$JITPACK_GROUP:${spec.artifactId}:$JITPACK_VERSION")"""
+                """debugImplementation("${AppTraceVersion.GROUP}:${spec.artifactId}:${AppTraceVersion.NAME}")"""
 
             Column(
                 verticalArrangement = Arrangement.spacedBy(space = 8.dp),

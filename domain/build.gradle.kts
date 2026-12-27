@@ -6,13 +6,13 @@ plugins {
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    sourceCompatibility = rootProject.extra["apptraceJavaVersion"] as JavaVersion
+    targetCompatibility = rootProject.extra["apptraceJavaVersion"] as JavaVersion
 }
 
 kotlin {
     compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
+        jvmTarget.set(JvmTarget.fromTarget((rootProject.extra["apptraceJavaVersion"] as JavaVersion).toString()))
     }
 }
 

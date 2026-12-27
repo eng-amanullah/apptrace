@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.apptrace.core.common.version.AppTraceVersion
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -43,9 +44,6 @@ import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry
 import com.apptrace.feature.inspector.devtools.ScreensStudioPlugin
 import com.apptrace.feature.inspector.mvi.InspectorIntent
-
-private const val JITPACK_GROUP = "com.github.eng-amanullah.apptrace-android"
-private const val JITPACK_VERSION = "1.0.14"
 
 @Composable
 private fun localizedStudioPluginLabel(plugin: DeviceStudioPlugin): String = when (plugin.key) {
@@ -231,7 +229,7 @@ fun DeviceStudioScreen(
                     onOpenPlugin = { key -> selectedKey = key },
                     onCopyDependency = { spec ->
                         val snippet =
-                            """debugImplementation("$JITPACK_GROUP:${spec.artifactId}:$JITPACK_VERSION")"""
+                            """debugImplementation("${AppTraceVersion.GROUP}:${spec.artifactId}:${AppTraceVersion.NAME}")"""
                         onIntent(
                             InspectorIntent.CopyText(
                                 label = spec.artifactId,

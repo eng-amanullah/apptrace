@@ -123,7 +123,7 @@ pluginManagement {
     resolutionStrategy {
         eachPlugin {
             if (requested.id.id == "com.apptrace.compose-tracker") {
-                useModule("com.github.eng-amanullah.apptrace-android:compose-gradle-plugin:${requested.version}")
+                useModule("com.github.eng-amanullah.apptrace:compose-gradle-plugin:${requested.version}")
             }
         }
     }
@@ -134,11 +134,11 @@ pluginManagement {
 
 ```kotlin
 plugins {
-    id("com.apptrace.compose-tracker") version "1.0.14"
+    id("com.apptrace.compose-tracker") version "1.0.15"
 }
 
 dependencies {
-    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:1.0.14")
+    debugImplementation("com.github.eng-amanullah.apptrace:apptrace:1.0.15")
     // No releaseImplementation needed!
 }
 ```
@@ -152,11 +152,11 @@ dependencies {
 If you want to call `AppTrace.logEvent(...)`, `AppTrace.addMockRule(...)`, `AppTrace.Overlay { ... }`, etc. inside `src/main/` without `src/debug/` source sets:
 
 ```kotlin
-val appTraceVersion = "1.0.14"
+val appTraceVersion = "1.0.15"
 
 dependencies {
-    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:$appTraceVersion")
-    releaseImplementation("com.github.eng-amanullah.apptrace-android:apptrace-no-op:$appTraceVersion")
+    debugImplementation("com.github.eng-amanullah.apptrace:apptrace:$appTraceVersion")
+    releaseImplementation("com.github.eng-amanullah.apptrace:apptrace-no-op:$appTraceVersion")
 }
 ```
 
@@ -172,11 +172,11 @@ val client = OkHttpClient.Builder()
 
 ```toml
 [versions]
-apptrace = "1.0.14"
+apptrace = "1.0.15"
 
 [libraries]
-apptrace-debug = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace", version.ref = "apptrace" }
-apptrace-noop = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace-no-op", version.ref = "apptrace" }
+apptrace-debug = { group = "com.github.eng-amanullah.apptrace", name = "apptrace", version.ref = "apptrace" }
+apptrace-noop = { group = "com.github.eng-amanullah.apptrace", name = "apptrace-no-op", version.ref = "apptrace" }
 ```
 
 ```kotlin

@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace = "com.apptrace.sample"
-    compileSdk = 36
+    compileSdk = rootProject.extra["apptraceCompileSdk"] as Int
 
     defaultConfig {
         applicationId = "com.apptrace.sample"
-        minSdk = 24
-        targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.14"
+        minSdk = rootProject.extra["apptraceMinSdk"] as Int
+        targetSdk = rootProject.extra["apptraceTargetSdk"] as Int
+        versionCode = rootProject.extra["apptraceVersionCode"] as Int
+        versionName = rootProject.extra["apptraceVersionName"] as String
     }
 
     buildFeatures {
@@ -21,12 +21,12 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = rootProject.extra["apptraceJavaVersion"] as JavaVersion
+        targetCompatibility = rootProject.extra["apptraceJavaVersion"] as JavaVersion
     }
 
     kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
+        jvmTarget = (rootProject.extra["apptraceJavaVersion"] as JavaVersion).toString()
     }
 }
 

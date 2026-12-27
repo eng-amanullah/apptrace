@@ -4,12 +4,12 @@ plugins {
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    sourceCompatibility = rootProject.extra["apptraceJavaVersion"] as JavaVersion
+    targetCompatibility = rootProject.extra["apptraceJavaVersion"] as JavaVersion
 }
 
 kotlin {
-    jvmToolchain(17)
+    jvmToolchain((rootProject.extra["apptraceJavaVersion"] as JavaVersion).majorVersion.toInt())
 }
 
 gradlePlugin {

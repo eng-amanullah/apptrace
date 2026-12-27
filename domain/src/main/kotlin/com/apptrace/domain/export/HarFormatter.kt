@@ -1,7 +1,7 @@
 package com.apptrace.domain.export
 
 import com.apptrace.core.common.constants.AppTraceConstants
-
+import com.apptrace.core.common.version.AppTraceVersion
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
@@ -28,7 +28,7 @@ object HarFormatter {
                 put("version", "1.2")
                 putJsonObject("creator") {
                     put("name", "AppTrace Android")
-                    put("version", "1.0.14")
+                    put("version", AppTraceVersion.NAME)
                 }
                 put(key = "entries", element = buildJsonArray {
                     logs.forEach { log ->

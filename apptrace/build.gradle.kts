@@ -8,10 +8,10 @@ plugins {
 
 android {
     namespace = "com.apptrace"
-    compileSdk = 36
+    compileSdk = rootProject.extra["apptraceCompileSdk"] as Int
 
     defaultConfig {
-        minSdk = 24
+        minSdk = rootProject.extra["apptraceMinSdk"] as Int
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -20,12 +20,12 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = rootProject.extra["apptraceJavaVersion"] as JavaVersion
+        targetCompatibility = rootProject.extra["apptraceJavaVersion"] as JavaVersion
     }
 
     kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
+        jvmTarget = (rootProject.extra["apptraceJavaVersion"] as JavaVersion).toString()
     }
 }
 

@@ -15,12 +15,21 @@ plugins {
 val publishGroupId: String =
     (findProperty("GROUP") as? String)
         ?: System.getenv("GROUP")
-        ?: "com.github.eng-amanullah.apptrace-android"
+        ?: (findProperty("APPTRACE_GROUP") as String)
 
 val publishVersionName: String =
     (findProperty("VERSION") as? String)
         ?: System.getenv("VERSION")
-        ?: "1.0.14"
+        ?: (findProperty("APPTRACE_VERSION_NAME") as String)
+
+// Shared with subprojects (SDK levels, Java toolchain, version, generated AppTraceVersion in core:common).
+extra["apptraceGroup"] = publishGroupId
+extra["apptraceVersionName"] = publishVersionName
+extra["apptraceVersionCode"] = (findProperty("APPTRACE_VERSION_CODE") as String).toInt()
+extra["apptraceCompileSdk"] = (findProperty("APPTRACE_COMPILE_SDK") as String).toInt()
+extra["apptraceMinSdk"] = (findProperty("APPTRACE_MIN_SDK") as String).toInt()
+extra["apptraceTargetSdk"] = (findProperty("APPTRACE_TARGET_SDK") as String).toInt()
+extra["apptraceJavaVersion"] = JavaVersion.toVersion((findProperty("APPTRACE_JAVA_VERSION") as String).toInt())
 
 subprojects {
     val publishArtifactId = path.removePrefix(":").replace(":", "-")

@@ -5,20 +5,20 @@ plugins {
 
 android {
     namespace = "com.apptrace.data"
-    compileSdk = 36
+    compileSdk = rootProject.extra["apptraceCompileSdk"] as Int
 
     defaultConfig {
-        minSdk = 24
+        minSdk = rootProject.extra["apptraceMinSdk"] as Int
         consumerProguardFiles("consumer-rules.pro")
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = rootProject.extra["apptraceJavaVersion"] as JavaVersion
+        targetCompatibility = rootProject.extra["apptraceJavaVersion"] as JavaVersion
     }
 
     kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
+        jvmTarget = (rootProject.extra["apptraceJavaVersion"] as JavaVersion).toString()
     }
 
     testOptions {
