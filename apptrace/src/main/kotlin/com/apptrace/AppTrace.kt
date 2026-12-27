@@ -151,6 +151,7 @@ object AppTrace {
     private var dbScanner: LocalDbScanner? = null
     private var application: Application? = null
     private var permissionLifecycleCallbacks: Application.ActivityLifecycleCallbacks? = null
+    private var bubbleBackgroundCallbacks: Application.ActivityLifecycleCallbacks? = null
     private val dbScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var notificationsEnabled: Boolean = false
     private val notificationPermissionRequested = AtomicBoolean(false)
@@ -370,6 +371,7 @@ object AppTrace {
             )
             container.notificationService = service
             service.start()
+            registerBubbleBackgroundRefresher(appContext = appContext)
         }
 
         registerAutoPermissionRequester(appContext = appContext)
@@ -449,6 +451,7 @@ object AppTrace {
         container.notificationService?.stop()
         container.notificationService = null
         unregisterAutoPermissionRequester()
+        unregisterBubbleBackgroundRefresher()
         ActivityLifecycleTracker.uninstall()
         notificationPermissionRequested.set(false)
         application = null
@@ -480,6 +483,45 @@ object AppTrace {
         }
         app.registerActivityLifecycleCallbacks(callbacks)
         permissionLifecycleCallbacks = callbacks
+    }
+
+    /**
+     * Android suppresses bubbles posted while the posting app is in the foreground, so a
+     * bubble enabled from Settings stays hidden until the app next goes to background.
+     * Re-show the bubble when the last started activity stops.
+     */
+    private fun registerBubbleBackgroundRefresher(appContext: Context) {
+        if (bubbleBackgroundCallbacks != null) return
+        val app = application ?: (appContext as? Application) ?: return
+        var startedActivities = 0
+        val callbacks = object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityStarted(activity: Activity) {
+                startedActivities++
+            }
+
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) {
+                startedActivities = (startedActivities - 1).coerceAtLeast(0)
+                if (startedActivities > 0) return
+                val service = container.notificationService ?: return
+                if (container.settingsRepository.settings.value.floatingBubbleEnabled) {
+                    service.showBubble(autoExpand = false)
+                }
+            }
+
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        }
+        app.registerActivityLifecycleCallbacks(callbacks)
+        bubbleBackgroundCallbacks = callbacks
+    }
+
+    private fun unregisterBubbleBackgroundRefresher() {
+        val callbacks = bubbleBackgroundCallbacks ?: return
+        bubbleBackgroundCallbacks = null
+        application?.unregisterActivityLifecycleCallbacks(callbacks)
     }
 
     private fun unregisterAutoPermissionRequester() {
