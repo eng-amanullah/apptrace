@@ -2,7 +2,6 @@ package com.apptrace.feature.inspector.composable
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -27,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,7 +39,7 @@ import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry
 
 private const val JITPACK_GROUP = "com.github.eng-amanullah.apptrace-android"
-private const val JITPACK_VERSION = "1.0.13"
+private const val JITPACK_VERSION = "1.0.14"
 
 /**
  * Fallback module list shown inside Device Studio when no plugin tab is active.
@@ -97,7 +94,8 @@ internal fun StudioModulesPanel(
             val plugin = installedByKey[spec.key]
             val isInstalled = plugin != null
             val isEnabled = isInstalled && spec.key !in disabledKeys
-            val depLine = """debugImplementation("$JITPACK_GROUP:${spec.artifactId}:$JITPACK_VERSION")"""
+            val depLine =
+                """debugImplementation("$JITPACK_GROUP:${spec.artifactId}:$JITPACK_VERSION")"""
 
             Column(
                 verticalArrangement = Arrangement.spacedBy(space = 8.dp),
