@@ -9,48 +9,84 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import kotlinx.coroutines.launch
 
 /**
- * Composite [DeviceStudioPlugin] unifying **Lifecycle** (Activity, Fragment, and Screen
- * timeline) and **Compose** (recomposition counts & stability) under one **Screens** tab
- * so Device Studio stays a clean 5-tab bar without hiding daily tools behind a menu.
+ * Composite [DeviceStudioPlugin] unifying **Lifecycle** and **Compose** under one Screens tab.
  */
 internal class ScreensStudioPlugin(
     private val lifecyclePlugin: DeviceStudioPlugin,
     private val recompositionPlugin: DeviceStudioPlugin,
 ) : DeviceStudioPlugin {
+    private var activeChild: DeviceStudioPlugin? = null
+    private var activeChildVisitId: String? = null
+
+    override fun onVisitStarted(visitId: String) {
+        startChild(lifecyclePlugin)
+    }
+
+    override fun onVisitEnded(visitId: String): Map<String, String> {
+        finishChild()
+        return emptyMap()
+    }
+
+    private fun startChild(plugin: DeviceStudioPlugin) {
+        if (activeChild?.key == plugin.key) return
+        finishChild()
+        val visit = DeviceStudioVisitManager.begin(plugin.key)
+        activeChild = plugin
+        activeChildVisitId = visit.visitId
+        plugin.onVisitStarted(visit.visitId)
+    }
+
+    private fun finishChild() {
+        val plugin = activeChild ?: return
+        val visitId = activeChildVisitId ?: return
+        val summary = plugin.onVisitEnded(visitId)
+        DeviceStudioVisitManager.finish(plugin.key, visitId, summary)
+        activeChild = null
+        activeChildVisitId = null
+    }
     override val key: String = KEY
     override val label: String = "Screens"
-    override val description: String = "Lifecycle timeline (Activity, Fragment, Screen) and Compose recompositions."
+    override val description: String = "Lifecycle timeline and Compose recompositions."
     override val icon: ImageVector = Icons.Rounded.Layers
     override val artifactId: String = "apptrace"
     override val supportsSearch: Boolean = true
     override val supportsClear: Boolean = true
 
-    override fun onClose() {
-        lifecyclePlugin.onClose()
-        recompositionPlugin.onClose()
-    }
+    override fun onClose() = Unit
 
     @Composable
     override fun Content(
         palette: AppTracePalette,
         onIntent: (intent: InspectorIntent) -> Unit,
     ) {
-        Content(
+        ContentInternal(
             palette = palette,
             searchVisible = false,
             clearTrigger = 0,
+            searchToggleCount = null,
+            searchQuery = "",
+            onSearchQueryChanged = {},
+            onSearchVisibilityChanged = {},
             onIntent = onIntent,
         )
     }
@@ -62,12 +98,82 @@ internal class ScreensStudioPlugin(
         clearTrigger: Int,
         onIntent: (intent: InspectorIntent) -> Unit,
     ) {
+        ContentInternal(
+            palette = palette,
+            searchVisible = searchVisible,
+            clearTrigger = clearTrigger,
+            searchToggleCount = null,
+            searchQuery = "",
+            onSearchQueryChanged = {},
+            onSearchVisibilityChanged = {},
+            onIntent = onIntent,
+        )
+    }
+
+    @Composable
+    override fun ContentWithSearchToggle(
+        palette: AppTracePalette,
+        searchToggleCount: Int,
+        searchVisible: Boolean,
+        searchQuery: String,
+        onSearchQueryChanged: (String) -> Unit,
+        clearTrigger: Int,
+        onSearchVisibilityChanged: (Boolean) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
+    ) {
+        ContentInternal(
+            palette = palette,
+            searchVisible = searchVisible,
+            clearTrigger = clearTrigger,
+            searchToggleCount = searchToggleCount,
+            searchQuery = searchQuery,
+            onSearchQueryChanged = onSearchQueryChanged,
+            onSearchVisibilityChanged = onSearchVisibilityChanged,
+            onIntent = onIntent,
+        )
+    }
+
+    @Composable
+    private fun ContentInternal(
+        palette: AppTracePalette,
+        searchVisible: Boolean,
+        clearTrigger: Int,
+        searchToggleCount: Int?,
+        searchQuery: String,
+        onSearchQueryChanged: (String) -> Unit,
+        onSearchVisibilityChanged: (Boolean) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
+    ) {
         val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
         val scope = rememberCoroutineScope()
+        val searchByTab = rememberSaveable(saver = SaveableBooleanMap.saver) {
+            mutableStateMapOf<String, Boolean>()
+        }
+        var handledToggleCount by remember { mutableIntStateOf(searchToggleCount ?: 0) }
         val tabs = listOf(
             CommonTabItem(label = stringResource(id = R.string.apptrace_studio_tab_lifecycle)),
             CommonTabItem(label = stringResource(id = R.string.apptrace_studio_tab_compose)),
         )
+
+        fun tabKey(page: Int): String = if (page == 0) "lifecycle" else "compose"
+
+        LaunchedEffect(searchToggleCount) {
+            val count = searchToggleCount ?: return@LaunchedEffect
+            if (count != handledToggleCount) {
+                handledToggleCount = count
+                val key = tabKey(pagerState.currentPage)
+                val next = !(searchByTab[key] ?: false)
+                searchByTab[key] = next
+                onSearchVisibilityChanged(next)
+            }
+        }
+        LaunchedEffect(pagerState.currentPage) {
+            val plugin = if (pagerState.currentPage == 0) lifecyclePlugin else recompositionPlugin
+            startChild(plugin)
+            if (searchToggleCount != null) {
+                onSearchVisibilityChanged(searchByTab[tabKey(pagerState.currentPage)] ?: false)
+            }
+        }
 
         Column(modifier = Modifier.fillMaxSize()) {
             CommonTabBar(
@@ -86,10 +192,17 @@ internal class ScreensStudioPlugin(
                     .weight(weight = 1f),
             ) { page ->
                 val plugin = if (page == 0) lifecyclePlugin else recompositionPlugin
+                val pageSearchVisible = if (searchToggleCount == null) {
+                    searchVisible
+                } else {
+                    searchByTab[tabKey(page)] ?: false
+                }
                 Box(modifier = Modifier.fillMaxSize()) {
-                    plugin.Content(
+                    plugin.ContentWithSearchQuery(
                         palette = palette,
-                        searchVisible = searchVisible,
+                        searchVisible = pageSearchVisible,
+                        searchQuery = searchQuery,
+                        onSearchQueryChanged = onSearchQueryChanged,
                         clearTrigger = clearTrigger,
                         onIntent = onIntent,
                     )

@@ -66,6 +66,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             groupRecompositionItemsEnabled = prefs.getBoolean(KEY_GROUP_RECOMPOSITION_ITEMS, false),
             groupLeaksItemsEnabled = prefs.getBoolean(KEY_GROUP_LEAKS_ITEMS, false),
             groupLogcatItemsEnabled = prefs.getBoolean(KEY_GROUP_LOGCAT_ITEMS, false),
+            groupCurlItemsEnabled = prefs.getBoolean(KEY_GROUP_CURL_ITEMS, false),
             bubbleDockPosition = BubbleDockPosition.entries.firstOrNull { it.name == dockName }
                 ?: BubbleDockPosition.BOTTOM_RIGHT,
         )
@@ -98,6 +99,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
                 .putBoolean(KEY_GROUP_RECOMPOSITION_ITEMS, s.groupRecompositionItemsEnabled)
                 .putBoolean(KEY_GROUP_LEAKS_ITEMS, s.groupLeaksItemsEnabled)
                 .putBoolean(KEY_GROUP_LOGCAT_ITEMS, s.groupLogcatItemsEnabled)
+                .putBoolean(KEY_GROUP_CURL_ITEMS, s.groupCurlItemsEnabled)
                 .putString(KEY_DOCK, s.bubbleDockPosition.name)
         }
     }
@@ -129,6 +131,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         private const val KEY_GROUP_RECOMPOSITION_ITEMS = "group_recomposition_items_enabled"
         private const val KEY_GROUP_LEAKS_ITEMS = "group_leaks_items_enabled"
         private const val KEY_GROUP_LOGCAT_ITEMS = "group_logcat_items_enabled"
+        private const val KEY_GROUP_CURL_ITEMS = "group_curl_items_enabled"
         private const val KEY_DOCK = "bubble_dock_position"
     }
 }

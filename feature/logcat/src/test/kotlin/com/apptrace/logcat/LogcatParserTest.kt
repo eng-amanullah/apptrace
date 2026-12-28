@@ -23,6 +23,18 @@ class LogcatParserTest {
     }
 
     @Test
+    fun parseThreadTimeLine_preservesPidAndTid() {
+        val line = "12-24 14:29:38.227 25508 25519 I OkHttp: request sent"
+        val entry = LogcatParser.parseLine(id = 10L, line = line, targetPid = 25508)
+
+        assertNotNull(entry)
+        assertEquals(25508, entry?.pid)
+        assertEquals(25519, entry?.tid)
+        assertEquals("OkHttp", entry?.tag)
+        assertEquals("request sent", entry?.message)
+    }
+
+    @Test
     fun parseLine_paddedTagAndSpacedPid_matchesCleanly() {
         val ashmem = "12-24 14:29:40.228 E/ashmem  ( 2959): Pinning is deprecated since Android Q."
         val hwui = "12-24 14:29:40.239 W/HWUI    ( 2959): Unknown dataspace 0"

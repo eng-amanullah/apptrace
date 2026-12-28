@@ -39,7 +39,7 @@ import java.io.File
  * Device Tools section for browsing, previewing, and deleting host app internal files.
  */
 @Composable
-internal fun FileBrowserSection(palette: AppTracePalette) {
+internal fun FileBrowserSection(palette: AppTracePalette, refreshKey: Int = 0) {
     val context = LocalContext.current
     var rootIsCache by remember { mutableStateOf(value = true) }
     var refreshTick by remember { mutableIntStateOf(value = 0) }
@@ -50,7 +50,7 @@ internal fun FileBrowserSection(palette: AppTracePalette) {
     var previewTitle by remember { mutableStateOf<String?>(value = null) }
     var previewBody by remember { mutableStateOf<String?>(value = null) }
     var pendingDelete by remember { mutableStateOf<AppFileEntry?>(value = null) }
-    val entries = remember(key1 = currentDir, key2 = refreshTick) {
+    val entries = remember(key1 = currentDir, key2 = refreshTick, key3 = refreshKey) {
         AppFileBrowser.listEntries(currentDir)
     }
 

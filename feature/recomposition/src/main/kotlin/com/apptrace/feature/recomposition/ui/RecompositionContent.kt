@@ -1,6 +1,5 @@
 package com.apptrace.feature.recomposition.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +40,7 @@ import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScrollJumpBox
-import com.apptrace.core.ui.common.CommonSearchField
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
@@ -51,6 +51,8 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.recomposition.tracker.RecompositionEntry
 import com.apptrace.feature.recomposition.tracker.RecompositionStability
 import com.apptrace.feature.recomposition.tracker.RecompositionTracker
+import com.apptrace.feature.inspector.composable.DeviceStudioVisitHistorySection
+import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
 import kotlinx.coroutines.launch
@@ -60,7 +62,7 @@ import java.util.Locale
 fun RecompositionScreen(
     palette: AppTracePalette,
     onIntent: (intent: InspectorIntent) -> Unit,
-    searchVisible: Boolean = false,
+    searchQuery: String = "",
     clearTrigger: Int = 0,
 ) {
     val entries by RecompositionTracker.entries.collectAsState()
@@ -75,7 +77,7 @@ fun RecompositionScreen(
     RecompositionContent(
         entries = entries,
         palette = palette,
-        searchVisible = searchVisible,
+        searchQuery = searchQuery,
         onIntent = onIntent,
     )
 
@@ -99,18 +101,14 @@ fun RecompositionContent(
     entries: List<RecompositionEntry>,
     palette: AppTracePalette,
     onIntent: (intent: InspectorIntent) -> Unit,
-    searchVisible: Boolean = false,
+    searchQuery: String = "",
 ) {
     val filters = RecompositionTracker.FILTERS
     val chipRowState = rememberLazyListState()
     var activeFilter by remember { mutableStateOf(value = "ALL") }
-    var searchQuery by remember { mutableStateOf(value = "") }
     var selectedEntry by remember { mutableStateOf<RecompositionEntry?>(value = null) }
-    val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
+    val expandedGroups = rememberSaveable(saver = SaveableBooleanMap.saver) { mutableStateMapOf<String, Boolean>() }
     val groupEnabled = LocalAppTraceSettings.current.groupRecompositionItemsEnabled
-    LaunchedEffect(key1 = searchVisible) {
-        if (!searchVisible) searchQuery = ""
-    }
 
     val countsByFilter = remember(key1 = entries) {
         buildMap<String, Int> {
@@ -147,19 +145,6 @@ fun RecompositionContent(
             onSelectFilter = { filter -> activeFilter = filter },
         )
 
-        AnimatedVisibility(visible = searchVisible) {
-            CommonSearchField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = stringResource(id = R.string.apptrace_studio_recomp_search_hint),
-                palette = palette,
-                autoFocus = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            )
-        }
-
         if (entries.isNotEmpty()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -185,6 +170,23 @@ fun RecompositionContent(
             }
             HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
         }
+
+        val visitHistory by RecompositionTracker.history.collectAsState()
+        val activeVisit = DeviceStudioVisitManager.active("recomposition")
+        val visitDetails = buildMap {
+            activeVisit?.let { active ->
+                put(active.visitId, entries.map { "${it.name}: ${it.count}" })
+            }
+            visitHistory.forEach { snapshot ->
+                put(snapshot.visitId, snapshot.entries.map { "${it.name}: ${it.count} (${it.stability.label})" })
+            }
+        }
+        DeviceStudioVisitHistorySection(
+            toolKey = "recomposition",
+            palette = palette,
+            detailsByVisitId = visitDetails,
+            modifier = Modifier,
+        )
 
         Box(
             modifier = Modifier

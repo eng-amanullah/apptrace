@@ -40,6 +40,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,11 +53,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
+import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.common.CommonSelectionBar
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.CommonSummaryBar
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.components.MockConflictBottomSheet
@@ -83,15 +86,36 @@ fun MocksContent(
     activeCount: Int,
     groupByEndpoint: Boolean = true,
     isLoading: Boolean = false,
+    searchQuery: String = "",
     palette: AppTracePalette,
     onEvent: (event: MocksEvent) -> Unit,
     onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     val listState = rememberLazyListState()
     var pendingConflict by remember { mutableStateOf<Pair<MockRule, List<MockRule>>?>(value = null) }
-    val expandedOverrides = remember { mutableStateMapOf<String, Boolean>() }
-    var selectedRuleIds by remember { mutableStateOf(value = emptySet<String>()) }
+    val expandedOverrides = rememberSaveable(saver = SaveableBooleanMap.saver) {
+        mutableStateMapOf<String, Boolean>()
+    }
+    var selectedRuleIds by rememberSaveable { mutableStateOf(value = emptySet<String>()) }
     var showDeleteConfirm by remember { mutableStateOf(value = false) }
+    val visibleGroups = remember(groupedRules, searchQuery) {
+        val query = searchQuery.trim()
+        if (query.isEmpty()) {
+            groupedRules
+        } else {
+            groupedRules.mapNotNull { group ->
+                group.filter { rule ->
+                    rule.method.containsIgnoreCase(query) ||
+                        rule.pathPattern.containsIgnoreCase(query) ||
+                        rule.statusCode.toString().contains(query) ||
+                        rule.responseBody.containsIgnoreCase(query) ||
+                        rule.responseHeaders.any { (name, value) ->
+                            name.containsIgnoreCase(query) || value.containsIgnoreCase(query)
+                        }
+                }.takeIf { it.isNotEmpty() }
+            }
+        }
+    }
     val validRuleIds = remember(key1 = mockRules) {
         mockRules.map { it.id }.toSet()
     }
@@ -110,16 +134,16 @@ fun MocksContent(
     BackHandler(enabled = inSelectionMode) {
         selectedRuleIds = emptySet()
     }
-    var visibleCount by remember(key1 = groupedRules.size) {
+    var visibleCount by rememberSaveable(visibleGroups.size, searchQuery) {
         mutableIntStateOf(value = AppTraceConstants.DEFAULT_PAGE_SIZE)
     }
-    val pagedGroups = remember(key1 = groupedRules, key2 = visibleCount) {
-        groupedRules.take(n = visibleCount)
+    val pagedGroups = remember(key1 = visibleGroups, key2 = visibleCount) {
+        visibleGroups.take(n = visibleCount)
     }
-    val shouldLoadMore by remember(key1 = listState, key2 = pagedGroups.size, key3 = groupedRules.size) {
+    val shouldLoadMore by remember(key1 = listState, key2 = pagedGroups.size, key3 = visibleGroups.size) {
         derivedStateOf {
             val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            pagedGroups.size < groupedRules.size && lastVisible >= pagedGroups.size - 3
+            pagedGroups.size < visibleGroups.size && lastVisible >= pagedGroups.size - 3
         }
     }
     LaunchedEffect(key1 = shouldLoadMore) {
@@ -138,7 +162,7 @@ fun MocksContent(
         ) {
         item(key = "mock_summary_bar") {
             if (inSelectionMode) {
-                val activeGroupIds = groupedRules
+                val activeGroupIds = visibleGroups
                     .filter { group -> group.any { it.id in selectedRuleIds } }
                     .flatten()
                     .map { it.id }
@@ -193,11 +217,11 @@ fun MocksContent(
             )
         }
 
-        if (groupedRules.isEmpty() && isLoading) {
+        if (visibleGroups.isEmpty() && isLoading && searchQuery.isBlank()) {
             item(key = "mock_loading_shimmer") {
                 CommonCardListShimmer(palette = palette)
             }
-        } else if (groupedRules.isEmpty()) {
+        } else if (visibleGroups.isEmpty()) {
             item(key = "mock_empty") {
                 CommonEmptyState(
                     icon = Icons.Rounded.Science,

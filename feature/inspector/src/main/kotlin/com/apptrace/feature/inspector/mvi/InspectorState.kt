@@ -15,12 +15,14 @@ import com.apptrace.feature.inspector.navigation.InspectorRoute
 
 data class InspectorState(
     val activeHubTab: Int = 0,
+    val pendingCurlCommand: String? = null,
     val activeFeedPageIndex: Int = 0,
     val activeDbTab: Int = 0,
     val networkDetailTabs: Map<String, Int> = emptyMap(),
     val eventDetailTabs: Map<String, Int> = emptyMap(),
     val activeHttpMethod: String = "ALL",
     val feedSearch: String = "",
+    val mockSearch: String = "",
     val dbSearch: String = "",
     val revealedTables: Set<String> = emptySet(),
     val seenItemIds: Set<String> = emptySet(),

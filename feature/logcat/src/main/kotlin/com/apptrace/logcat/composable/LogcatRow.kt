@@ -1,5 +1,6 @@
 package com.apptrace.logcat.composable
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,7 +57,7 @@ fun LogcatRow(
     }
     val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth().animateContentSize()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(space = 4.dp),
             modifier = Modifier

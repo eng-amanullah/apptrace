@@ -153,6 +153,26 @@ class InspectorStoreTest {
     }
 
     @Test
+    fun openCurlTabPopsTransactionAndConsumesPrefillCommand() = runTest(UnconfinedTestDispatcher()) {
+        val h = FakeHarness(backgroundScope)
+        h.store.dispatch(InspectorIntent.OpenNetworkDetail(sampleLog))
+        h.store.dispatch(InspectorIntent.SelectNetworkDetailTab(sampleLog.id, 4))
+
+        val command = "curl -X POST 'https://api.example.com/v1/checkout'"
+        h.store.dispatch(InspectorIntent.PopRoute)
+        h.store.dispatch(InspectorIntent.SelectHubTab(index = 3))
+        h.store.dispatch(InspectorIntent.SetPendingCurlCommand(command))
+
+        assertEquals(3, h.store.state.value.activeHubTab)
+        assertEquals(command, h.store.state.value.pendingCurlCommand)
+        assertEquals(null, h.store.state.value.currentRoute)
+        assertFalse(sampleLog.id in h.store.state.value.networkDetailTabs)
+
+        h.store.dispatch(InspectorIntent.ConsumeCurlCommand)
+        assertEquals(null, h.store.state.value.pendingCurlCommand)
+    }
+
+    @Test
     fun feedSearchMatchesBodyHeadersStatusAndEvents() = runTest(UnconfinedTestDispatcher()) {
         val h = FakeHarness(backgroundScope)
         h.logsFlow.value = listOf(sampleLog)

@@ -11,13 +11,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -28,18 +25,16 @@ import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.profiler.composable.ProfilerMetricCard
+import com.apptrace.profiler.ProfilerCollector
+import com.apptrace.feature.inspector.composable.DeviceStudioVisitHistorySection
+import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import kotlinx.coroutines.delay
+
 
 @Composable
 fun ProfilerScreen(palette: AppTracePalette) {
-    var fps by remember { mutableIntStateOf(value = 60) }
-    var droppedFrames by remember { mutableIntStateOf(value = 0) }
-    var jvmUsedMb by remember { mutableLongStateOf(value = 0L) }
-    var jvmMaxMb by remember { mutableLongStateOf(value = 0L) }
-    var nativeHeapMb by remember { mutableLongStateOf(value = 0L) }
-    var threadCount by remember { mutableIntStateOf(value = 0) }
-
-    DisposableEffect(key1 = Unit) {
+    val metrics by ProfilerCollector.live.collectAsState()
+    DisposableEffect(Unit) {
         val choreographer = Choreographer.getInstance()
         var lastFrameNanos = 0L
         var frameCount = 0
@@ -47,17 +42,14 @@ fun ProfilerScreen(palette: AppTracePalette) {
         val callback = object : Choreographer.FrameCallback {
             override fun doFrame(frameTimeNanos: Long) {
                 if (lastFrameNanos != 0L) {
-                    val deltaMs = (frameTimeNanos - lastFrameNanos) / 1_000_000L
-                    if (deltaMs > 20L) {
-                        droppedFrames += 1
-                    }
+                    ProfilerCollector.onFrame((frameTimeNanos - lastFrameNanos) / 1_000_000L)
                 }
                 lastFrameNanos = frameTimeNanos
                 if (windowStartNanos == 0L) windowStartNanos = frameTimeNanos
                 frameCount += 1
                 val elapsedNs = frameTimeNanos - windowStartNanos
                 if (elapsedNs >= 1_000_000_000L) {
-                    fps = frameCount
+                    ProfilerCollector.updateFps(frameCount)
                     frameCount = 0
                     windowStartNanos = frameTimeNanos
                 }
@@ -67,27 +59,28 @@ fun ProfilerScreen(palette: AppTracePalette) {
         choreographer.postFrameCallback(callback)
         onDispose { choreographer.removeFrameCallback(callback) }
     }
-
-    LaunchedEffect(key1 = Unit) {
+    LaunchedEffect(Unit) {
         while (true) {
-            val rt = Runtime.getRuntime()
-            jvmUsedMb = (rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L)
-            jvmMaxMb = rt.maxMemory() / (1024L * 1024L)
-            nativeHeapMb = Debug.getNativeHeapAllocatedSize() / (1024L * 1024L)
-            threadCount = Thread.activeCount()
-            delay(timeMillis = 1_000L)
+            val runtime = Runtime.getRuntime()
+            ProfilerCollector.sampleMemory(
+                jvmUsedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L),
+                jvmMaxMb = runtime.maxMemory() / (1024L * 1024L),
+                nativeHeapMb = Debug.getNativeHeapAllocatedSize() / (1024L * 1024L),
+                threadCount = Thread.activeCount(),
+            )
+            delay(1_000L)
         }
     }
-
     ProfilerContent(
-        fps = fps,
-        droppedFrames = droppedFrames,
-        jvmUsedMb = jvmUsedMb,
-        jvmMaxMb = jvmMaxMb,
-        nativeHeapMb = nativeHeapMb,
-        threadCount = threadCount,
+        fps = metrics.fps,
+        droppedFrames = metrics.slowFrames,
+        jvmUsedMb = metrics.jvmUsedMb,
+        jvmMaxMb = metrics.jvmMaxMb,
+        nativeHeapMb = metrics.nativeHeapMb,
+        threadCount = metrics.threadCount,
+        totalFrames = metrics.totalFrames,
         palette = palette,
-        onResetJank = { droppedFrames = 0 },
+        onResetJank = ProfilerCollector::resetJankCounter,
     )
 }
 
@@ -100,15 +93,47 @@ fun ProfilerContent(
     nativeHeapMb: Long,
     threadCount: Int,
     palette: AppTracePalette,
+    totalFrames: Long = 0L,
     onResetJank: () -> Unit,
 ) {
+    val history by ProfilerCollector.history.collectAsState()
+    val activeVisit = DeviceStudioVisitManager.active("profiler")
+    val visitDetails = buildMap<String, List<String>> {
+        activeVisit?.let { put(it.visitId, listOf("${totalFrames} frames", "${droppedFrames} slow frames")) }
+        history.forEach { visit ->
+            put(
+                visit.visitId,
+                listOf(
+                    "${visit.totalFrames} frames",
+                    "${visit.jankyFrames} janky (${visit.jankPercent?.let { "%.1f".format(it) } ?: "unavailable"}%)",
+                    "Average memory: ${visit.averageMemoryMb?.let { "$it MB" } ?: "unavailable"}",
+                    "Peak memory: ${visit.peakMemoryMb?.let { "$it MB" } ?: "unavailable"}",
+                    "CPU: unavailable",
+                ),
+            )
+        }
+    }
     LazyColumn(
         contentPadding = PaddingValues(all = 16.dp),
         verticalArrangement = Arrangement.spacedBy(space = 12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
+        item(key = "profiler_visit_history") {
+            DeviceStudioVisitHistorySection(
+                toolKey = "profiler",
+                palette = palette,
+                detailsByVisitId = visitDetails,
+            )
+        }
         item(key = "profiler_metrics") {
             Column(verticalArrangement = Arrangement.spacedBy(space = 12.dp)) {
+                ProfilerMetricCard(
+                    label = "Frame Count",
+                    value = totalFrames.toString(),
+                    subtitle = "Frames collected during this visit",
+                    valueColor = palette.onSurface,
+                    palette = palette,
+                )
                 ProfilerMetricCard(
                     label = "Frame Rate",
                     value = "$fps FPS",

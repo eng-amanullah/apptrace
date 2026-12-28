@@ -11,7 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,7 +56,7 @@ fun PayloadTabScreen(
     isHydratingBody: Boolean = false,
 ) {
     val hasBody = !body.isNullOrBlank() || isHydratingBody
-    var headersExpanded by remember(key1 = label, key2 = hasBody) {
+    var headersExpanded by rememberSaveable(label, hasBody) {
         mutableStateOf(value = !hasBody)
     }
     val useOuterScroll = !hasBody || headersExpanded

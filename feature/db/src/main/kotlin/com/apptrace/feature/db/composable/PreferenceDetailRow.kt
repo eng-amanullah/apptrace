@@ -31,7 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -45,6 +45,7 @@ import com.apptrace.core.ui.R
 import com.apptrace.core.ui.components.CommonJsonShimmer
 import com.apptrace.core.ui.components.CommonJsonTreeView
 import com.apptrace.core.ui.components.rememberAsyncJsonState
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -68,7 +69,7 @@ internal fun PreferenceDetailRow(
     if (expanded) {
         val jsonState = rememberAsyncJsonState(raw = prefValue)
         val parsedJson = jsonState.parsed
-        val collapsedNodes = remember(key1 = prefKey, key2 = prefValue) {
+        val collapsedNodes = rememberSaveable(prefKey, prefValue, saver = SaveableBooleanMap.saver) {
             mutableStateMapOf<String, Boolean>()
         }
 

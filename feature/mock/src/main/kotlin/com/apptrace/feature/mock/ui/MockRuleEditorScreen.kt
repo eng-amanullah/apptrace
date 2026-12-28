@@ -51,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,6 +72,7 @@ import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonFormatPillRow
 import com.apptrace.core.ui.common.CommonPagedBodyEditor
 import com.apptrace.core.ui.common.CommonScaffold
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.components.MockConflictBottomSheet
@@ -144,10 +146,10 @@ fun MockRuleEditorScreen(
     var lastNonEmptyStatus by remember(key1 = editingRule?.id) {
         mutableStateOf(value = state.status.value.takeIf { it != "204" } ?: "200")
     }
-    var showTreeView by remember(key1 = editingRule?.id) {
+    var showTreeView by rememberSaveable(editingRule?.id) {
         mutableStateOf(value = false)
     }
-    val collapsedNodes = remember(key1 = editingRule?.id) {
+    val collapsedNodes = rememberSaveable(editingRule?.id, saver = SaveableBooleanMap.saver) {
         mutableStateMapOf<String, Boolean>()
     }
     val jsonState = rememberAsyncJsonState(raw = state.body.value)

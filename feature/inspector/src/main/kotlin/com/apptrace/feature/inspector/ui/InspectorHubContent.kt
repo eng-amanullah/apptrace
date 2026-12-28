@@ -27,8 +27,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -86,11 +90,14 @@ fun InspectorHubContent(
     val tabCount = if (showSettingsTab) 5 else 4
     val clampedTab = state.activeHubTab.coerceIn(minimumValue = 0, maximumValue = tabCount - 1)
     val hubPagerState = rememberPagerState(initialPage = clampedTab, pageCount = { tabCount })
+    val tabStateHolder = rememberSaveableStateHolder()
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val headerIconTint = if (palette.isDark) palette.onSurfaceVariant else palette.onPrimary
-    var showFeedSearch by remember { mutableStateOf(value = false) }
+    var showFeedSearch by rememberSaveable { mutableStateOf(value = false) }
+    var showMockSearch by rememberSaveable { mutableStateOf(value = false) }
+    var showDbSearch by rememberSaveable { mutableStateOf(value = false) }
     LaunchedEffect(key1 = showFeedSearch) {
         if (!showFeedSearch) {
             focusManager.clearFocus(force = true)
@@ -100,12 +107,22 @@ fun InspectorHubContent(
             }
         }
     }
+    LaunchedEffect(key1 = showMockSearch) {
+        if (!showMockSearch && state.mockSearch.isNotEmpty()) {
+            onIntent(InspectorIntent.UpdateMockSearch(query = ""))
+        }
+    }
+    LaunchedEffect(key1 = showDbSearch) {
+        if (!showDbSearch && state.dbSearch.isNotEmpty()) {
+            onIntent(InspectorIntent.UpdateDbSearch(query = ""))
+        }
+    }
     LaunchedEffect(key1 = clampedTab) {
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
-        if (clampedTab != 0 && showFeedSearch) {
-            showFeedSearch = false
-        }
+        if (clampedTab != 0 && showFeedSearch) showFeedSearch = false
+        if (clampedTab != 1 && showMockSearch) showMockSearch = false
+        if (clampedTab != 2 && showDbSearch) showDbSearch = false
     }
     LaunchedEffect(key1 = hubPagerState.isScrollInProgress) {
         if (hubPagerState.isScrollInProgress) {
@@ -114,15 +131,25 @@ fun InspectorHubContent(
         }
     }
 
-    LaunchedEffect(key1 = hubPagerState.settledPage) {
-        if (hubPagerState.settledPage != state.activeHubTab) {
-            onEvent(
-                InspectorHubEvent.SelectTab(
-                    index = hubPagerState.settledPage,
-                    onIntent = onIntent,
-                ),
-            )
-        }
+    val latestActiveHubTab by rememberUpdatedState(newValue = state.activeHubTab)
+    LaunchedEffect(key1 = hubPagerState) {
+        var wasScrolling = false
+        snapshotFlow { hubPagerState.isScrollInProgress to hubPagerState.settledPage }
+            .collect { (isScrolling, settledPage) ->
+                if (isScrolling) {
+                    wasScrolling = true
+                } else if (wasScrolling) {
+                    wasScrolling = false
+                    if (settledPage != latestActiveHubTab) {
+                        onEvent(
+                            InspectorHubEvent.SelectTab(
+                                index = settledPage,
+                                onIntent = onIntent,
+                            ),
+                        )
+                    }
+                }
+            }
     }
     LaunchedEffect(key1 = clampedTab) {
         if (hubPagerState.settledPage != clampedTab && !hubPagerState.isScrollInProgress) {
@@ -210,9 +237,30 @@ fun InspectorHubContent(
                     }
                 }
 
-                1 -> Unit
+                1 -> {
+                    IconButton(
+                        onClick = { showMockSearch = !showMockSearch },
+                    ) {
+                        Icon(
+                            imageVector = if (showMockSearch) Icons.Rounded.Close else Icons.Rounded.Search,
+                            contentDescription = stringResource(id = R.string.apptrace_action_search),
+                            tint = headerIconTint,
+                            modifier = Modifier.size(size = 20.dp),
+                        )
+                    }
+                }
 
                 2 -> {
+                    IconButton(
+                        onClick = { showDbSearch = !showDbSearch },
+                    ) {
+                        Icon(
+                            imageVector = if (showDbSearch) Icons.Rounded.Close else Icons.Rounded.Search,
+                            contentDescription = stringResource(id = R.string.apptrace_action_search),
+                            tint = headerIconTint,
+                            modifier = Modifier.size(size = 20.dp),
+                        )
+                    }
                     IconButton(
                         onClick = { InspectorActivityHolder.onRefreshDb?.invoke() },
                     ) {
@@ -251,20 +299,46 @@ fun InspectorHubContent(
             }
         },
         headerBottomContent = {
-            AnimatedVisibility(visible = clampedTab == 0 && showFeedSearch) {
-                CommonSearchField(
-                    value = state.feedSearch,
-                    onValueChange = { query ->
-                        onIntent(InspectorIntent.UpdateFeedSearch(query = query))
-                    },
-                    placeholder = stringResource(id = R.string.apptrace_search_feed_hint),
-                    palette = palette,
-                    autoFocus = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(color = palette.surface)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+            when (clampedTab) {
+                0 -> AnimatedVisibility(visible = showFeedSearch) {
+                    CommonSearchField(
+                        value = state.feedSearch,
+                        onValueChange = { query -> onIntent(InspectorIntent.UpdateFeedSearch(query = query)) },
+                        placeholder = stringResource(id = R.string.apptrace_search_feed_hint),
+                        palette = palette,
+                        autoFocus = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(color = if (palette.isDark) palette.surface else palette.primary)
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+                1 -> AnimatedVisibility(visible = showMockSearch) {
+                    CommonSearchField(
+                        value = state.mockSearch,
+                        onValueChange = { query -> onIntent(InspectorIntent.UpdateMockSearch(query = query)) },
+                        placeholder = "Search mock rules...",
+                        palette = palette,
+                        autoFocus = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(color = if (palette.isDark) palette.surface else palette.primary)
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+                2 -> AnimatedVisibility(visible = showDbSearch) {
+                    CommonSearchField(
+                        value = state.dbSearch,
+                        onValueChange = { query -> onIntent(InspectorIntent.UpdateDbSearch(query = query)) },
+                        placeholder = "Search local databases or preferences...",
+                        palette = palette,
+                        autoFocus = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(color = if (palette.isDark) palette.surface else palette.primary)
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
             }
         },
         bottomBar = {
@@ -287,12 +361,14 @@ fun InspectorHubContent(
                 .background(color = palette.surface)
                 .padding(paddingValues = innerPadding),
         ) { page ->
-            when (page) {
-                0 -> feedTab?.invoke(state, palette, onIntent)
-                1 -> mocksTab?.invoke(state, palette, onIntent)
-                2 -> dbTab?.invoke(state, palette, onIntent)
-                3 -> curlTab?.invoke(state, palette, onIntent)
-                else -> settingsTab?.invoke(state, palette, onIntent)
+            tabStateHolder.SaveableStateProvider(key = "inspector-tab:$page") {
+                when (page) {
+                    0 -> feedTab?.invoke(state, palette, onIntent)
+                    1 -> mocksTab?.invoke(state, palette, onIntent)
+                    2 -> dbTab?.invoke(state, palette, onIntent)
+                    3 -> curlTab?.invoke(state, palette, onIntent)
+                    else -> settingsTab?.invoke(state, palette, onIntent)
+                }
             }
         }
     }

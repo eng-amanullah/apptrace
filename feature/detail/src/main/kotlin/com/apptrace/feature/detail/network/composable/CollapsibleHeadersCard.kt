@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonCard
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -50,8 +52,8 @@ fun CollapsibleHeadersCard(
     onCopySingle: (key: String, value: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var expanded by remember { mutableStateOf(value = true) }
-    val expandedKeys = remember { mutableStateMapOf<String, Boolean>() }
+    var expanded by rememberSaveable { mutableStateOf(value = true) }
+    val expandedKeys = rememberSaveable(saver = SaveableBooleanMap.saver) { mutableStateMapOf<String, Boolean>() }
     val overflowingKeys = remember { mutableStateMapOf<String, Boolean>() }
     val overflowingValues = remember { mutableStateMapOf<String, Boolean>() }
     val filtered = remember(key1 = headers, key2 = searchQuery) {

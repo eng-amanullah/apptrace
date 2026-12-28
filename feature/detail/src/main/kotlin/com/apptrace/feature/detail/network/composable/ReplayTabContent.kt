@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
@@ -45,6 +43,7 @@ import com.apptrace.core.network.NetworkReplayClient
 import com.apptrace.core.network.NetworkReplayResult
 import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.common.CommonDropdownField
+import com.apptrace.core.ui.components.tryFormatCommonPrettyJson
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -74,6 +73,22 @@ internal const val MAX_INLINE_REPLAY_BODY_CHARS = 32_768
 internal fun isLargeReplayBody(body: String?): Boolean =
     (body?.length ?: 0) > MAX_INLINE_REPLAY_BODY_CHARS
 
+internal fun restoreRedactedReplayHeaders(
+    headers: Map<String, String>,
+    originalHeaders: Map<String, String>,
+): Map<String, String> = headers.mapValues { (key, value) ->
+    if (value != AppTraceConstants.REDACTED_PLACEHOLDER) {
+        value
+    } else {
+        originalHeaders.entries
+            .firstOrNull { (originalKey, originalValue) ->
+                (originalKey.equals(other = key, ignoreCase = true)) &&
+                    (originalValue != AppTraceConstants.REDACTED_PLACEHOLDER)
+            }
+            ?.value ?: value
+    }
+}
+
 /**
  * Standalone **Replay** tab for [com.apptrace.feature.detail.network.ui.NetworkDetailContent].
  * Allows developers to edit Method, URL, Headers, and Body and re-send the request live.
@@ -83,6 +98,7 @@ internal fun ReplayTabContent(
     log: NetworkLog,
     palette: AppTracePalette,
     modifier: Modifier = Modifier,
+    replayLog: NetworkLog = log,
 ) {
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
@@ -93,10 +109,9 @@ internal fun ReplayTabContent(
     }
     var method by remember(key1 = log.id) { mutableStateOf(value = log.method.uppercase()) }
     var url by remember(key1 = log.id) { mutableStateOf(value = log.url) }
-    var headersText by remember(key1 = log.id) {
+    var headersText by remember(key1 = log.id, key2 = log.requestHeaders) {
         mutableStateOf(
             value = log.requestHeaders.entries
-                .filterNot { it.value == AppTraceConstants.REDACTED_PLACEHOLDER }
                 .joinToString(separator = "\n") { (k, v) -> "$k: $v" },
         )
     }
@@ -200,6 +215,20 @@ internal fun ReplayTabContent(
                 }
             }
         } else {
+            val formattedBody = remember(key1 = body) {
+                if (body.length <= 50_000) tryFormatCommonPrettyJson(raw = body) else null
+            }
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                TextButton(
+                    onClick = { formattedBody?.let { body = it } },
+                    enabled = (formattedBody != null) && (formattedBody != body),
+                ) {
+                    Text(text = "Format", fontSize = 12.sp)
+                }
+            }
             OutlinedTextField(
                 value = body,
                 onValueChange = { body = it },
@@ -272,10 +301,13 @@ internal fun ReplayTabContent(
                         scope.launch {
                             val result = withContext(Dispatchers.IO) {
                                 NetworkReplayClient.replay(
-                                    log = log,
+                                    log = replayLog,
                                     overrideUrl = url.trim(),
                                     overrideMethod = method.trim().ifEmpty { log.method },
-                                    overrideHeaders = parseHeaderLines(headersText),
+                                    overrideHeaders = restoreRedactedReplayHeaders(
+                                        headers = parseHeaderLines(headersText),
+                                        originalHeaders = replayLog.requestHeaders,
+                                    ),
                                     overrideBody = if (isLargeBody && useOriginalLargeBody) {
                                         log.requestBody
                                     } else {

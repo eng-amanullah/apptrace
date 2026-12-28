@@ -31,9 +31,11 @@ import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,10 +50,14 @@ import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.common.CommonWarningBottomSheet
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.feature.tools.devtools.AppFileBrowser
 import com.apptrace.feature.tools.devtools.BackgroundJobsRegistry
 import com.apptrace.feature.tools.devtools.BugSnapshotBuilder
 import com.apptrace.feature.tools.devtools.DeviceInfoCollector
 import com.apptrace.feature.inspector.mvi.InspectorIntent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * On-device developer toolkit tab inside Device Studio:
@@ -65,8 +71,11 @@ fun DeviceToolsScreen(
     onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val snapshot = remember(key1 = context) { DeviceInfoCollector.collect(context) }
     var deeplinkInput by remember { mutableStateOf(value = "") }
+    var cacheRefreshVersion by remember { mutableIntStateOf(value = 0) }
+    var isClearingCache by remember { mutableStateOf(value = false) }
     var showClearCacheConfirm by remember { mutableStateOf(value = false) }
     var showRestartConfirm by remember { mutableStateOf(value = false) }
     val recentLinks = remember { mutableStateListOf<String>() }
@@ -275,8 +284,9 @@ fun DeviceToolsScreen(
                             modifier = Modifier.weight(weight = 1f),
                         )
                         CommonButton(
-                            text = "Clear Cache",
+                            text = if (isClearingCache) "Clearing..." else "Clear Cache",
                             palette = palette,
+                            enabled = !isClearingCache,
                             containerColor = palette.errorSoft,
                             contentColor = palette.error,
                             onClick = { showClearCacheConfirm = true },
@@ -323,7 +333,7 @@ fun DeviceToolsScreen(
 
         // 4. File & Cache Browser
         item(key = "file_browser_card") {
-            FileBrowserSection(palette = palette)
+            FileBrowserSection(palette = palette, refreshKey = cacheRefreshVersion)
         }
 
         // 5. Feature Flag / Config Overrides
@@ -350,12 +360,28 @@ fun DeviceToolsScreen(
             palette = palette,
             onConfirm = {
                 showClearCacheConfirm = false
-                val deleted = runCatching {
-                    context.cacheDir?.listFiles()?.count { file ->
-                        file.deleteRecursively()
-                    } ?: 0
-                }.getOrDefault(0)
-                AppTraceMessageBus.show(text = "Cleared $deleted cache item(s)")
+                isClearingCache = true
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        AppFileBrowser.clearCacheDirectories(
+                            directories = listOfNotNull(
+                                context.cacheDir,
+                                context.codeCacheDir,
+                                context.externalCacheDir,
+                            ),
+                        )
+                    }
+                    cacheRefreshVersion++
+                    isClearingCache = false
+                    val message = when {
+                        result.failedCount > 0 -> {
+                            "Cleared ${result.deletedCount} cache item(s); failed to delete ${result.failedCount} item(s)"
+                        }
+                        result.deletedCount == 0 -> "Cache is already empty"
+                        else -> "Cleared ${result.deletedCount} cache item(s)"
+                    }
+                    AppTraceMessageBus.show(text = message)
+                }
             },
             onDismissRequest = { showClearCacheConfirm = false },
         )

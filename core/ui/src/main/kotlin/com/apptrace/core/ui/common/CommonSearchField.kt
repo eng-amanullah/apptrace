@@ -1,5 +1,7 @@
 package com.apptrace.core.ui.common
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -42,6 +44,9 @@ fun CommonSearchField(
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    val fieldBackground = if (palette.isDark) palette.surface else palette.primary
+    val fieldForeground = if (palette.isDark) palette.onSurface else palette.onPrimary
+    val fieldHint = if (palette.isDark) palette.onSurfaceVariant else palette.onPrimary.copy(alpha = 0.8f)
 
     if (autoFocus) {
         LaunchedEffect(key1 = Unit) {
@@ -59,7 +64,7 @@ fun CommonSearchField(
             Text(
                 placeholder,
                 fontSize = 13.sp,
-                color = palette.onSurfaceVariant,
+                color = fieldHint,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -68,7 +73,7 @@ fun CommonSearchField(
             Icon(
                 imageVector = Icons.Rounded.Search,
                 contentDescription = null,
-                tint = palette.onSurfaceVariant
+                tint = fieldHint
             )
         },
         trailingIcon = {
@@ -77,19 +82,19 @@ fun CommonSearchField(
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(id = R.string.apptrace_action_clear_search),
-                        tint = palette.onSurfaceVariant
+                        tint = fieldHint
                     )
                 }
             }
         },
         shape = RoundedCornerShape(size = 12.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = palette.surface,
-            unfocusedContainerColor = palette.surface,
-            focusedBorderColor = palette.primary,
-            unfocusedBorderColor = palette.outlineVariant,
-            focusedTextColor = palette.onSurface,
-            unfocusedTextColor = palette.onSurface,
+            focusedContainerColor = fieldBackground,
+            unfocusedContainerColor = fieldBackground,
+            focusedBorderColor = fieldForeground,
+            unfocusedBorderColor = fieldForeground.copy(alpha = 0.65f),
+            focusedTextColor = fieldForeground,
+            unfocusedTextColor = fieldForeground,
         ),
         modifier = if (autoFocus) {
             modifier.focusRequester(focusRequester = focusRequester)
@@ -108,6 +113,13 @@ private fun CommonSearchFieldLightPreview() {
             onValueChange = {},
             placeholder = "Search requests…",
             palette = LocalAppTracePalette.current,
+            modifier = Modifier
+                .background(color = if (LocalAppTracePalette.current.isDark) {
+                    LocalAppTracePalette.current.surface
+                } else {
+                    LocalAppTracePalette.current.primary
+                })
+                .padding(all = 16.dp)
         )
     }
 }
@@ -121,6 +133,13 @@ private fun CommonSearchFieldDarkPreview() {
             onValueChange = {},
             placeholder = "Search requests…",
             palette = LocalAppTracePalette.current,
+            modifier = Modifier
+                .background(color = if (LocalAppTracePalette.current.isDark) {
+                    LocalAppTracePalette.current.surface
+                } else {
+                    LocalAppTracePalette.current.primary
+                })
+                .padding(all = 16.dp)
         )
     }
 }

@@ -36,6 +36,7 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.toColorInt
 import com.apptrace.core.service.R as ServiceR
 import com.apptrace.core.ui.R
+import com.apptrace.domain.model.BubbleSize
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
@@ -47,6 +48,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,7 +73,10 @@ class AppTraceNotificationService(
     private var job: Job? = null
     private var receiverRegistered = false
     private var lastBubbleEnabled = false
+    private var lastBubbleSize: BubbleSize? = null
     private var isBubbleExpanded = false
+    private var isRefreshingBubbleForResize = false
+    private var resizeBubbleJob: Job? = null
     private var bubbleShortcutRegistered = false
     private val _isBubbleShowing = MutableStateFlow(value = false)
     override val isBubbleShowing: StateFlow<Boolean> = _isBubbleShowing.asStateFlow()
@@ -89,14 +94,16 @@ class AppTraceNotificationService(
                     _isBubbleShowing.value = false
                 }
                 ACTION_BUBBLE_EXPANDED -> {
+                    // The bubble notification already exists; reposting it here can relaunch
+                    // the embedded activity while Android is opening the bubble.
                     isBubbleExpanded = true
-                    if (settingsRepository.settings.value.floatingBubbleEnabled) {
-                        showBubble(autoExpand = false)
-                    }
                 }
                 ACTION_BUBBLE_COLLAPSED -> {
                     isBubbleExpanded = false
-                    if (settingsRepository.settings.value.floatingBubbleEnabled) {
+                    if (
+                        !isRefreshingBubbleForResize &&
+                        settingsRepository.settings.value.floatingBubbleEnabled
+                    ) {
                         showBubble(autoExpand = false)
                     }
                 }
@@ -136,17 +143,38 @@ class AppTraceNotificationService(
                         showSummary(logs, events)
                     }
 
-                    // OS Bubble: show/update when enabled (both on toggle-ON and on new API/event hits)
-                    val hasData = logs.isNotEmpty() || events.isNotEmpty()
+                    val bubbleSizeChanged = lastBubbleSize != null && lastBubbleSize != settings.bubbleSize
                     if (settings.floatingBubbleEnabled) {
-                        val justEnabled = !lastBubbleEnabled
-                        if (justEnabled || _isBubbleShowing.value || hasData) {
+                        if (bubbleSizeChanged && isBubbleExpanded) {
+                            if (resizeBubbleJob?.isActive != true) {
+                                resizeBubbleJob = scope.launch {
+                                    isRefreshingBubbleForResize = true
+                                    try {
+                                        isBubbleExpanded = false
+                                        _isBubbleShowing.value = false
+                                        NotificationManagerCompat.from(appContext)
+                                            .cancel(BUBBLE_NOTIFICATION_ID)
+                                        delay(timeMillis = BUBBLE_RESIZE_REOPEN_DELAY_MS)
+                                        if (settingsRepository.settings.value.floatingBubbleEnabled) {
+                                            showBubble(autoExpand = true)
+                                        }
+                                    } finally {
+                                        isRefreshingBubbleForResize = false
+                                    }
+                                }
+                            }
+                        } else if (resizeBubbleJob?.isActive != true && !isBubbleExpanded) {
+                            // Update while collapsed; avoid restarting the activity while open.
                             showBubble(autoExpand = false)
                         }
                     } else {
+                        resizeBubbleJob?.cancel()
+                        resizeBubbleJob = null
+                        isRefreshingBubbleForResize = false
                         dismissBubble()
                     }
                     lastBubbleEnabled = settings.floatingBubbleEnabled
+                    lastBubbleSize = settings.bubbleSize
                     syncTaskRemovedService(
                         enabled = settings.floatingBubbleEnabled && settings.autoCloseBubbleOnTaskRemoved,
                     )
@@ -637,13 +665,13 @@ class AppTraceNotificationService(
             color = Color.WHITE
             textAlign = Paint.Align.LEFT
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textSize = 21f
+            textSize = 26f
         }
-        val iconW = 18f
-        val gap = 3.5f
+        val iconW = 20f
+        val gap = 4f
         val textW = textPaint.measureText(label)
-        val padH = 9f
-        val pillH = 38f
+        val padH = 10f
+        val pillH = 44f
         val pillW = maxOf(pillH, padH + iconW + gap + textW + padH)
         val rectLeft = if (alignRight) anchorX - pillW else anchorX
         val rectTop = when {
@@ -893,6 +921,7 @@ class AppTraceNotificationService(
         const val BUBBLE_NOTIFICATION_ID = 77103
         const val BUBBLE_REQUEST_CODE = 1003
         const val BUBBLE_DELETE_REQUEST_CODE = 1004
+        private const val BUBBLE_RESIZE_REOPEN_DELAY_MS = 300L
         const val BUBBLE_SHORTCUT_ID = "apptrace_bubble_shortcut"
         const val CHANNEL_ID = "apptrace_inspector_v2"
         private const val LEGACY_CHANNEL_ID = "apptrace_inspector"

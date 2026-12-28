@@ -1,5 +1,6 @@
 package com.apptrace.logcat.utils
 
+import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -13,56 +14,85 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.concurrent.atomic.AtomicLong
 
-/**
- * Process-scoped in-memory buffer for the active Device Studio Logcat session.
- * Survives tab switches and app minimization; cleared only when the user taps Clear
- * or leaves Device Studio via Back.
- */
+data class LogcatVisitSnapshot(
+    val visitId: String,
+    val startedAtMillis: Long,
+    val endedAtMillis: Long,
+    val entries: List<LogcatEntry>,
+)
+
+/** Process-scoped Logcat reader with a bounded, per-visit in-memory segment. */
 object LogcatBuffer {
     private val scope = CoroutineScope(context = SupervisorJob() + Dispatchers.IO)
     private val nextId = AtomicLong(1L)
-    private val _entries = MutableStateFlow<List<LogcatEntry>>(value = emptyList())
+    private val lock = Any()
+    private val _entries = MutableStateFlow<List<LogcatEntry>>(emptyList())
     val entries: StateFlow<List<LogcatEntry>> = _entries.asStateFlow()
+    private val _history = MutableStateFlow<List<LogcatVisitSnapshot>>(emptyList())
+    val history: StateFlow<List<LogcatVisitSnapshot>> = _history.asStateFlow()
 
     private var activePid: Int? = null
     private var readerJob: Job? = null
     private var process: Process? = null
+    private var activeVisitId: String? = null
+    private var visitStartedAtMillis: Long = 0L
+    private val seenIdentity = linkedSetOf<String>()
+
+    fun startVisit(visitId: String, startedAtMillis: Long = System.currentTimeMillis()) {
+        synchronized(lock) {
+            if (activeVisitId == visitId) return
+            if (activeVisitId != null) finishVisitLocked(activeVisitId!!, startedAtMillis)
+            activeVisitId = visitId
+            visitStartedAtMillis = startedAtMillis
+            _entries.value = emptyList()
+        }
+    }
+
+    fun finishVisit(
+        visitId: String,
+        endedAtMillis: Long = System.currentTimeMillis(),
+    ): LogcatVisitSnapshot? = synchronized(lock) {
+        finishVisitLocked(visitId, endedAtMillis)
+    }
+
+    private fun finishVisitLocked(visitId: String, endedAtMillis: Long): LogcatVisitSnapshot? {
+        if (activeVisitId != visitId) return null
+        stop()
+        val snapshot = LogcatVisitSnapshot(
+            visitId = visitId,
+            startedAtMillis = visitStartedAtMillis,
+            endedAtMillis = endedAtMillis.coerceAtLeast(visitStartedAtMillis),
+            entries = _entries.value.toList(),
+        )
+        _history.value = (listOf(snapshot) + _history.value).take(DeviceStudioVisitManager.retention.limitFor("logcat"))
+        activeVisitId = null
+        visitStartedAtMillis = 0L
+        _entries.value = emptyList()
+        return snapshot
+    }
 
     fun start(pid: Int) {
-        if (readerJob?.isActive == true && activePid == pid) return
-        stop()
-        activePid = pid
-        readerJob = scope.launch {
-            runCatching {
-                val proc = ProcessBuilder(
-                    "logcat",
-                    "-v",
-                    "time",
-                    "-T",
-                    "500",
-                    "--pid=$pid",
-                ).redirectErrorStream(true).start()
-                process = proc
-                BufferedReader(InputStreamReader(proc.inputStream)).use { reader ->
-                    while (isActive) {
-                        val line = reader.readLine() ?: break
-                        val parsed = LogcatParser.parseLine(
-                            id = nextId.getAndIncrement(),
-                            line = line,
-                            targetPid = pid,
-                        )
-                        if (parsed != null && !LogcatParser.isSystemNoise(entry = parsed)) {
-                            val current = _entries.value
-                            val updated = buildList(
-                                capacity = (current.size + 1).coerceAtMost(LogcatParser.MAX_LINES),
-                            ) {
-                                add(parsed)
-                                val takeCount = (LogcatParser.MAX_LINES - 1).coerceAtMost(current.size)
-                                for (i in 0 until takeCount) {
-                                    add(current[i])
-                                }
-                            }
-                            _entries.value = updated
+        synchronized(lock) {
+            if (activeVisitId == null) return
+            if (readerJob?.isActive == true && activePid == pid) return
+            stop()
+            activePid = pid
+            readerJob = scope.launch {
+                runCatching {
+                    val proc = ProcessBuilder(
+                        "logcat", "-v", "threadtime", "-T", "500", "--pid=$pid",
+                    ).redirectErrorStream(true).start()
+                    synchronized(lock) { process = proc }
+                    BufferedReader(InputStreamReader(proc.inputStream)).use { reader ->
+                        while (isActive) {
+                            val line = reader.readLine() ?: break
+                            val parsed = LogcatParser.parseLine(
+                                id = nextId.getAndIncrement(),
+                                line = line,
+                                targetPid = pid,
+                            ) ?: continue
+                            if (LogcatParser.isSystemNoise(parsed)) continue
+                            appendParsed(parsed)
                         }
                     }
                 }
@@ -70,13 +100,42 @@ object LogcatBuffer {
         }
     }
 
+    internal fun appendParsed(entry: LogcatEntry): Boolean = synchronized(lock) {
+        if (activeVisitId == null) return false
+        val identity = listOf(
+            entry.timestamp,
+            entry.pid?.toString().orEmpty(),
+            entry.tid?.toString().orEmpty(),
+            entry.level,
+            entry.tag,
+            entry.message,
+        ).joinToString(separator = "\u0000")
+        if (!seenIdentity.add(identity)) return false
+        while (seenIdentity.size > 5_000) seenIdentity.remove(seenIdentity.first())
+        val current = _entries.value
+        _entries.value = (listOf(entry.copy(visitId = activeVisitId)) + current).take(LogcatParser.MAX_LINES)
+        true
+    }
+
+    /** Clears only the active segment; completed visit snapshots remain available. */
     fun clear() {
         _entries.value = emptyList()
     }
 
+    fun clearHistory() {
+        synchronized(lock) {
+            _history.value = emptyList()
+            seenIdentity.clear()
+        }
+    }
+
     fun stopAndClear() {
-        stop()
-        clear()
+        synchronized(lock) {
+            stop()
+            activeVisitId = null
+            visitStartedAtMillis = 0L
+            clear()
+        }
     }
 
     private fun stop() {

@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +58,7 @@ import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.components.CommonJsonTreeView
 import com.apptrace.core.ui.components.parseCommonJsonIfValid
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
@@ -178,13 +180,13 @@ fun EventDetailContent(
     val eventProperties = remember(key1 = rawPayload, key2 = parsedJson) {
         if (parsedJson == null) parseEventProperties(raw = rawPayload) else emptyList()
     }
-    val collapsedJsonNodes = remember(key1 = event.id) { mutableStateMapOf<String, Boolean>() }
+    val collapsedJsonNodes = rememberSaveable(event.id, saver = SaveableBooleanMap.saver) { mutableStateMapOf<String, Boolean>() }
     val showSubtitleAsRow = event.subtitle.isNotBlank() &&
         (isCrashOrAnr || (parsedJson == null && eventProperties.isEmpty()) || !event.details.isNullOrBlank())
 
-    var appFramesOnly by remember(key1 = event.id) { mutableStateOf(value = false) }
-    var threadFilter by remember(key1 = event.id) { mutableIntStateOf(value = 0) }
-    var expandedThreadId by remember(key1 = event.id) { mutableStateOf<Long?>(value = null) }
+    var appFramesOnly by rememberSaveable(event.id) { mutableStateOf(value = false) }
+    var threadFilter by rememberSaveable(event.id) { mutableIntStateOf(value = 0) }
+    var expandedThreadId by rememberSaveable(event.id) { mutableStateOf<Long?>(value = null) }
     val threads = remember(key1 = event.id, key2 = showThreadsTab) {
         if (showThreadsTab) captureThreadsSnapshot() else emptyList()
     }

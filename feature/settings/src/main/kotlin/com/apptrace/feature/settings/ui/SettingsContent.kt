@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -41,7 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
-import com.apptrace.core.language.AppTraceLanguage
+// import com.apptrace.core.language.AppTraceLanguage
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonBottomSheet
 import com.apptrace.core.ui.common.CommonButton
@@ -174,6 +175,7 @@ fun SettingsContent(
                     },
                 )
 
+                /*
                 SettingsActionRow(
                     title = stringResource(id = R.string.apptrace_settings_language),
                     subtitle = "Display language for AppTrace UI",
@@ -195,6 +197,7 @@ fun SettingsContent(
                         )
                     },
                 )
+                */
 
                 SettingsSwitchRow(
                     title = "Compact Feed Density",
@@ -249,21 +252,22 @@ fun SettingsContent(
                         .any { it.javaClass.simpleName == "AppTraceBubbleActivity" }
                 }
                 if (!isInBubble) {
-                val bubbleReady = uiState.notifGranted && uiState.overlayGranted
-                SettingsSwitchRow(
-                    title = stringResource(id = R.string.apptrace_settings_bubble),
-                    subtitle = "Display over other apps (SYSTEM_ALERT_WINDOW)",
-                    statusLabel = when {
-                        bubbleReady -> stringResource(id = R.string.apptrace_perm_allowed).uppercase(locale = Locale.US)
-                        !uiState.notifGranted && !uiState.overlayGranted -> "NEEDS PERMISSIONS"
-                        !uiState.notifGranted -> "NEEDS NOTIFICATION"
-                        else -> "NEEDS OVERLAY"
-                    },
-                    statusIsPositive = bubbleReady,
-                    checked = settings.floatingBubbleEnabled && bubbleReady,
-                    palette = palette,
-                    onCheckedChange = onToggleBubble,
-                )
+                    val bubbleReady = uiState.notifGranted && uiState.overlayGranted
+                    SettingsSwitchRow(
+                        title = stringResource(id = R.string.apptrace_settings_bubble),
+                        subtitle = "Display over other apps (SYSTEM_ALERT_WINDOW)",
+                        statusLabel = when {
+                            bubbleReady -> stringResource(id = R.string.apptrace_perm_allowed).uppercase(locale = Locale.US)
+                            !uiState.notifGranted && !uiState.overlayGranted -> "NEEDS PERMISSIONS"
+                            !uiState.notifGranted -> "NEEDS NOTIFICATION"
+                            else -> "NEEDS OVERLAY"
+                        },
+                        statusIsPositive = bubbleReady,
+                        checked = settings.floatingBubbleEnabled && bubbleReady,
+                        palette = palette,
+                        onCheckedChange = onToggleBubble,
+                    )
+                }
 
                 if (settings.floatingBubbleEnabled) {
                     Column(
@@ -304,20 +308,21 @@ fun SettingsContent(
                             color = palette.onSurfaceVariant,
                         )
                     }
-                    SettingsSwitchRow(
-                        title = stringResource(id = R.string.apptrace_settings_auto_close_bubble),
-                        subtitle = stringResource(id = R.string.apptrace_settings_auto_close_bubble_subtitle),
-                        checked = settings.autoCloseBubbleOnTaskRemoved,
-                        palette = palette,
-                        onCheckedChange = { enabled ->
-                            onIntent(
-                                InspectorIntent.UpdateSettings(
-                                    transform = { cur -> cur.copy(autoCloseBubbleOnTaskRemoved = enabled) },
-                                ),
-                            )
-                        },
-                    )
-                }
+                    if (!isInBubble) {
+                        SettingsSwitchRow(
+                            title = stringResource(id = R.string.apptrace_settings_auto_close_bubble),
+                            subtitle = stringResource(id = R.string.apptrace_settings_auto_close_bubble_subtitle),
+                            checked = settings.autoCloseBubbleOnTaskRemoved,
+                            palette = palette,
+                            onCheckedChange = { enabled ->
+                                onIntent(
+                                    InspectorIntent.UpdateSettings(
+                                        transform = { cur -> cur.copy(autoCloseBubbleOnTaskRemoved = enabled) },
+                                    ),
+                                )
+                            },
+                        )
+                    }
                 }
             }
             HorizontalDivider(thickness = 1.dp, color = dividerColor)
@@ -570,9 +575,9 @@ fun SettingsContent(
             }
         }
 
-        // Grouping Controls (collapsible card, collapsed by default, all 6 toggles default OFF)
+        // Grouping Controls (collapsible card, collapsed by default)
         item(key = "settings_grouping_card") {
-            var groupingExpanded by remember { mutableStateOf(value = false) }
+            var groupingExpanded by rememberSaveable { mutableStateOf(value = false) }
             SettingsGroupingCard(
                 settings = settings,
                 isExpanded = groupingExpanded,

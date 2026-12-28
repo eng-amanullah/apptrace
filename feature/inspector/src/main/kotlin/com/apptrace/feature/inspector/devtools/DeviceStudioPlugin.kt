@@ -38,6 +38,50 @@ interface DeviceStudioPlugin {
         Content(palette = palette, onIntent = onIntent)
     }
 
+    @Composable
+    fun ContentWithSearchQuery(
+        palette: AppTracePalette,
+        searchVisible: Boolean,
+        searchQuery: String,
+        onSearchQueryChanged: (String) -> Unit,
+        clearTrigger: Int,
+        onIntent: (intent: InspectorIntent) -> Unit,
+    ) {
+        Content(
+            palette = palette,
+            searchVisible = searchVisible,
+            clearTrigger = clearTrigger,
+            onIntent = onIntent,
+        )
+    }
+
+    @Composable
+    fun ContentWithSearchToggle(
+        palette: AppTracePalette,
+        searchToggleCount: Int,
+        searchVisible: Boolean,
+        searchQuery: String,
+        onSearchQueryChanged: (String) -> Unit,
+        clearTrigger: Int,
+        onSearchVisibilityChanged: (Boolean) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
+    ) {
+        ContentWithSearchQuery(
+            palette = palette,
+            searchVisible = searchVisible,
+            searchQuery = searchQuery,
+            onSearchQueryChanged = onSearchQueryChanged,
+            clearTrigger = clearTrigger,
+            onIntent = onIntent,
+        )
+    }
+
+    /** Called once when this plugin becomes the selected Device Studio tool. */
+    fun onVisitStarted(visitId: String) {}
+
+    /** Called when the selected tool changes or the user leaves Device Studio. */
+    fun onVisitEnded(visitId: String): Map<String, String> = emptyMap()
+
     /** Called when the user navigates back out of Device Studio (not on minimize/tab switch). */
     fun onClose() {}
 }

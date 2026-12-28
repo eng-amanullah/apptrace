@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
+import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import com.apptrace.feature.recomposition.tracker.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.recomposition.ui.RecompositionScreen
@@ -18,6 +19,8 @@ class RecompositionPlugin : DeviceStudioPlugin {
     override val artifactId: String = "apptrace"
     override val supportsSearch: Boolean = true
     override val supportsClear: Boolean = true
+
+    init { DeviceStudioVisitManager.registerHistoryClearer(key) { RecompositionTracker.clearHistory() } }
 
     @Composable
     override fun Content(
@@ -36,13 +39,37 @@ class RecompositionPlugin : DeviceStudioPlugin {
     ) {
         RecompositionScreen(
             palette = palette,
-            searchVisible = searchVisible,
             clearTrigger = clearTrigger,
             onIntent = onIntent,
         )
     }
 
-    override fun onClose() {
-        RecompositionTracker.clear()
+    @Composable
+    override fun ContentWithSearchQuery(
+        palette: AppTracePalette,
+        searchVisible: Boolean,
+        searchQuery: String,
+        onSearchQueryChanged: (String) -> Unit,
+        clearTrigger: Int,
+        onIntent: (intent: InspectorIntent) -> Unit,
+    ) {
+        RecompositionScreen(
+            palette = palette,
+            searchQuery = searchQuery,
+            clearTrigger = clearTrigger,
+            onIntent = onIntent,
+        )
+    }
+
+    override fun onVisitStarted(visitId: String) {
+        RecompositionTracker.startVisit(visitId)
+    }
+
+    override fun onVisitEnded(visitId: String): Map<String, String> {
+        val snapshot = RecompositionTracker.finishVisit(visitId) ?: return emptyMap()
+        return mapOf(
+            "composables" to snapshot.entries.size.toString(),
+            "recompositions" to snapshot.totalCount.toString(),
+        )
     }
 }

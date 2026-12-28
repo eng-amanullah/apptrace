@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.common.extensions.countMatchesIgnoreCase
 import com.apptrace.core.ui.common.CommonCard
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.components.CommonJsonShimmer
 import com.apptrace.core.ui.components.rememberAsyncJsonState
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -73,7 +75,7 @@ fun PayloadBodyCard(
             displayText.countMatchesIgnoreCase(query = searchQuery)
         }
     }
-    val collapsedNodes = remember(key1 = rawBody) {
+    val collapsedNodes = rememberSaveable(rawBody, saver = SaveableBooleanMap.saver) {
         mutableStateMapOf<String, Boolean>()
     }
     val allContainerPaths by produceState(

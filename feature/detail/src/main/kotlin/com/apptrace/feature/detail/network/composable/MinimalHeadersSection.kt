@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScrollJumpControls
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.verticalScrollScrollbar
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -48,11 +50,11 @@ internal fun MinimalHeadersSection(
     expandedOverride: Boolean? = null,
     onToggleExpanded: (() -> Unit)? = null,
 ) {
-    var localExpanded by remember(key1 = label, key2 = defaultExpanded) {
+    var localExpanded by rememberSaveable(label, defaultExpanded) {
         mutableStateOf(value = defaultExpanded)
     }
     val expanded = expandedOverride ?: localExpanded
-    val expandedKeys = remember(key1 = label) {
+    val expandedKeys = rememberSaveable(label, saver = SaveableBooleanMap.saver) {
         mutableStateMapOf<String, Boolean>()
     }
     val filtered = remember(key1 = headers, key2 = searchQuery) {

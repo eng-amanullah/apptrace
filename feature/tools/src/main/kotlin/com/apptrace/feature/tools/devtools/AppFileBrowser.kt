@@ -10,6 +10,11 @@ data class AppFileEntry(
     val lastModifiedMillis: Long,
 )
 
+data class DirectoryClearResult(
+    val deletedCount: Int,
+    val failedCount: Int,
+)
+
 /**
  * Safe helper for browsing, previewing, and deleting files inside the host app's
  * private `cacheDir` and `filesDir`.
@@ -29,6 +34,35 @@ object AppFileBrowser {
                 )
             }
     }
+
+    fun clearDirectoryContents(dir: File): DirectoryClearResult {
+        if (!dir.exists() || !dir.isDirectory) return DirectoryClearResult(deletedCount = 0, failedCount = 0)
+        val files = runCatching { dir.listFiles() }
+            .getOrElse { return DirectoryClearResult(deletedCount = 0, failedCount = 1) }
+            ?: return DirectoryClearResult(deletedCount = 0, failedCount = 0)
+        var deletedCount = 0
+        var failedCount = 0
+        files.forEach { file ->
+            val entryCount = runCatching { file.walkTopDown().count() }.getOrDefault(1)
+            if (runCatching { file.deleteRecursively() }.getOrDefault(false)) {
+                deletedCount += entryCount
+            } else {
+                failedCount++
+            }
+        }
+        return DirectoryClearResult(deletedCount = deletedCount, failedCount = failedCount)
+    }
+
+    fun clearCacheDirectories(directories: List<File>): DirectoryClearResult =
+        directories.distinctBy { it.absolutePath }.fold(
+            initial = DirectoryClearResult(deletedCount = 0, failedCount = 0),
+        ) { total, directory ->
+            val cleared = clearDirectoryContents(dir = directory)
+            DirectoryClearResult(
+                deletedCount = total.deletedCount + cleared.deletedCount,
+                failedCount = total.failedCount + cleared.failedCount,
+            )
+        }
 
     fun readPreview(file: File, maxChars: Int = 4_000): String {
         if (!file.exists() || !file.isFile) return ""

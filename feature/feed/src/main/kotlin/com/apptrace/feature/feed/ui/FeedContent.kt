@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -36,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +51,7 @@ import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.common.CommonSelectionBar
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.CommonFeedListShimmer
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
@@ -98,10 +99,18 @@ fun FeedContent(
     )
     val methodChipRowState = rememberLazyListState()
     val eventSourceChipRowState = rememberLazyListState()
-    val listStates = remember { pages.map { LazyListState() } }
-    val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
-    var activeEventSource by remember { mutableStateOf(value = "ALL") }
-    var selectedFeedIds by remember { mutableStateOf(value = emptySet<String>()) }
+    val listStates = listOf(
+        rememberLazyListState(),
+        rememberLazyListState(),
+        rememberLazyListState(),
+        rememberLazyListState(),
+        rememberLazyListState(),
+    )
+    val expandedGroups = rememberSaveable(saver = SaveableBooleanMap.saver) {
+        mutableStateMapOf<String, Boolean>()
+    }
+    var activeEventSource by rememberSaveable { mutableStateOf(value = "ALL") }
+    var selectedFeedIds by rememberSaveable { mutableStateOf(value = emptySet<String>()) }
     val sourceCounts = remember(key1 = state.events) {
         eventSourceCounts(events = state.events)
     }
@@ -253,7 +262,7 @@ fun FeedContent(
             val visibleCount = uiState.pageVisibleCounts[pageIndex] ?: FeedViewModel.DEFAULT_PAGE_SIZE
             val pagedItems = remember(key1 = items, key2 = visibleCount) { items.take(n = visibleCount) }
             val firstItemId = pagedItems.firstOrNull()?.id
-            var userScrolledAway by remember(key1 = pageIndex) { mutableStateOf(value = false) }
+            var userScrolledAway by rememberSaveable(pageIndex) { mutableStateOf(value = false) }
             LaunchedEffect(key1 = listState.isScrollInProgress, key2 = remember { derivedStateOf { listState.firstVisibleItemIndex } }) {
                 if (listState.firstVisibleItemIndex == 0) {
                     userScrolledAway = false

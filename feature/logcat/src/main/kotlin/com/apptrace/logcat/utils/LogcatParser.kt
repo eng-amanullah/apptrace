@@ -8,11 +8,17 @@ data class LogcatEntry(
     val message: String,
     val raw: String,
     val pid: Int? = null,
+    val visitId: String? = null,
+    val tid: Int? = null,
 )
 
 object LogcatParser {
     const val MAX_LINES = 500
     val LEVELS = listOf("ALL", "D", "I", "W", "E")
+
+    private val threadTimeRegex = Regex(
+        pattern = """^(\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3})\s+(\d+)\s+(\d+)\s+([VDIWEAF])\s+(.+?)\s*:\s*(.*)$""",
+    )
 
     private val timeRegex = Regex(
         pattern = """^(\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3})\s+([VDIWEAF])/(.+?)\s*\(\s*(\d+)\):\s*(.*)$""",
@@ -138,6 +144,21 @@ object LogcatParser {
     ): LogcatEntry? {
         val trimmed = line.trimEnd()
         if (trimmed.isEmpty() || trimmed.startsWith(prefix = "---------")) return null
+        val threadMatch = threadTimeRegex.matchEntire(input = trimmed)
+        if (threadMatch != null) {
+            val parsedPid = threadMatch.groupValues[2].toIntOrNull()
+            if (targetPid != null && parsedPid != targetPid) return null
+            return LogcatEntry(
+                id = id,
+                timestamp = threadMatch.groupValues[1].substringAfter(delimiter = ' '),
+                level = threadMatch.groupValues[4],
+                tag = threadMatch.groupValues[5].trim(),
+                message = threadMatch.groupValues[6],
+                raw = trimmed,
+                pid = parsedPid,
+                tid = threadMatch.groupValues[3].toIntOrNull(),
+            )
+        }
         val match = timeRegex.matchEntire(input = trimmed)
         return if (match != null) {
             val parsedPid = match.groupValues[4].toIntOrNull()

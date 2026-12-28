@@ -1,5 +1,6 @@
 package com.apptrace.feature.detail.network.composable
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +62,7 @@ internal fun MinimalHeaderItemRow(
             verticalArrangement = Arrangement.spacedBy(space = 4.dp),
             modifier = modifier
                 .fillMaxWidth()
+                .animateContentSize(),
         ) {
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,

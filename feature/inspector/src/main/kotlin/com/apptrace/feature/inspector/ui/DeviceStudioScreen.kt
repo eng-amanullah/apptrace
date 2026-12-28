@@ -1,6 +1,7 @@
 package com.apptrace.feature.inspector.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,10 +19,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -32,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.apptrace.core.common.version.AppTraceVersion
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScaffold
+import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -42,6 +46,7 @@ import com.apptrace.feature.inspector.composable.StudioMoreToolItem
 import com.apptrace.feature.inspector.composable.StudioMoreToolsSheet
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry
+import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import com.apptrace.feature.inspector.devtools.ScreensStudioPlugin
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 
@@ -93,11 +98,15 @@ fun DeviceStudioScreen(
             raw
         }
     }
-    var selectedKey by remember(key1 = discoveredPlugins) {
+    var selectedKey by rememberSaveable {
         mutableStateOf<String?>(value = discoveredPlugins.firstOrNull()?.key)
     }
+    var activePluginKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeVisitId by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedPlugin = discoveredPlugins.firstOrNull { it.key == selectedKey }
     var searchVisible by remember(key1 = selectedKey) { mutableStateOf(value = false) }
+    var studioSearchQuery by rememberSaveable(selectedKey) { mutableStateOf(value = "") }
+    var screensSearchToggleCount by remember(key1 = selectedKey) { mutableIntStateOf(value = 0) }
     var clearTrigger by remember(key1 = selectedKey) { mutableIntStateOf(value = 0) }
     var showMoreSheet by remember { mutableStateOf(value = false) }
     val primaryPlugins = remember(key1 = discoveredPlugins) {
@@ -118,10 +127,51 @@ fun DeviceStudioScreen(
 
     val onLeaveStudio: () -> Unit = {
         dismissKeyboard()
+        val key = activePluginKey
+        val visitId = activeVisitId
+        if (key != null && visitId != null) {
+            val plugin = discoveredPlugins.firstOrNull { it.key == key }
+            val summary = plugin?.onVisitEnded(visitId).orEmpty()
+            if (plugin is ScreensStudioPlugin) {
+                // The composite plugin finalizes its currently visible child tool.
+            } else {
+                DeviceStudioVisitManager.finish(key, visitId, summary)
+            }
+            activePluginKey = null
+            activeVisitId = null
+        }
         discoveredPlugins.forEach { it.onClose() }
         onBack()
     }
     BackHandler(onBack = onLeaveStudio)
+
+    LaunchedEffect(selectedKey, discoveredPlugins) {
+        val nextPlugin = discoveredPlugins.firstOrNull { it.key == selectedKey }
+        val oldKey = activePluginKey
+        val oldVisitId = activeVisitId
+        if (oldKey != null && oldVisitId != null && oldKey != selectedKey) {
+            val oldPlugin = discoveredPlugins.firstOrNull { it.key == oldKey }
+            val summary = oldPlugin?.onVisitEnded(oldVisitId).orEmpty()
+            if (oldPlugin !is ScreensStudioPlugin) {
+                DeviceStudioVisitManager.finish(oldKey, oldVisitId, summary)
+            }
+            activePluginKey = null
+            activeVisitId = null
+        }
+        if (nextPlugin != null) {
+            if (nextPlugin is ScreensStudioPlugin) {
+                // Its nested Lifecycle/Compose pager owns the two individual visits.
+                nextPlugin.onVisitStarted(activeVisitId ?: "screens")
+                activePluginKey = selectedKey
+                activeVisitId = "screens"
+            } else {
+                val visit = DeviceStudioVisitManager.begin(nextPlugin.key)
+                nextPlugin.onVisitStarted(visit.visitId)
+                activePluginKey = selectedKey
+                activeVisitId = visit.visitId
+            }
+        }
+    }
 
     CommonScaffold(
         title = stringResource(id = R.string.apptrace_studio_title),
@@ -133,8 +183,15 @@ fun DeviceStudioScreen(
                 IconButton(
                     onClick = {
                         val next = !searchVisible
-                        if (!next) dismissKeyboard()
-                        searchVisible = next
+                        if (!next) {
+                            dismissKeyboard()
+                            studioSearchQuery = ""
+                        }
+                        if (selectedPlugin.key == ScreensStudioPlugin.KEY) {
+                            screensSearchToggleCount++
+                        } else {
+                            searchVisible = next
+                        }
                     },
                 ) {
                     Icon(
@@ -163,6 +220,23 @@ fun DeviceStudioScreen(
                         tint = headerIconTint,
                     )
                 }
+            }
+        },
+        headerBottomContent = {
+            AnimatedVisibility(
+                visible = selectedPlugin?.supportsSearch == true && searchVisible,
+            ) {
+                CommonSearchField(
+                    value = studioSearchQuery,
+                    onValueChange = { studioSearchQuery = it },
+                    placeholder = "Search...",
+                    palette = palette,
+                    autoFocus = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(color = if (palette.isDark) palette.surface else palette.primary)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                )
             }
         },
         bottomBar = {
@@ -213,12 +287,27 @@ fun DeviceStudioScreen(
                 .padding(paddingValues = innerPadding),
         ) {
             if (selectedPlugin != null) {
-                selectedPlugin.Content(
-                    palette = palette,
-                    searchVisible = searchVisible,
-                    clearTrigger = clearTrigger,
-                    onIntent = onIntent,
-                )
+                if (selectedPlugin.key == ScreensStudioPlugin.KEY) {
+                    selectedPlugin.ContentWithSearchToggle(
+                        palette = palette,
+                        searchToggleCount = screensSearchToggleCount,
+                        searchVisible = searchVisible,
+                        searchQuery = studioSearchQuery,
+                        onSearchQueryChanged = { studioSearchQuery = it },
+                        clearTrigger = clearTrigger,
+                        onSearchVisibilityChanged = { searchVisible = it },
+                        onIntent = onIntent,
+                    )
+                } else {
+                    selectedPlugin.ContentWithSearchQuery(
+                        palette = palette,
+                        searchVisible = searchVisible,
+                        searchQuery = studioSearchQuery,
+                        onSearchQueryChanged = { studioSearchQuery = it },
+                        clearTrigger = clearTrigger,
+                        onIntent = onIntent,
+                    )
+                }
             } else {
                 StudioModulesPanel(
                     knownSpecs = DeviceStudioRegistry.knownModules,

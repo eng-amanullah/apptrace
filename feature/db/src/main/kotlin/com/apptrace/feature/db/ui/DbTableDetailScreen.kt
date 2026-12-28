@@ -2,6 +2,7 @@ package com.apptrace.feature.db.ui
 
 import com.apptrace.core.common.extensions.equalsIgnoreCase
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,6 +48,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -118,8 +120,8 @@ fun DbTableDetailScreen(
             searchQuery = ""
         }
     }
-    var expandedIndex by remember(key1 = table.name) { mutableIntStateOf(value = 0) }
-    var visibleCount by remember(key1 = table.name) {
+    var expandedIndex by rememberSaveable(table.name) { mutableIntStateOf(value = 0) }
+    var visibleCount by rememberSaveable(table.name) {
         mutableIntStateOf(value = AppTraceConstants.DEFAULT_PAGE_SIZE)
     }
 
@@ -184,8 +186,12 @@ fun DbTableDetailScreen(
             }
         },
         headerBottomContent = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                if (searchVisible) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(color = if (palette.isDark) palette.surface else palette.primary),
+            ) {
+                AnimatedVisibility(visible = searchVisible) {
                     CommonSearchField(
                         value = searchQuery,
                         onValueChange = { query -> searchQuery = query },

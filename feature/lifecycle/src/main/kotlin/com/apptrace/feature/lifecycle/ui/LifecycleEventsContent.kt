@@ -1,6 +1,5 @@
 package com.apptrace.feature.lifecycle.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +40,7 @@ import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScrollJumpBox
-import com.apptrace.core.ui.common.CommonSearchField
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
@@ -50,6 +50,8 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker
 import com.apptrace.feature.lifecycle.tracker.LifecycleEventEntry
+import com.apptrace.feature.inspector.composable.DeviceStudioVisitHistorySection
+import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
 import kotlinx.coroutines.launch
@@ -61,7 +63,7 @@ import java.util.Locale
 fun LifecycleEventsScreen(
     palette: AppTracePalette,
     onIntent: (intent: InspectorIntent) -> Unit,
-    searchVisible: Boolean = false,
+    searchQuery: String = "",
     clearTrigger: Int = 0,
 ) {
     val entries by ActivityLifecycleTracker.entries.collectAsState()
@@ -76,7 +78,7 @@ fun LifecycleEventsScreen(
     LifecycleEventsContent(
         entries = entries,
         palette = palette,
-        searchVisible = searchVisible,
+        searchQuery = searchQuery,
         onIntent = onIntent,
     )
 
@@ -95,25 +97,25 @@ fun LifecycleEventsScreen(
     }
 }
 
+private fun lifecycleVisitLine(entry: LifecycleEventEntry): String =
+    "${entry.timestampMillis} · ${entry.event} · ${entry.activityName}" +
+        (entry.durationMs?.let { " · ${it}ms" } ?: "")
+
 @Composable
 fun LifecycleEventsContent(
     entries: List<LifecycleEventEntry>,
     palette: AppTracePalette,
     onIntent: (intent: InspectorIntent) -> Unit,
-    searchVisible: Boolean = false,
+    searchQuery: String = "",
 ) {
     val events = ActivityLifecycleTracker.EVENTS
     val chipRowState = rememberLazyListState()
     var activeEvent by remember { mutableStateOf(value = "ALL") }
-    var searchQuery by remember { mutableStateOf(value = "") }
     var selectedEntry by remember { mutableStateOf<LifecycleEventEntry?>(value = null) }
-    val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
+    val expandedGroups = rememberSaveable(saver = SaveableBooleanMap.saver) { mutableStateMapOf<String, Boolean>() }
     val groupEnabled = LocalAppTraceSettings.current.groupLifecycleItemsEnabled
     val timeFormatter = remember {
         SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
-    }
-    LaunchedEffect(key1 = searchVisible) {
-        if (!searchVisible) searchQuery = ""
     }
 
     val countsByEvent = remember(key1 = entries) {
@@ -151,18 +153,19 @@ fun LifecycleEventsContent(
             onSelectEvent = { event -> activeEvent = event },
         )
 
-        AnimatedVisibility(visible = searchVisible) {
-            CommonSearchField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = stringResource(id = R.string.apptrace_studio_lifecycle_search_hint),
-                palette = palette,
-                autoFocus = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            )
+        val visitHistory by ActivityLifecycleTracker.history.collectAsState()
+        val activeVisit = DeviceStudioVisitManager.active("lifecycle")
+        val visitDetails = buildMap<String, List<String>> {
+            activeVisit?.let { active -> put(active.visitId, entries.map(::lifecycleVisitLine)) }
+            visitHistory.forEach { visit ->
+                put(visit.visitId, visit.entries.map(::lifecycleVisitLine))
+            }
         }
+        DeviceStudioVisitHistorySection(
+            toolKey = "lifecycle",
+            palette = palette,
+            detailsByVisitId = visitDetails,
+        )
 
         Box(
             modifier = Modifier

@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
+import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScrollJumpBox
@@ -115,10 +116,26 @@ fun DatabaseContent(
         ) { pageIndex ->
             val isPrefs = pageIndex == 1
             val tables = if (isPrefs) preferenceTables else localDbTables
+            val visibleTables = remember(tables, dbSearch) {
+                val query = dbSearch.trim()
+                if (query.isEmpty()) {
+                    tables
+                } else {
+                    tables.filter { table ->
+                        table.name.containsIgnoreCase(query) ||
+                            table.effectiveColumns.any { it.containsIgnoreCase(query) } ||
+                            table.rows.any { row ->
+                                row.any { (key, value) ->
+                                    key.containsIgnoreCase(query) || value?.containsIgnoreCase(query) == true
+                                }
+                            }
+                    }
+                }
+            }
 
             if (tables.isEmpty() && isLoading) {
                 CommonCardListShimmer(palette = palette)
-            } else if (tables.isEmpty()) {
+            } else if (visibleTables.isEmpty()) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
@@ -128,12 +145,16 @@ fun DatabaseContent(
                 ) {
                     CommonEmptyState(
                         icon = Icons.Rounded.Storage,
-                        title = if (isPrefs) {
+                        title = if (dbSearch.isNotBlank()) {
+                            stringResource(id = R.string.apptrace_no_matching_actions)
+                        } else if (isPrefs) {
                             stringResource(id = R.string.apptrace_db_no_preferences)
                         } else {
                             stringResource(id = R.string.apptrace_no_db_tables)
                         },
-                        subtitle = if (isPrefs) {
+                        subtitle = if (dbSearch.isNotBlank()) {
+                            "Try clearing your search filter."
+                        } else if (isPrefs) {
                             stringResource(id = R.string.apptrace_db_no_preferences_subtitle)
                         } else {
                             stringResource(id = R.string.apptrace_db_no_tables_subtitle)
@@ -153,18 +174,18 @@ fun DatabaseContent(
                     }
                 }
             } else {
-                val totalRows = tables.sumOf { it.rows.size }
+                val totalRows = visibleTables.sumOf { it.rows.size }
                 val listState = rememberLazyListState()
-                var visibleCount by remember(key1 = pageIndex, key2 = tables.size) {
+                var visibleCount by remember(key1 = pageIndex, key2 = visibleTables.size) {
                     mutableIntStateOf(value = AppTraceConstants.DEFAULT_PAGE_SIZE)
                 }
                 val pagedTables = remember(key1 = tables, key2 = visibleCount) {
-                    tables.take(n = visibleCount)
+                    visibleTables.take(n = visibleCount)
                 }
-                val shouldLoadMore by remember(key1 = listState, key2 = pagedTables.size, key3 = tables.size) {
+                val shouldLoadMore by remember(key1 = listState, key2 = pagedTables.size, key3 = visibleTables.size) {
                     derivedStateOf {
                         val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                        pagedTables.size < tables.size && lastVisible >= pagedTables.size - 3
+                        pagedTables.size < visibleTables.size && lastVisible >= pagedTables.size - 3
                     }
                 }
                 LaunchedEffect(key1 = shouldLoadMore) {
@@ -183,7 +204,7 @@ fun DatabaseContent(
                     item(key = "db_summary_$pageIndex") {
                         CommonSummaryBar(
                             title = if (isPrefs) "SharedPreferences / DataStore" else "Local Database",
-                            subtitle = "${tables.size} ${if (isPrefs) "stores" else "tables"} · $totalRows rows",
+                            subtitle = "${visibleTables.size} ${if (isPrefs) "stores" else "tables"} · $totalRows rows",
                             titleColor = palette.onSurface,
                             useMonospaceTitle = true,
                             verticalPadding = 12.dp,

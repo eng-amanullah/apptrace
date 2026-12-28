@@ -81,6 +81,7 @@ data class AppTraceSettings(
     val groupRecompositionItemsEnabled: Boolean = false,
     val groupLeaksItemsEnabled: Boolean = false,
     val groupLogcatItemsEnabled: Boolean = false,
+    val groupCurlItemsEnabled: Boolean = false,
     val bubbleDockPosition: BubbleDockPosition = BubbleDockPosition.BOTTOM_RIGHT,
     val networkSimulationMode: NetworkSimulationMode = NetworkSimulationMode.NONE,
 )

@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -30,10 +31,14 @@ import com.apptrace.feature.inspector.mvi.InspectorEffect
 import com.apptrace.feature.inspector.mvi.InspectorStore
 import com.apptrace.feature.inspector.mvi.InspectorUserMessage
 import com.apptrace.feature.inspector.mvi.InspectorIntent
+import com.apptrace.feature.inspector.navigation.DbTableDetailRoute
+import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
 import com.apptrace.feature.inspector.navigation.EventDetailRoute
 import com.apptrace.feature.inspector.navigation.InspectorRoute
 import com.apptrace.feature.inspector.navigation.InspectorRouteRegistry
+import com.apptrace.feature.inspector.navigation.MockEditorRoute
 import com.apptrace.feature.inspector.navigation.NetworkDetailRoute
+import com.apptrace.feature.inspector.navigation.PreferenceValueDetailRoute
 import com.apptrace.feature.inspector.utils.HubTabContent
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
 import com.apptrace.feature.inspector.utils.shareExportFile
@@ -57,6 +62,7 @@ fun InspectorHubScreen(
     routes: InspectorRouteRegistry = InspectorActivityHolder.routes,
     viewModel: InspectorHubViewModel = viewModel(),
 ) {
+    val routeStateHolder = rememberSaveableStateHolder()
     val state by store.state.collectAsState()
     val hubState by viewModel.state.collectAsState()
     val context = LocalContext.current
@@ -189,30 +195,46 @@ fun InspectorHubScreen(
             Box(modifier = androidx.compose.ui.Modifier.fillMaxSize()) {
                 val currentRoute = effectiveState.currentRoute
                 if (currentRoute != null) {
-                    routes.Render(
-                        route = currentRoute,
-                        state = effectiveState,
-                        palette = palette,
-                        onIntent = dispatch,
-                    )
+                    routeStateHolder.SaveableStateProvider(
+                        key = currentRoute.saveableStateKey(),
+                    ) {
+                        routes.Render(
+                            route = currentRoute,
+                            state = effectiveState,
+                            palette = palette,
+                            onIntent = dispatch,
+                        )
+                    }
                 } else {
-                    InspectorHubContent(
-                        state = effectiveState,
-                        hubState = hubState,
-                        title = title,
-                        showSettingsTab = showSettingsTab,
-                        palette = palette,
-                        feedTab = feedTab,
-                        mocksTab = mocksTab,
-                        dbTab = dbTab,
-                        curlTab = curlTab,
-                        settingsTab = settingsTab,
-                        onEvent = viewModel::onEvent,
-                        onIntent = dispatch,
-                    )
+                    routeStateHolder.SaveableStateProvider(key = "inspector-hub") {
+                        InspectorHubContent(
+                            state = effectiveState,
+                            hubState = hubState,
+                            title = title,
+                            showSettingsTab = showSettingsTab,
+                            palette = palette,
+                            feedTab = feedTab,
+                            mocksTab = mocksTab,
+                            dbTab = dbTab,
+                            curlTab = curlTab,
+                            settingsTab = settingsTab,
+                            onEvent = viewModel::onEvent,
+                            onIntent = dispatch,
+                        )
+                    }
                 }
                 AppTraceMessageHost(palette = palette)
             }
         }
     }
+}
+
+private fun InspectorRoute.saveableStateKey(): String = when (this) {
+    is NetworkDetailRoute -> "network-detail:" + log.id
+    is EventDetailRoute -> "event-detail:" + event.id
+    is MockEditorRoute -> "mock-editor:" + (existingRule?.id ?: draft?.id ?: "new")
+    is DbTableDetailRoute -> "db-table:" + table.name
+    is PreferenceValueDetailRoute -> "preference:" + storeName + ":" + prefKey
+    DeviceStudioRoute -> "device-studio"
+    else -> this::class.qualifiedName ?: "inspector-route"
 }

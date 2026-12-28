@@ -25,6 +25,7 @@ fun CommonShareSheet(
     onDismissRequest: () -> Unit,
     onShareText: () -> Unit,
     onShareCurl: () -> Unit,
+    onRunCurl: () -> Unit,
     onShareFile: () -> Unit,
     onShareHar: () -> Unit,
 ) {
@@ -47,6 +48,13 @@ fun CommonShareSheet(
                 icon = Icons.Rounded.Terminal,
                 tint = palette.info,
                 onClick = onShareCurl,
+            ),
+            CommonSheetAction(
+                title = stringResource(id = R.string.apptrace_run_curl_title),
+                subtitle = stringResource(id = R.string.apptrace_run_curl_subtitle),
+                icon = Icons.Rounded.Terminal,
+                tint = palette.primary,
+                onClick = onRunCurl,
             ),
             CommonSheetAction(
                 title = stringResource(id = R.string.apptrace_share_file_title),
@@ -76,6 +84,7 @@ private fun CommonShareSheetLightPreview() {
             onDismissRequest = {},
             onShareText = {},
             onShareCurl = {},
+            onRunCurl = {},
             onShareFile = {},
             onShareHar = {},
         )

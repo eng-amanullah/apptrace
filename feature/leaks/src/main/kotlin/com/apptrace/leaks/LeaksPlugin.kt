@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
+import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.leaks.ui.LeaksScreen
 import com.apptrace.leaks.utils.LeakWatcher
@@ -21,6 +22,8 @@ class LeaksPlugin : DeviceStudioPlugin {
     override val icon: ImageVector = Icons.Rounded.BugReport
     override val artifactId: String = "apptrace"
 
+    init { DeviceStudioVisitManager.registerHistoryClearer(key) { LeakWatcher.clearHistory() } }
+
     @Composable
     override fun Content(
         palette: AppTracePalette,
@@ -29,7 +32,15 @@ class LeaksPlugin : DeviceStudioPlugin {
         LeaksScreen(palette = palette, onIntent = onIntent)
     }
 
-    override fun onClose() {
-        LeakWatcher.clear()
+    override fun onVisitStarted(visitId: String) {
+        LeakWatcher.startVisit(visitId)
+    }
+
+    override fun onVisitEnded(visitId: String): Map<String, String> {
+        val snapshot = LeakWatcher.finishVisit(visitId) ?: return emptyMap()
+        return mapOf(
+            "reports" to snapshot.reports.size.toString(),
+            "classes" to snapshot.reports.map { it.className }.distinct().size.toString(),
+        )
     }
 }

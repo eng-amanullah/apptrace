@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
+import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +24,7 @@ data class LifecycleEventEntry(
     val timestampMillis: Long,
     val durationMs: Long? = null,
     val kind: String = KIND_ACTIVITY,
+    val visitId: String? = null,
 ) {
     companion object {
         const val KIND_ACTIVITY = "ACTIVITY"
@@ -39,6 +41,13 @@ data class LifecycleEventEntry(
  * Ignores AppTrace's own inspector components so browsing the inspector does not pollute
  * the host app's navigation trail.
  */
+data class LifecycleVisitSnapshot(
+    val visitId: String,
+    val startedAtMillis: Long,
+    val endedAtMillis: Long,
+    val entries: List<LifecycleEventEntry>,
+)
+
 object ActivityLifecycleTracker {
     const val MAX_ENTRIES = 200
     val EVENTS = listOf("ALL", "CREATED", "RESUMED", "PAUSED", "STOPPED", "DESTROYED")
@@ -46,6 +55,10 @@ object ActivityLifecycleTracker {
     private val nextId = AtomicLong(1L)
     private val _entries = MutableStateFlow<List<LifecycleEventEntry>>(value = emptyList())
     val entries: StateFlow<List<LifecycleEventEntry>> = _entries.asStateFlow()
+    private val _history = MutableStateFlow<List<LifecycleVisitSnapshot>>(emptyList())
+    val history: StateFlow<List<LifecycleVisitSnapshot>> = _history.asStateFlow()
+    private var activeVisitId: String? = null
+    private var activeStartedAtMillis: Long = 0L
 
     private val resumeTimes = WeakHashMap<Activity, Long>()
     private val fragmentResumeTimes = WeakHashMap<Fragment, Long>()
@@ -71,6 +84,7 @@ object ActivityLifecycleTracker {
             }
 
             override fun onActivityStarted(activity: Activity) {
+                if (shouldIgnore(activity)) return
                 record(activity = activity, event = "STARTED")
             }
 
@@ -90,6 +104,7 @@ object ActivityLifecycleTracker {
             }
 
             override fun onActivityStopped(activity: Activity) {
+                if (shouldIgnore(activity)) return
                 record(activity = activity, event = "STOPPED")
             }
 
@@ -122,9 +137,38 @@ object ActivityLifecycleTracker {
         synchronized(fragmentResumeTimes) { fragmentResumeTimes.clear() }
     }
 
+    @Synchronized
+    fun startVisit(visitId: String, startedAtMillis: Long = System.currentTimeMillis()) {
+        if (activeVisitId == visitId) return
+        activeVisitId = visitId
+        activeStartedAtMillis = startedAtMillis
+        _entries.value = emptyList()
+    }
+
+    @Synchronized
+    fun finishVisit(visitId: String, endedAtMillis: Long = System.currentTimeMillis()): LifecycleVisitSnapshot? {
+        if (activeVisitId != visitId) return null
+        val snapshot = LifecycleVisitSnapshot(
+            visitId = visitId,
+            startedAtMillis = activeStartedAtMillis,
+            endedAtMillis = endedAtMillis.coerceAtLeast(activeStartedAtMillis),
+            entries = _entries.value.sortedWith(compareBy<LifecycleEventEntry> { it.timestampMillis }.thenBy { it.id }),
+        )
+        _history.value = (listOf(snapshot) + _history.value).take(DeviceStudioVisitManager.retention.limitFor("lifecycle"))
+        activeVisitId = null
+        activeStartedAtMillis = 0L
+        _entries.value = emptyList()
+        return snapshot
+    }
+
+    @Synchronized
     fun clear() {
         _entries.value = emptyList()
         onCleared?.invoke()
+    }
+
+    fun clearHistory() {
+        _history.value = emptyList()
     }
 
     /**
@@ -135,6 +179,7 @@ object ActivityLifecycleTracker {
         name: String,
         event: String = "RESUMED",
         durationMs: Long? = null,
+        timestampMillis: Long = System.currentTimeMillis(),
     ) {
         val clean = name.trim()
         if (clean.isEmpty()) return
@@ -144,7 +189,7 @@ object ActivityLifecycleTracker {
                 activityName = clean.substringAfterLast('.').ifBlank { clean },
                 fullName = clean,
                 event = event.uppercase(),
-                timestampMillis = System.currentTimeMillis(),
+                timestampMillis = timestampMillis,
                 durationMs = durationMs,
                 kind = LifecycleEventEntry.KIND_SCREEN,
             ),
@@ -203,15 +248,16 @@ object ActivityLifecycleTracker {
         runCatching { activity.supportFragmentManager.unregisterFragmentLifecycleCallbacks(fcb) }
     }
 
-    private fun shouldIgnore(activity: Activity): Boolean {
-        return activity.javaClass.name.startsWith(prefix = "com.apptrace.")
-    }
+    private fun shouldIgnore(activity: Activity): Boolean =
+        activity.javaClass.name.startsWith(prefix = APPTRACE_INSPECTOR_PACKAGE_PREFIX)
 
     private fun shouldIgnore(fragment: Fragment): Boolean {
         val name = fragment.javaClass.name
-        return name.startsWith(prefix = "com.apptrace.") ||
+        return name.startsWith(prefix = APPTRACE_INSPECTOR_PACKAGE_PREFIX) ||
             name.startsWith(prefix = "androidx.fragment.app.")
     }
+
+    private const val APPTRACE_INSPECTOR_PACKAGE_PREFIX = "com.apptrace.feature.inspector."
 
     private fun record(
         activity: Activity,
@@ -253,10 +299,13 @@ object ActivityLifecycleTracker {
         )
     }
 
+    @Synchronized
     private fun appendEntry(entry: LifecycleEventEntry) {
+        val visitId = activeVisitId ?: return
+        val scopedEntry = entry.copy(visitId = visitId)
         val current = _entries.value
         val updated = buildList(capacity = (current.size + 1).coerceAtMost(MAX_ENTRIES)) {
-            add(entry)
+            add(scopedEntry)
             val takeCount = (MAX_ENTRIES - 1).coerceAtMost(current.size)
             for (i in 0 until takeCount) {
                 add(current[i])

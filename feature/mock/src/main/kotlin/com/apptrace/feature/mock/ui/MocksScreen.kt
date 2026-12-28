@@ -36,6 +36,7 @@ fun MocksTab(
         activeCount = activeCount,
         groupByEndpoint = groupByEndpoint,
         isLoading = state.isMocksLoading,
+        searchQuery = state.mockSearch,
         palette = palette,
         onEvent = viewModel::onEvent,
         onIntent = onIntent,

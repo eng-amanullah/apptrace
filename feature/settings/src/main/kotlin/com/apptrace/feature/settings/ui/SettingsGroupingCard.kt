@@ -15,7 +15,7 @@ import com.apptrace.feature.settings.composable.SettingsSwitchRow
 
 /**
  * Collapsible Settings card (collapsed by default) containing individual grouping
- * toggles for HTTP endpoints, Events, Crashes, ANRs, Lifecycle screens, and Compose recompositions.
+ * toggles for HTTP endpoints, saved cURL requests, Events, Crashes, ANRs, Lifecycle screens, and Compose recompositions.
  */
 @Composable
 internal fun SettingsGroupingCard(
@@ -35,12 +35,13 @@ internal fun SettingsGroupingCard(
         settings.groupRecompositionItemsEnabled,
         settings.groupLeaksItemsEnabled,
         settings.groupLogcatItemsEnabled,
+        settings.groupCurlItemsEnabled,
     ).count { it }
 
     CommonExpandableGroupCard(
         title = stringResource(id = R.string.apptrace_settings_grouping_section),
         subtitle = stringResource(id = R.string.apptrace_settings_grouping_card_subtitle),
-        countLabel = stringResource(id = R.string.apptrace_settings_grouping_count, enabledCount, 9),
+        countLabel = stringResource(id = R.string.apptrace_settings_grouping_count, enabledCount, 10),
         isExpanded = isExpanded,
         highlighted = enabledCount > 0,
         palette = palette,
@@ -159,6 +160,19 @@ internal fun SettingsGroupingCard(
                 onIntent(
                     InspectorIntent.UpdateSettings(
                         transform = { cur -> cur.copy(groupLogcatItemsEnabled = enabled) },
+                    ),
+                )
+            },
+        )
+        SettingsSwitchRow(
+            title = stringResource(id = R.string.apptrace_settings_group_curl),
+            subtitle = stringResource(id = R.string.apptrace_settings_group_curl_subtitle),
+            checked = settings.groupCurlItemsEnabled,
+            palette = palette,
+            onCheckedChange = { enabled ->
+                onIntent(
+                    InspectorIntent.UpdateSettings(
+                        transform = { cur -> cur.copy(groupCurlItemsEnabled = enabled) },
                     ),
                 )
             },

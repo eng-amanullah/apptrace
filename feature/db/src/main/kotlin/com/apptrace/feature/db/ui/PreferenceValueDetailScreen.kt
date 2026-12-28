@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,7 @@ import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.common.CommonSearchField
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.components.CommonJsonShimmer
 import com.apptrace.core.ui.components.rememberAsyncJsonState
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -312,7 +314,7 @@ fun PreferenceValueDetailScreen(
     var activeMatchIndex by remember { mutableIntStateOf(value = 0) }
     var matchNavNonce by remember { mutableIntStateOf(value = 0) }
     var treeVersion by remember { mutableIntStateOf(value = 0) }
-    val collapsedNodes = remember(key1 = prefKey, key2 = prefValue.length) {
+    val collapsedNodes = rememberSaveable(prefKey, prefValue.length, saver = SaveableBooleanMap.saver) {
         mutableStateMapOf<String, Boolean>()
     }
 
@@ -453,7 +455,7 @@ fun PreferenceValueDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(color = palette.surface)
+                            .background(color = if (palette.isDark) palette.surface else palette.primary)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         CommonSearchField(

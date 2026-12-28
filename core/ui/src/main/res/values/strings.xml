@@ -35,7 +35,7 @@
     <string name="apptrace_settings_auto_close_bubble">Auto-close bubble on app close</string>
     <string name="apptrace_settings_auto_close_bubble_subtitle">Dismiss the floating bubble when the host app is swiped away from Recents</string>
     <string name="apptrace_settings_grouping_section">Grouping</string>
-    <string name="apptrace_settings_grouping_card_subtitle">Choose which logs and screens collapse into expandable cards</string>
+    <string name="apptrace_settings_grouping_card_subtitle">Choose which logs, requests, and screens collapse into expandable cards</string>
     <string name="apptrace_settings_grouping_count">%1$d/%2$d on</string>
     <string name="apptrace_settings_group_http">API Endpoints (HTTP)</string>
     <string name="apptrace_settings_group_http_subtitle">Combine calls with the same method and path</string>
@@ -55,6 +55,8 @@
     <string name="apptrace_settings_group_leaks_subtitle">Combine leak warnings for the same retained class</string>
     <string name="apptrace_settings_group_logcat">Logcat</string>
     <string name="apptrace_settings_group_logcat_subtitle">Combine log entries with the same tag into expandable cards</string>
+    <string name="apptrace_settings_group_curl">Saved cURL Requests</string>
+    <string name="apptrace_settings_group_curl_subtitle">Group saved commands with the same method and endpoint</string>
     <string name="apptrace_settings_notification">Persistent Notification</string>
     <string name="apptrace_settings_vibration">Vibrate on Crash / ANR</string>
     <string name="apptrace_settings_confirm_clear">Skip clear feed confirmation</string>
@@ -84,6 +86,8 @@
     <string name="apptrace_share_text_subtitle">Full headers, body, status, and timing</string>
     <string name="apptrace_share_curl_title">Share as curl command</string>
     <string name="apptrace_share_curl_subtitle">Replay request directly in terminal or Postman</string>
+    <string name="apptrace_run_curl_title">Run in cURL</string>
+    <string name="apptrace_run_curl_subtitle">Open this request in the cURL tab</string>
     <string name="apptrace_share_file_title">Share as file</string>
     <string name="apptrace_share_file_subtitle">Export formatted transaction as .txt file</string>
     <string name="apptrace_share_har_title">Share as .har file</string>

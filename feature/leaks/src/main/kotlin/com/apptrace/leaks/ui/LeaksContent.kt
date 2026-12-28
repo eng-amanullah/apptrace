@@ -24,6 +24,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,12 +36,15 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScrollJumpBox
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.CommonSummaryBar
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.inspector.mvi.InspectorIntent
+import com.apptrace.feature.inspector.composable.DeviceStudioVisitHistorySection
+import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
 import com.apptrace.leaks.composable.LeakGroupCard
 import com.apptrace.leaks.composable.LeakReportRow
@@ -120,6 +124,19 @@ fun LeaksContent(
             thickness = 1.dp,
             color = palette.outlineVariant.copy(alpha = 0.6f),
         )
+        val visitHistory by LeakWatcher.history.collectAsState()
+        val activeVisit = DeviceStudioVisitManager.active("leaks")
+        val visitDetails = buildMap<String, List<String>> {
+            activeVisit?.let { visit ->
+                put(visit.visitId, leaks.map(::leakVisitLine))
+            }
+            visitHistory.forEach { visit -> put(visit.visitId, visit.reports.map(::leakVisitLine)) }
+        }
+        DeviceStudioVisitHistorySection(
+            toolKey = "leaks",
+            palette = palette,
+            detailsByVisitId = visitDetails,
+        )
 
         if (leaks.isEmpty()) {
             Box(
@@ -139,7 +156,7 @@ fun LeaksContent(
         } else {
             val listState = rememberLazyListState()
             val groupEnabled = LocalAppTraceSettings.current.groupLeaksItemsEnabled
-            val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
+            val expandedGroups = rememberSaveable(saver = SaveableBooleanMap.saver) { mutableStateMapOf<String, Boolean>() }
             val groupedLeaks = remember(key1 = leaks, key2 = groupEnabled) {
                 if (groupEnabled) leaks.groupBy { it.className }.entries.toList() else emptyList()
             }
@@ -231,6 +248,9 @@ fun LeaksContent(
         }
     }
 }
+
+private fun leakVisitLine(report: LeakReport): String =
+    "${report.className} · ${report.reason} · retained ${report.retainedMillis}ms · ${report.heapUsedMb}MB"
 
 private val previewLeaks = listOf(
     LeakReport(

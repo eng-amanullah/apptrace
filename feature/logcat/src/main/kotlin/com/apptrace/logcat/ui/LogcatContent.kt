@@ -3,7 +3,6 @@ package com.apptrace.logcat.ui
 import com.apptrace.core.common.extensions.equalsIgnoreCase
 
 import android.os.Process
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +36,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,8 +51,8 @@ import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScrollJumpControls
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.CommonEmptyState
-import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
@@ -67,13 +67,15 @@ import com.apptrace.logcat.composable.LogcatRow
 import com.apptrace.logcat.utils.LogcatBuffer
 import com.apptrace.logcat.utils.LogcatEntry
 import com.apptrace.logcat.utils.LogcatParser
+import com.apptrace.feature.inspector.composable.DeviceStudioVisitHistorySection
+import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import kotlinx.coroutines.launch
 
 @Composable
 fun LogcatScreen(
     palette: AppTracePalette,
     onIntent: (intent: InspectorIntent) -> Unit,
-    searchVisible: Boolean = false,
+    searchQuery: String = "",
     clearTrigger: Int = 0,
 ) {
     val context = LocalContext.current
@@ -97,7 +99,7 @@ fun LogcatScreen(
         palette = palette,
         packageName = packageName,
         pid = pid,
-        searchVisible = searchVisible,
+        searchQuery = searchQuery,
         onIntent = onIntent,
     )
 
@@ -123,20 +125,26 @@ fun LogcatContent(
     onIntent: (intent: InspectorIntent) -> Unit,
     packageName: String = "",
     pid: Int? = null,
-    searchVisible: Boolean = false,
+    searchQuery: String = "",
 ) {
     val levels = LogcatParser.LEVELS
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { levels.size })
     val coroutineScope = rememberCoroutineScope()
-    var searchQuery by remember { mutableStateOf(value = "") }
-    LaunchedEffect(key1 = searchVisible) {
-        if (!searchVisible) searchQuery = ""
-    }
-    var expandedId by remember { mutableStateOf<Long?>(value = null) }
-    val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
+    var expandedId by rememberSaveable { mutableStateOf<Long?>(value = null) }
+    val expandedGroups = rememberSaveable(saver = SaveableBooleanMap.saver) { mutableStateMapOf<String, Boolean>() }
     val groupEnabled = LocalAppTraceSettings.current.groupLogcatItemsEnabled
 
     val latestId = entries.firstOrNull()?.id
+    val visitHistory by LogcatBuffer.history.collectAsState()
+    val activeVisit = DeviceStudioVisitManager.active("logcat")
+    val visitDetails = buildMap<String, List<String>> {
+        activeVisit?.let { visit ->
+            put(visit.visitId, entries.map { "${it.timestamp} ${it.level}/${it.tag}: ${it.message}" })
+        }
+        visitHistory.forEach { visit ->
+            put(visit.visitId, visit.entries.map { "${it.timestamp} ${it.level}/${it.tag}: ${it.message}" })
+        }
+    }
     val tabs = remember {
         levels.map { level -> CommonTabItem(label = level) }
     }
@@ -154,19 +162,6 @@ fun LogcatContent(
                 coroutineScope.launch { pagerState.scrollToPage(page = index) }
             },
         )
-
-        AnimatedVisibility(visible = searchVisible) {
-            CommonSearchField(
-                value = searchQuery,
-                onValueChange = { query -> searchQuery = query },
-                placeholder = stringResource(id = R.string.apptrace_studio_logcat_search_hint),
-                palette = palette,
-                autoFocus = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            )
-        }
 
         if (packageName.isNotBlank()) {
             Row(
@@ -187,6 +182,11 @@ fun LogcatContent(
         }
 
         HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
+        DeviceStudioVisitHistorySection(
+            toolKey = "logcat",
+            palette = palette,
+            detailsByVisitId = visitDetails,
+        )
 
         HorizontalPager(
             state = pagerState,

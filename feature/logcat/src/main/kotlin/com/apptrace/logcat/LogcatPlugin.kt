@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
+import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.logcat.ui.LogcatScreen
 import com.apptrace.logcat.utils.LogcatBuffer
@@ -21,6 +22,8 @@ class LogcatPlugin : DeviceStudioPlugin {
     override val artifactId: String = "apptrace"
     override val supportsSearch: Boolean = true
     override val supportsClear: Boolean = true
+
+    init { DeviceStudioVisitManager.registerHistoryClearer(key) { LogcatBuffer.clearHistory() } }
 
     @Composable
     override fun Content(
@@ -39,13 +42,34 @@ class LogcatPlugin : DeviceStudioPlugin {
     ) {
         LogcatScreen(
             palette = palette,
-            searchVisible = searchVisible,
             clearTrigger = clearTrigger,
             onIntent = onIntent,
         )
     }
 
-    override fun onClose() {
-        LogcatBuffer.stopAndClear()
+    @Composable
+    override fun ContentWithSearchQuery(
+        palette: AppTracePalette,
+        searchVisible: Boolean,
+        searchQuery: String,
+        onSearchQueryChanged: (String) -> Unit,
+        clearTrigger: Int,
+        onIntent: (intent: InspectorIntent) -> Unit,
+    ) {
+        LogcatScreen(
+            palette = palette,
+            searchQuery = searchQuery,
+            clearTrigger = clearTrigger,
+            onIntent = onIntent,
+        )
+    }
+
+    override fun onVisitStarted(visitId: String) {
+        LogcatBuffer.startVisit(visitId)
+    }
+
+    override fun onVisitEnded(visitId: String): Map<String, String> {
+        val snapshot = LogcatBuffer.finishVisit(visitId) ?: return emptyMap()
+        return mapOf("lines" to snapshot.entries.size.toString())
     }
 }

@@ -59,6 +59,8 @@ import com.apptrace.feature.db.ui.PreferenceValueDetailScreen
 import com.apptrace.feature.detail.event.ui.EventDetailScreen
 import com.apptrace.feature.detail.network.ui.NetworkDetailScreen
 import com.apptrace.feature.feed.ui.FeedTab
+import com.apptrace.feature.curl.navigation.CurlSavedRequestRoute
+import com.apptrace.feature.curl.ui.CurlSavedRequestDetailScreen
 import com.apptrace.feature.inspector.AppTraceBubbleActivity
 import com.apptrace.feature.inspector.AppTraceInspectorActivity
 import com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker
@@ -251,13 +253,28 @@ object AppTrace {
         InspectorActivityHolder.dbTab = { state, palette, onIntent ->
             DatabaseTab(state = state, palette = palette, onIntent = onIntent)
         }
-        InspectorActivityHolder.curlTab = { _, palette, _ ->
-            com.apptrace.feature.curl.CurlTab(palette = palette)
+        InspectorActivityHolder.curlTab = { state, palette, onIntent ->
+            com.apptrace.feature.curl.CurlTab(
+                palette = palette,
+                groupSavedCurls = state.settings.groupCurlItemsEnabled,
+                pendingCurlCommand = state.pendingCurlCommand,
+                onIntent = onIntent,
+                onCurlCommandConsumed = {
+                    onIntent(InspectorIntent.ConsumeCurlCommand)
+                },
+            )
         }
         InspectorActivityHolder.settingsTab = { state, palette, onIntent ->
             SettingsTab(state = state, palette = palette, onIntent = onIntent)
         }
         InspectorActivityHolder.routes.apply {
+            register(CurlSavedRequestRoute::class) { route, _, palette, onIntent ->
+                CurlSavedRequestDetailScreen(
+                    request = route,
+                    palette = palette,
+                    onBack = { onIntent(InspectorIntent.PopRoute) },
+                )
+            }
             register(NetworkDetailRoute::class) { route, state, palette, onIntent ->
                 NetworkDetailScreen(
                     log = route.log,

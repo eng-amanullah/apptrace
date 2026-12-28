@@ -101,6 +101,7 @@ fun NetworkDetailScreen(
 
     NetworkDetailContent(
         log = resolvedLog,
+        replayLog = hydratedLog,
         state = state,
         initialTabIndex = initialTabIndex,
         endpointPath = endpointPath,

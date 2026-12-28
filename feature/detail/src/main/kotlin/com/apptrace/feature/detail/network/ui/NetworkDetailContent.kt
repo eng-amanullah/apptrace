@@ -2,6 +2,7 @@ package com.apptrace.feature.detail.network.ui
 
 import com.apptrace.core.common.constants.AppTraceConstants
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -68,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.extensions.countMatchesIgnoreCase
 import com.apptrace.core.format.AppTraceFormat
+import com.apptrace.core.format.CurlFormatter
 import com.apptrace.core.network.NetworkReplayClient
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.AppTraceMessageBus
@@ -109,6 +111,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun NetworkDetailContent(
     log: NetworkLog,
+    replayLog: NetworkLog = log,
     state: NetworkDetailState,
     initialTabIndex: Int = 0,
     endpointPath: String,
@@ -357,6 +360,20 @@ fun NetworkDetailContent(
             }
         },
         headerBottomContent = {
+            AnimatedVisibility(visible = state.showSearch) {
+                CommonSearchField(
+                    value = state.searchQuery,
+                    onValueChange = { onEvent(NetworkDetailEvent.UpdateSearchQuery(query = it)) },
+                    placeholder = stringResource(id = R.string.apptrace_detail_search_hint),
+                    palette = palette,
+                    autoFocus = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(color = if (palette.isDark) palette.surface else palette.primary)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+
             CommonTabBar(
                 tabs = tabs.mapIndexed { idx, label ->
                     CommonTabItem(
@@ -510,16 +527,6 @@ fun NetworkDetailContent(
                         .fillMaxWidth()
                         .background(color = palette.surface),
                 ) {
-                    CommonSearchField(
-                        value = state.searchQuery,
-                        onValueChange = { onEvent(NetworkDetailEvent.UpdateSearchQuery(query = it)) },
-                        placeholder = stringResource(id = R.string.apptrace_detail_search_hint),
-                        palette = palette,
-                        autoFocus = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-                    )
                     if (state.searchQuery.isNotBlank()) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -761,6 +768,7 @@ fun NetworkDetailContent(
                                     item(key = "detail_replay_tab") {
                                         ReplayTabContent(
                                             log = log,
+                                            replayLog = replayLog,
                                             palette = palette,
                                             modifier = Modifier.fillParentMaxHeight(),
                                         )
@@ -789,6 +797,18 @@ fun NetworkDetailContent(
             },
             onShareCurl = {
                 onEvent(NetworkDetailEvent.ShareCurl(log = log, onIntent = onIntent))
+            },
+            onRunCurl = {
+                val command = CurlFormatter.format(
+                    method = replayLog.method,
+                    url = replayLog.url,
+                    headers = replayLog.requestHeaders,
+                    body = replayLog.requestBody,
+                )
+                onEvent(NetworkDetailEvent.DismissShareSheet)
+                onIntent(InspectorIntent.SelectHubTab(index = 3))
+                onIntent(InspectorIntent.SetPendingCurlCommand(command = command))
+                onIntent(InspectorIntent.PopRoute)
             },
             onShareFile = {
                 onIntent(
