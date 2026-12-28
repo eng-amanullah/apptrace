@@ -78,6 +78,7 @@ private fun cacheKeyFor(raw: String): String {
  * from an 8-entry in-memory LRU cache when previously parsed, and parses on
  * [Dispatchers.Default] for large uncached payloads so tab switches stay instant.
  */
+@Suppress("ProduceStateDoesNotAssignValue")
 @Composable
 fun rememberAsyncJsonState(raw: String?): AsyncJsonState {
     if (raw.isNullOrBlank()) {

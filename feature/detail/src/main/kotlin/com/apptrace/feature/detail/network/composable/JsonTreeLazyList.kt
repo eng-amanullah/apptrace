@@ -241,6 +241,7 @@ fun JsonTreeLazyList(
     val pageLimits = remember(key1 = element) { mutableStateMapOf<String, Int>() }
     var treeVersion by remember(key1 = element) { mutableIntStateOf(value = 0) }
     var isFlattening by remember(key1 = element) { mutableStateOf(value = false) }
+    @Suppress("ProduceStateDoesNotAssignValue")
     val rows by produceState<List<JsonTreeRow>>(
         initialValue = emptyList(),
         key1 = element,

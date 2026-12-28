@@ -230,8 +230,9 @@ All 5 Device Studio tabs are bundled in `:apptrace` — zero extra dependencies 
 
 | Area | Default | Option / Location |
 |---|---|---|
-| Notification runtime prompt (Android 13+) | Auto-requests on first resumed host Activity | `autoRequestNotificationPermission = false` |
-| Captured logs/events/db persistence | Enabled (auto-pruned by retention window) | `persistCapturedData = false` |
+| Notification runtime prompt (Android 13+) | Disabled by default for host control | `autoRequestNotificationPermission = false` |
+| Analytics auto-capture (Firebase, Mixpanel, etc.) | Opt-in (disabled by default for privacy) | `analyticsAutoCaptureEnabled = false`, `enabledAnalyticsIntegrations` |
+| Captured logs/events/db persistence | Enabled (auto-pruned by retention window; explicit `detachPersistence()` on disable/shutdown) | `persistCapturedData = false` |
 | Mock rules persistence | Enabled | `persistMockRules = false` |
 | Redact sensitive headers | ON | Settings → Capture & Privacy |
 | Auto-close bubble on app close | OFF (stays open to inspect crashes) | Settings → Permissions & Overlay |
@@ -245,7 +246,8 @@ All 5 Device Studio tabs are bundled in `:apptrace` — zero extra dependencies 
 ## Privacy, Encryption & Release Safety
 
 - Stores data **only in app-private internal storage** (never external/shared storage).
-- Index files (`network_logs.json`, `trace_events.json`, `db_tables.json`, `mock_rules.json`) and lazy HTTP body files (`network_bodies/*.req` / `*.res`) are **encrypted at rest with Android Keystore AES-256-GCM** (random 12-byte IV + 128-bit auth tag per write; zero NDK binary bloat).
+- Index files (`network_logs.json`, `trace_events.json`, `db_tables.json`, `mock_rules.json`) and lazy HTTP body files (`network_bodies/*.req` / `*.res`) are **encrypted at rest with Android Keystore AES-256-GCM** (random 12-byte IV + 128-bit auth tag per write; zero NDK binary bloat). Fails closed if Keystore encryption fails on an Android runtime to prevent silent unencrypted plaintext disk leakage.
+- Disabling persistence explicitly detaches all repositories before deleting files, preventing stale repository references from recreating files on disk.
 - Legacy plaintext files upgrade transparently to encrypted storage on the next write.
 - Export files live in cache, are capped in size, and auto-clean after 24 hours.
 - **Release safety:**

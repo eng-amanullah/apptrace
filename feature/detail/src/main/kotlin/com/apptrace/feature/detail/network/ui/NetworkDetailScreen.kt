@@ -32,6 +32,7 @@ fun NetworkDetailScreen(
     viewModel: NetworkDetailViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    @Suppress("ProduceStateDoesNotAssignValue")
     val hydrationState by produceState(
         initialValue = log to (loadBodies != null && (log.requestBody == null || log.responseBody == null)),
         key1 = log.id,

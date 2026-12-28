@@ -20,14 +20,18 @@ class AppTraceContainer
  * permissions, crash/ANR hooks, or tracking ship in release APKs.
  */
 object AppTrace {
+    @JvmStatic
     var container: AppTraceContainer = AppTraceContainer()
         private set
 
+    @JvmStatic
     var config: AppTraceConfig = AppTraceConfig(enabled = false)
         private set
 
     const val NOTIFICATION_PERMISSION_REQUEST_CODE = 7102
 
+    @JvmStatic
+    @JvmOverloads
     fun init(
         context: Context,
         config: AppTraceConfig = AppTraceConfig(enabled = false),
@@ -39,10 +43,13 @@ object AppTrace {
     }
 
     /** Pass-through OkHttp [Interceptor] that forwards requests untouched. */
+    @JvmStatic
     fun okhttpInterceptor(): Interceptor = Interceptor { chain ->
         chain.proceed(chain.request())
     }
 
+    @JvmStatic
+    @JvmOverloads
     fun logEvent(
         title: String,
         subtitle: String = "",
@@ -50,12 +57,16 @@ object AppTrace {
         details: String? = null,
     ) = Unit
 
+    @JvmStatic
+    @JvmOverloads
     fun logCrash(
         throwable: Throwable,
         subtitle: String = "",
         meta: String = "Uncaught Exception",
     ) = Unit
 
+    @JvmStatic
+    @JvmOverloads
     fun logAnr(
         title: String,
         blockedMs: Long? = null,
@@ -63,32 +74,51 @@ object AppTrace {
         stackTrace: String? = null,
     ) = Unit
 
+    @JvmStatic
+    @JvmOverloads
     fun trackRecomposition(name: String, tag: String = "") = Unit
 
+    @JvmStatic
     fun addMockRule(rule: MockRule) = Unit
+    @JvmStatic
     fun toggleMockRule(id: String) = Unit
+    @JvmStatic
     fun removeMockRule(id: String) = Unit
 
+    @JvmStatic
     fun registerDbTable(table: DbTable) = Unit
+    @JvmStatic
     fun refreshDbTables() = Unit
+    @JvmStatic
     fun clearDbTable(name: String) = Unit
 
+    @JvmStatic
     fun pruneExpiredLogs() = Unit
 
+    @JvmStatic
     fun clearAll() = Unit
+    @JvmStatic
+    @JvmOverloads
     fun shutdown(clearData: Boolean = false) = Unit
 
+    @JvmStatic
     fun hasNotificationPermission(context: Context): Boolean = false
 
+    @JvmStatic
+    @JvmOverloads
     fun requestNotificationPermission(
         activity: Activity,
         requestCode: Int = NOTIFICATION_PERMISSION_REQUEST_CODE,
     ) = Unit
 
+    @JvmStatic
     fun refreshNotification() = Unit
 
+    @JvmStatic
+    @JvmOverloads
     fun openAsBubble(context: Context, autoExpand: Boolean = true) = Unit
 
+    @JvmStatic
     fun openInspector(context: Context) = Unit
 
     @Composable

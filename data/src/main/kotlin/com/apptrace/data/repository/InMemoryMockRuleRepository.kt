@@ -63,6 +63,13 @@ class InMemoryMockRuleRepository(
         }
     }
 
+    fun detachPersistence() {
+        storageFile = null
+        persistJob?.cancel()
+        persistJob = null
+        _isLoaded.value = true
+    }
+
     override fun add(rule: MockRule) {
         var snapshot: List<MockRule> = emptyList()
         _rules.update { current ->

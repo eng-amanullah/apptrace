@@ -7,8 +7,10 @@ import com.apptrace.domain.repository.MockRuleRepository
 import com.apptrace.domain.repository.NetworkLogRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
@@ -200,5 +202,56 @@ class AppTraceOkHttpInterceptorTest {
         } finally {
             server.shutdown()
         }
+    }
+
+    @Test
+    fun truncatesLargeRequestBodyAndAddsNotice() {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setResponseCode(200).setBody("ok"))
+        server.start()
+        try {
+            val logs = FakeLogs()
+            val client = OkHttpClient.Builder()
+                .addInterceptor(
+                    AppTraceOkHttpInterceptor(
+                        logRepository = logs,
+                        mockRuleRepository = FakeMocks(),
+                        configProvider = { AppTraceConfig(maxBodyLength = 100) },
+                        isPausedProvider = { false },
+                    ),
+                )
+                .build()
+
+            val largeBody = "x".repeat(500)
+            val request = Request.Builder()
+                .url(server.url("/large"))
+                .post(largeBody.toRequestBody("text/plain".toMediaTypeOrNull()))
+                .build()
+
+            client.newCall(request).execute().close()
+
+            val captured = logs.state.value.first()
+            assertTrue(captured.requestBody?.contains("truncated") == true)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun replayClientFiltersRedactedPlaceholderHeaders() {
+        val log = NetworkLog(
+            id = "r1",
+            method = "GET",
+            url = "https://api.example.com/data",
+            requestTimeMillis = 1000L,
+            requestHeaders = mapOf(
+                "Authorization" to "••••••",
+                "User-Agent" to "AppTraceTest",
+            ),
+        )
+
+        val req = NetworkReplayClient.buildRequest(log)
+        assertEquals(null, req.header("Authorization"))
+        assertEquals("AppTraceTest", req.header("User-Agent"))
     }
 }

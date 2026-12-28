@@ -169,6 +169,7 @@ fun DetailMockTabContent(
     val collapsedNodes = rememberSaveable(ruleId, saver = SaveableBooleanMap.saver) {
         mutableStateMapOf<String, Boolean>()
     }
+    @Suppress("ProduceStateDoesNotAssignValue")
     val allContainerPaths by produceState(
         initialValue = emptyList<String>(),
         key1 = parsedBodyJson,

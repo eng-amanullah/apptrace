@@ -24,8 +24,17 @@ data class AppTraceConfig(
     val persistMockRules: Boolean = true,
     /** Persist logs/events/db snapshots to internal storage so crashes & restarts keep history. */
     val persistCapturedData: Boolean = true,
-    /** Auto-request POST_NOTIFICATIONS on first resumed host activity (Android 13+). */
-    val autoRequestNotificationPermission: Boolean = true,
+    /** Auto-request POST_NOTIFICATIONS on first resumed host activity (Android 13+). Defaults to false for privacy. */
+    val autoRequestNotificationPermission: Boolean = false,
+    /** Auto-capture analytics SDK events (Firebase, Mixpanel, etc.). Defaults to false for privacy. */
+    val analyticsAutoCaptureEnabled: Boolean = false,
+    /**
+     * Optional set of analytics integration labels or IDs to capture (e.g. "Firebase Analytics", "mixpanel").
+     * Leave empty to capture all supported integrations when [analyticsAutoCaptureEnabled] is true.
+     */
+    val enabledAnalyticsIntegrations: Set<String> = emptySet(),
+    /** Maximum string length for captured analytics event payloads. */
+    val maxEventPayloadLength: Int = 2000,
     @Deprecated(
         message = "Use appDomains for optional manual overrides, or leave empty for auto-detection.",
         replaceWith = ReplaceWith(expression = "appDomains"),
@@ -44,4 +53,37 @@ data class AppTraceConfig(
     fun sanitizeBody(body: String?): String? =
         body?.redactJsonFields(fieldsToRedact = redactedJsonFields)
             ?.truncateWithNotice(maxLength = maxBodyLength)
+
+    /** Sanitizes and bounds analytics parameter strings. */
+    fun sanitizeAnalyticsPayload(payload: String?): String? =
+        payload?.redactJsonFields(fieldsToRedact = redactedJsonFields)
+            ?.truncateWithNotice(maxLength = maxEventPayloadLength)
+}
+
+/** Standard analytics integrations supported by AppTrace auto-injection. */
+object AnalyticsIntegrations {
+    const val FIREBASE = "Firebase Analytics"
+    const val MIXPANEL = "Mixpanel"
+    const val AMPLITUDE = "Amplitude"
+    const val SEGMENT = "Segment"
+    const val APPSFLYER = "AppsFlyer"
+    const val CLEVERTAP = "CleverTap"
+    const val BRAZE = "Braze"
+    const val MOENGAGE = "MoEngage"
+
+    val ALL_META_LABELS: Set<String> = setOf(
+        FIREBASE, MIXPANEL, AMPLITUDE, SEGMENT, APPSFLYER, CLEVERTAP, BRAZE, MOENGAGE,
+    )
+
+    fun toId(metaLabel: String): String = when (metaLabel) {
+        FIREBASE -> "firebase"
+        MIXPANEL -> "mixpanel"
+        AMPLITUDE -> "amplitude"
+        SEGMENT -> "segment"
+        APPSFLYER -> "appsflyer"
+        CLEVERTAP -> "clevertap"
+        BRAZE -> "braze"
+        MOENGAGE -> "moengage"
+        else -> metaLabel.lowercase().replace(" ", "_")
+    }
 }

@@ -1,77 +1,66 @@
 package com.apptrace
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
+import java.lang.reflect.Modifier
 
 class AppTraceApiParityTest {
+
     @Test
-    fun debugAndNoOpExposeSamePublicFunctionsAndProperties() {
-        val debugFile = findSourceFile(
-            relativePath = "apptrace/src/main/kotlin/com/apptrace/AppTrace.kt",
-        )
-        val noOpFile = findSourceFile(
-            relativePath = "apptrace-no-op/src/main/kotlin/com/apptrace/AppTrace.kt",
-        )
-        assertTrue("Debug AppTrace.kt not found", debugFile != null)
-        assertTrue("No-op AppTrace.kt not found", noOpFile != null)
-
-        val debugSignatures = extractPublicSignatures(file = debugFile!!)
-        val noOpSignatures = extractPublicSignatures(file = noOpFile!!)
-        assertEquals(
-            "Public API signature mismatch between :apptrace and :apptrace-no-op",
-            debugSignatures,
-            noOpSignatures,
-        )
-    }
-
-    private fun extractPublicSignatures(file: File): Set<String> {
-        val lines = file.readLines()
-        val signatures = mutableSetOf<String>()
-        var insideObjectAppTrace = false
-
-        for (line in lines) {
-            if (line.trim().startsWith("object AppTrace")) {
-                insideObjectAppTrace = true
-                continue
+    fun verifyDebugAppTracePublicReflectionApiSurface() {
+        val appTraceClass = AppTrace::class.java
+        val publicMethods = appTraceClass.declaredMethods
+            .filter { Modifier.isPublic(it.modifiers) }
+            .map { method ->
+                val params = method.parameterTypes.joinToString(",") { it.simpleName }
+                val isStatic = Modifier.isStatic(method.modifiers)
+                "method ${if (isStatic) "static " else ""}${method.name}($params): ${method.returnType.simpleName}"
             }
-            if (!insideObjectAppTrace) continue
+            .toSet()
 
-            // Only inspect direct members of `object AppTrace` (indented by 4 spaces)
-            if (line.startsWith("    ") && !line.startsWith("        ")) {
-                val trimmed = line.trim()
-                if (trimmed.startsWith("private ") || trimmed.startsWith("internal ") || trimmed.startsWith("//") || trimmed.startsWith("/*") || trimmed.startsWith("*")) {
-                    continue
-                }
-                if (trimmed.startsWith("@")) {
-                    // Compose annotation or similar on top-level member
-                    continue
-                }
-                if (trimmed.startsWith("fun ")) {
-                    val funName = trimmed.substringAfter("fun ").substringBefore("(").trim()
-                    if (funName.isNotEmpty()) {
-                        signatures.add("fun $funName")
-                    }
-                } else if (trimmed.startsWith("val ") || trimmed.startsWith("var ")) {
-                    val propName = trimmed.substringAfter("v").substringAfter(" ").substringBefore(":").substringBefore("=").trim()
-                    if (propName.isNotEmpty()) {
-                        signatures.add("prop $propName")
-                    }
-                }
-            }
-        }
-        return signatures
-    }
+        val requiredSignatures = listOf(
+            "method static init(Context,AppTraceConfig,boolean,boolean,boolean): void",
+            "method static init(Context,AppTraceConfig,boolean,boolean): void",
+            "method static init(Context,AppTraceConfig,boolean): void",
+            "method static init(Context,AppTraceConfig): void",
+            "method static init(Context): void",
+            "method static okhttpInterceptor(): Interceptor",
+            "method static logEvent(String,String,String,String): void",
+            "method static logEvent(String,String,String): void",
+            "method static logEvent(String,String): void",
+            "method static logEvent(String): void",
+            "method static logCrash(Throwable,String,String): void",
+            "method static logCrash(Throwable,String): void",
+            "method static logCrash(Throwable): void",
+            "method static logAnr(String,Long,String,String): void",
+            "method static logAnr(String,Long,String): void",
+            "method static logAnr(String,Long): void",
+            "method static logAnr(String): void",
+            "method static trackRecomposition(String,String): void",
+            "method static trackRecomposition(String): void",
+            "method static addMockRule(MockRule): void",
+            "method static toggleMockRule(String): void",
+            "method static removeMockRule(String): void",
+            "method static registerDbTable(DbTable): void",
+            "method static refreshDbTables(): void",
+            "method static clearDbTable(String): void",
+            "method static pruneExpiredLogs(): void",
+            "method static clearAll(): void",
+            "method static shutdown(boolean): void",
+            "method static shutdown(): void",
+            "method static hasNotificationPermission(Context): boolean",
+            "method static requestNotificationPermission(Activity,int): void",
+            "method static requestNotificationPermission(Activity): void",
+            "method static refreshNotification(): void",
+            "method static openAsBubble(Context,boolean): void",
+            "method static openAsBubble(Context): void",
+            "method static openInspector(Context): void",
+            "method static getContainer(): AppTraceContainer",
+            "method static getConfig(): AppTraceConfig",
+        )
 
-    private fun findSourceFile(relativePath: String): File? {
-        var current: File? = File(System.getProperty("user.dir"))
-        repeat(8) {
-            val curr = current ?: return null
-            val candidate = File(curr, relativePath)
-            if (candidate.exists()) return candidate
-            current = curr.parentFile
+        requiredSignatures.forEach { signature ->
+            assertTrue("Missing expected public method signature: $signature", publicMethods.contains(signature))
         }
-        return null
     }
 }

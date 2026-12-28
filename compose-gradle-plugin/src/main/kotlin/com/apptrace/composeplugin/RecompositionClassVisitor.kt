@@ -9,7 +9,9 @@ import org.objectweb.asm.Opcodes
  * ASM [ClassVisitor] that detects compiled `@Composable` methods (by `Composer` parameter
  * descriptor) and injects `AppTrace.INSTANCE.trackRecomposition(name, tag)` at method entry.
  *
- * Works across Kotlin versions without coupling to Kotlin compiler IR internals.
+ * Tracking Note:
+ * Method entry bytecode transformation measures Composable function invocations / execution counts
+ * across initial composition and recomposition cycles.
  */
 class RecompositionClassVisitor(
     api: Int,

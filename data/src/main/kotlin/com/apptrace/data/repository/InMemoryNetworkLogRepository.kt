@@ -29,6 +29,8 @@ class InMemoryNetworkLogRepository(
 ) : NetworkLogRepository {
     private val ioScope = CoroutineScope(context = SupervisorJob() + Dispatchers.IO)
     private var persistJob: Job? = null
+    @Volatile
+    private var lastWriteMillis = 0L
     private val _logs = MutableStateFlow<List<NetworkLog>>(value = emptyList())
     override val logs: StateFlow<List<NetworkLog>> = _logs.asStateFlow()
     private val _isLoaded = MutableStateFlow(value = storageFile == null)
@@ -44,6 +46,13 @@ class InMemoryNetworkLogRepository(
         storageFile = file
         _isLoaded.value = false
         loadIndexFromDisk(file = file)
+    }
+
+    fun detachPersistence() {
+        storageFile = null
+        persistJob?.cancel()
+        persistJob = null
+        _isLoaded.value = true
     }
 
     override fun add(log: NetworkLog) {
@@ -164,10 +173,24 @@ class InMemoryNetworkLogRepository(
     private fun persistIndexAsync(snapshot: List<NetworkLog>) {
         val file = storageFile ?: return
         val metadataOnly = snapshot.map { NetworkBodyStore.stripBodies(log = it) }
-        persistJob?.cancel()
-        persistJob = ioScope.launch {
-            delay(timeMillis = 250L)
-            AppTraceJsonStore.writeList(file = file, serializer = NetworkLog.serializer(), items = metadataOnly)
+        val now = System.currentTimeMillis()
+        if (now - lastWriteMillis > 2000L) {
+            persistJob?.cancel()
+            persistJob = ioScope.launch {
+                if (storageFile != null) {
+                    AppTraceJsonStore.writeList(file = file, serializer = NetworkLog.serializer(), items = metadataOnly)
+                    lastWriteMillis = System.currentTimeMillis()
+                }
+            }
+        } else {
+            persistJob?.cancel()
+            persistJob = ioScope.launch {
+                delay(timeMillis = 250L)
+                if (storageFile != null) {
+                    AppTraceJsonStore.writeList(file = file, serializer = NetworkLog.serializer(), items = metadataOnly)
+                    lastWriteMillis = System.currentTimeMillis()
+                }
+            }
         }
     }
 }

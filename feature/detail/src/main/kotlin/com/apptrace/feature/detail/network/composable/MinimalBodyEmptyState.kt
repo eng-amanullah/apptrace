@@ -40,8 +40,8 @@ import com.apptrace.domain.model.AppTraceThemeMode
 internal fun MinimalBodyEmptyState(
     isResponse: Boolean,
     palette: AppTracePalette,
-    onNavigateToTab: ((tabIndex: Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onNavigateToTab: ((tabIndex: Int) -> Unit)? = null,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

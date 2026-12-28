@@ -142,9 +142,11 @@ class AppTraceContainer(
  * Public entry point for AppTrace Android — mirrors the Flutter `AppTrace` API.
  */
 object AppTrace {
+    @JvmStatic
     var container: AppTraceContainer = AppTraceContainer()
         private set
 
+    @JvmStatic
     var config: AppTraceConfig = AppTraceConfig()
         private set
 
@@ -167,6 +169,8 @@ object AppTrace {
     private const val LEGACY_LAUNCHER_SHORTCUT_ID = "apptrace_launcher_shortcut"
 
     /** Initializes AppTrace with optional crash handler, ANR watchdog, vibration, and live notification. */
+    @JvmStatic
+    @JvmOverloads
     fun init(
         context: Context,
         config: AppTraceConfig = AppTraceConfig(),
@@ -209,6 +213,9 @@ object AppTrace {
                 ?.attachPersistence(file = dbTablesFile)
             pruneExpiredLogs()
         } else {
+            (container.logRepository as? InMemoryNetworkLogRepository)?.detachPersistence()
+            (container.eventRepository as? InMemoryTraceEventRepository)?.detachPersistence()
+            (container.localDbRepository as? InMemoryLocalDbRepository)?.detachPersistence()
             networkLogsFile.delete()
             File(storageDir, "network_bodies").deleteRecursively()
             traceEventsFile.delete()
@@ -218,6 +225,7 @@ object AppTrace {
             (container.mockRuleRepository as? InMemoryMockRuleRepository)
                 ?.attachPersistence(file = mockRulesFile)
         } else {
+            (container.mockRuleRepository as? InMemoryMockRuleRepository)?.detachPersistence()
             mockRulesFile.delete()
         }
         container.logRepository.maxLogs = config.maxLogs
@@ -446,6 +454,7 @@ object AppTrace {
     }
 
     /** Deletes cached logs and events older than the user's configured retention window. */
+    @JvmStatic
     fun pruneExpiredLogs() {
         val retentionMinutes = container.settingsRepository.settings.value.logRetentionMinutes
             .coerceAtLeast(minimumValue = 1)
@@ -460,6 +469,8 @@ object AppTrace {
      * Releases platform hooks and long-running services to avoid leaks when re-initializing.
      * Useful for tests and host apps that need explicit teardown.
      */
+    @JvmStatic
+    @JvmOverloads
     fun shutdown(clearData: Boolean = false) {
         anrWatchdog?.stop()
         anrWatchdog = null
@@ -470,6 +481,10 @@ object AppTrace {
         unregisterAutoPermissionRequester()
         unregisterBubbleBackgroundRefresher()
         ActivityLifecycleTracker.uninstall()
+        (container.logRepository as? InMemoryNetworkLogRepository)?.detachPersistence()
+        (container.eventRepository as? InMemoryTraceEventRepository)?.detachPersistence()
+        (container.localDbRepository as? InMemoryLocalDbRepository)?.detachPersistence()
+        (container.mockRuleRepository as? InMemoryMockRuleRepository)?.detachPersistence()
         notificationPermissionRequested.set(false)
         application = null
         if (clearData) {
@@ -478,6 +493,7 @@ object AppTrace {
     }
 
     private fun registerAutoPermissionRequester(appContext: Context) {
+        if (!config.enabled) return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         if (!notificationsEnabled) return
         if (!config.autoRequestNotificationPermission) return
@@ -492,7 +508,7 @@ object AppTrace {
             override fun onActivityDestroyed(activity: Activity) = Unit
 
             override fun onActivityResumed(activity: Activity) {
-                if (!notificationsEnabled) return
+                if (!config.enabled || !notificationsEnabled) return
                 if (hasNotificationPermission(context = activity)) return
                 if (!notificationPermissionRequested.compareAndSet(false, true)) return
                 requestNotificationPermission(activity = activity)
@@ -508,6 +524,7 @@ object AppTrace {
      * Re-show the bubble when the last started activity stops.
      */
     private fun registerBubbleBackgroundRefresher(appContext: Context) {
+        if (!config.enabled || !notificationsEnabled) return
         if (bubbleBackgroundCallbacks != null) return
         val app = application ?: (appContext as? Application) ?: return
         var startedActivities = 0
@@ -551,6 +568,7 @@ object AppTrace {
      * Automatically scans readable local SQLite/Room databases and SharedPreferences
      * on a background thread and updates the DB Inspector without needing table names.
      */
+    @JvmStatic
     fun refreshDbTables() {
         val scanner = dbScanner ?: return
         dbScope.launch {
@@ -561,6 +579,7 @@ object AppTrace {
     }
 
     /** Returns an OkHttp [Interceptor] that captures traffic and serves active mock rules. */
+    @JvmStatic
     fun okhttpInterceptor(): Interceptor = AppTraceOkHttpInterceptor(
         logRepository = container.logRepository,
         mockRuleRepository = container.mockRuleRepository,
@@ -572,43 +591,77 @@ object AppTrace {
         redactHeadersProvider = { false },
     )
 
+    private val isLoggingEvent = ThreadLocal<Boolean>()
+
+    @JvmStatic
+    @JvmOverloads
     fun logEvent(
         title: String,
         subtitle: String = "",
         meta: String = "Analytics",
-        details: String? = null
+        details: String? = null,
     ) {
         if (!config.enabled || container.paused.get()) return
-        container.eventRepository.add(
-            TraceEvent(
-                id = UUID.randomUUID().toString(),
-                type = TraceEventType.EVENT,
-                title = title,
-                subtitle = subtitle,
-                meta = meta,
-                timestampMillis = System.currentTimeMillis(),
-                details = details,
-            ),
-        )
+        if (isLoggingEvent.get() == true) return
+
+        val isAutoCapturedAnalytics = meta in com.apptrace.core.config.AnalyticsIntegrations.ALL_META_LABELS
+        if (isAutoCapturedAnalytics) {
+            if (!config.analyticsAutoCaptureEnabled) return
+            if (config.enabledAnalyticsIntegrations.isNotEmpty()) {
+                val matchesMeta = meta in config.enabledAnalyticsIntegrations
+                val matchesId = com.apptrace.core.config.AnalyticsIntegrations.toId(meta) in config.enabledAnalyticsIntegrations
+                if (!matchesMeta && !matchesId) return
+            }
+        }
+
+        try {
+            isLoggingEvent.set(true)
+            val cleanTitle = title.take(n = 256)
+            val sanitizedSubtitle = config.sanitizeAnalyticsPayload(payload = subtitle).orEmpty()
+            val sanitizedDetails = config.sanitizeAnalyticsPayload(payload = details)
+
+            container.eventRepository.add(
+                TraceEvent(
+                    id = UUID.randomUUID().toString(),
+                    type = TraceEventType.EVENT,
+                    title = cleanTitle,
+                    subtitle = sanitizedSubtitle,
+                    meta = meta,
+                    timestampMillis = System.currentTimeMillis(),
+                    details = sanitizedDetails,
+                ),
+            )
+        } catch (_: Throwable) {
+            // Never let event logging crash host app
+        } finally {
+            isLoggingEvent.set(false)
+        }
     }
 
+    @JvmStatic
+    @JvmOverloads
     fun logCrash(throwable: Throwable, subtitle: String = "", meta: String = "Uncaught Exception") {
         if (!config.enabled || container.paused.get()) return
+        val rawStack = runCatching { throwable.stackTraceToString() }.getOrDefault("")
+        val boundedStack = if (rawStack.length > 10_000) "${rawStack.take(10_000)}\n… [truncated stacktrace]" else rawStack
+        val message = throwable.message?.take(2_000)
         container.eventRepository.add(
             TraceEvent(
                 id = UUID.randomUUID().toString(),
                 type = TraceEventType.CRASH,
-                title = throwable.toString(),
-                subtitle = subtitle,
+                title = throwable.toString().take(500),
+                subtitle = config.sanitizeAnalyticsPayload(payload = subtitle).orEmpty(),
                 meta = meta,
                 timestampMillis = System.currentTimeMillis(),
-                details = throwable.message,
-                stackTrace = throwable.stackTraceToString(),
+                details = message,
+                stackTrace = boundedStack,
             ),
         )
         triggerAlertVibration()
     }
 
+    @JvmStatic
+    @JvmOverloads
     fun logAnr(
         title: String,
         blockedMs: Long? = null,
@@ -638,6 +691,8 @@ object AppTrace {
     }
 
     /** Records a recomposition count for [name] to inspect stability inside Device Studio. */
+    @JvmStatic
+    @JvmOverloads
     fun trackRecomposition(name: String, tag: String = "") {
         if (!config.enabled) return
         RecompositionTracker.record(name = name, tag = tag)
@@ -665,12 +720,18 @@ object AppTrace {
     private fun isComposeScreenName(name: String): Boolean =
         name.endsWith("Screen") || name.endsWith("Page") || name.endsWith("Route") || name.endsWith("Tab")
 
+    @JvmStatic
     fun addMockRule(rule: MockRule) = container.mockRuleRepository.add(rule)
+    @JvmStatic
     fun toggleMockRule(id: String) = container.mockRuleRepository.toggle(id)
+    @JvmStatic
     fun removeMockRule(id: String) = container.mockRuleRepository.remove(id)
+    @JvmStatic
     fun registerDbTable(table: DbTable) = container.localDbRepository.upsertTable(table)
+    @JvmStatic
     fun clearDbTable(name: String) = container.localDbRepository.clearTableRows(name)
 
+    @JvmStatic
     fun clearAll() {
         container.logRepository.clear()
         container.eventRepository.clear()
@@ -680,6 +741,7 @@ object AppTrace {
     }
 
     /** Returns true if `POST_NOTIFICATIONS` is granted (or not required on API < 33). */
+    @JvmStatic
     fun hasNotificationPermission(context: Context): Boolean {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || ContextCompat.checkSelfPermission(
             context,
@@ -687,6 +749,8 @@ object AppTrace {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
+    @JvmStatic
+    @JvmOverloads
     fun requestNotificationPermission(
         activity: Activity,
         requestCode: Int = NOTIFICATION_PERMISSION_REQUEST_CODE,
@@ -706,10 +770,13 @@ object AppTrace {
     }
 
     /** Re-posts or updates the live notification (call after the user grants notification permission). */
+    @JvmStatic
     fun refreshNotification() {
         container.notificationService?.refresh()
     }
 
+    @JvmStatic
+    @JvmOverloads
     fun openAsBubble(context: Context, autoExpand: Boolean = true) {
         if (!hasNotificationPermission(context = context)) {
             val activity = context as? Activity
@@ -722,6 +789,7 @@ object AppTrace {
     }
 
     /** Launches the full-screen AppTrace Inspector Hub activity. */
+    @JvmStatic
     fun openInspector(context: Context) {
         context.startActivity(
             Intent(context, AppTraceInspectorActivity::class.java).addFlags(

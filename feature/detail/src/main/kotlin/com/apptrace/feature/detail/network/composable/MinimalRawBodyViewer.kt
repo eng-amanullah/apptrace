@@ -77,6 +77,7 @@ internal fun MinimalRawBodyViewer(
             displayText
         }
     }
+    @Suppress("ProduceStateDoesNotAssignValue")
     val rawChunks by produceState(
         initialValue = emptyList<Pair<Int, String>>(),
         key1 = visibleText,
@@ -109,6 +110,7 @@ internal fun MinimalRawBodyViewer(
         }
     }
     val rawListState = rememberLazyListState()
+    @Suppress("ProduceStateDoesNotAssignValue")
     val matchOffsets by produceState(
         initialValue = IntArray(0),
         key1 = visibleText,

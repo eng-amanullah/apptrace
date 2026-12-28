@@ -322,6 +322,7 @@ fun PreferenceValueDetailScreen(
     val parsedJson = jsonState.parsed
     val listState = rememberLazyListState()
 
+    @Suppress("ProduceStateDoesNotAssignValue")
     val rows by produceState(
         initialValue = emptyList<PrefTreeRow>(),
         key1 = parsedJson,
@@ -336,6 +337,7 @@ fun PreferenceValueDetailScreen(
         }
     }
 
+    @Suppress("ProduceStateDoesNotAssignValue")
     val textLines by produceState(
         initialValue = emptyList<String>(),
         key1 = parsedJson == null && !jsonState.isLoading,

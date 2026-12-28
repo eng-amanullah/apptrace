@@ -253,6 +253,7 @@ fun NetworkDetailContent(
         mutableStateOf<Int?>(value = null)
     }
     val isTabLocked = requestPayloadLoading || responsePayloadLoading
+    @Suppress("ProduceStateDoesNotAssignValue")
     val effectiveSearchQuery by produceState(
         initialValue = state.searchQuery,
         key1 = state.searchQuery,
@@ -437,6 +438,7 @@ fun NetworkDetailContent(
                     2 -> responseRawVisibleChars
                     else -> Int.MAX_VALUE
                 }
+                @Suppress("ProduceStateDoesNotAssignValue")
                 val matchCount by produceState(
                     initialValue = if (trimmedQuery.isEmpty()) 0 else null,
                     key1 = log,

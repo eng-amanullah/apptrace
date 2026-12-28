@@ -26,6 +26,8 @@ class InMemoryTraceEventRepository(
 ) : TraceEventRepository {
     private val ioScope = CoroutineScope(context = SupervisorJob() + Dispatchers.IO)
     private var persistJob: Job? = null
+    @Volatile
+    private var lastWriteMillis = 0L
     private val _events = MutableStateFlow<List<TraceEvent>>(value = emptyList())
     override val events: StateFlow<List<TraceEvent>> = _events.asStateFlow()
     private val _isLoaded = MutableStateFlow(value = storageFile == null)
@@ -67,6 +69,13 @@ class InMemoryTraceEventRepository(
                 _isLoaded.value = true
             }
         }
+    }
+
+    fun detachPersistence() {
+        storageFile = null
+        persistJob?.cancel()
+        persistJob = null
+        _isLoaded.value = true
     }
 
     override fun add(event: TraceEvent) {
@@ -121,10 +130,24 @@ class InMemoryTraceEventRepository(
 
     private fun persistAsync(snapshot: List<TraceEvent>) {
         val file = storageFile ?: return
-        persistJob?.cancel()
-        persistJob = ioScope.launch {
-            delay(timeMillis = 200L)
-            AppTraceJsonStore.writeList(file = file, serializer = TraceEvent.serializer(), items = snapshot)
+        val now = System.currentTimeMillis()
+        if (now - lastWriteMillis > 2000L) {
+            persistJob?.cancel()
+            persistJob = ioScope.launch {
+                if (storageFile != null) {
+                    AppTraceJsonStore.writeList(file = file, serializer = TraceEvent.serializer(), items = snapshot)
+                    lastWriteMillis = System.currentTimeMillis()
+                }
+            }
+        } else {
+            persistJob?.cancel()
+            persistJob = ioScope.launch {
+                delay(timeMillis = 200L)
+                if (storageFile != null) {
+                    AppTraceJsonStore.writeList(file = file, serializer = TraceEvent.serializer(), items = snapshot)
+                    lastWriteMillis = System.currentTimeMillis()
+                }
+            }
         }
     }
 }

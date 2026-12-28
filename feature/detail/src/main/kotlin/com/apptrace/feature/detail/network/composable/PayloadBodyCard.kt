@@ -61,6 +61,7 @@ fun PayloadBodyCard(
         prettyJson != null -> prettyJson
         else -> rawBody
     }
+    @Suppress("ProduceStateDoesNotAssignValue")
     val matchCount by produceState(
         initialValue = 0,
         key1 = displayText,
@@ -78,6 +79,7 @@ fun PayloadBodyCard(
     val collapsedNodes = rememberSaveable(rawBody, saver = SaveableBooleanMap.saver) {
         mutableStateMapOf<String, Boolean>()
     }
+    @Suppress("ProduceStateDoesNotAssignValue")
     val allContainerPaths by produceState(
         initialValue = emptyList<String>(),
         key1 = parsedJson,

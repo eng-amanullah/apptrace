@@ -63,6 +63,13 @@ class InMemoryLocalDbRepository(
         }
     }
 
+    fun detachPersistence() {
+        storageFile = null
+        persistJob?.cancel()
+        persistJob = null
+        _isLoaded.value = true
+    }
+
     override fun upsertTable(table: DbTable) {
         var snapshot: List<DbTable> = emptyList()
         _tables.update { current ->

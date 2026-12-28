@@ -419,4 +419,84 @@ class AppTraceDataTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun detachPersistenceDetachesRepositoryAndPreventsFileRecreation() = runBlocking {
+        val dir = Files.createTempDirectory("apptrace-detach-test").toFile()
+        try {
+            val file = File(dir, "network_logs.json")
+            val repo = InMemoryNetworkLogRepository(storageFile = file)
+            repo.add(NetworkLog(id = "l1", method = "GET", url = "https://example.com", requestTimeMillis = 100L))
+            
+            val deadline = System.currentTimeMillis() + 3000L
+            while (!file.exists() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(25L)
+            }
+            assertTrue(file.exists())
+
+            // Detach persistence and delete file
+            repo.detachPersistence()
+            file.delete()
+            assertFalse(file.exists())
+
+            // Add new log — file should NOT be recreated
+            repo.add(NetworkLog(id = "l2", method = "POST", url = "https://example.com/2", requestTimeMillis = 200L))
+            Thread.sleep(300L)
+            assertFalse("File must not be recreated after persistence is detached", file.exists())
+            assertEquals(2, repo.logs.value.size)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun concurrentEventWritesAreThreadSafe() = runBlocking {
+        val dir = Files.createTempDirectory("apptrace-concurrent-test").toFile()
+        try {
+            val file = File(dir, "trace_events.json")
+            val repo = InMemoryTraceEventRepository(storageFile = file)
+
+            val threads = (1..10).map { threadId ->
+                Thread {
+                    repeat(20) { i ->
+                        repo.add(
+                            TraceEvent(
+                                id = "e-$threadId-$i",
+                                type = TraceEventType.EVENT,
+                                title = "Event $threadId-$i",
+                                timestampMillis = System.currentTimeMillis(),
+                            ),
+                        )
+                    }
+                }
+            }
+            threads.forEach { it.start() }
+            threads.forEach { it.join() }
+
+            assertEquals(200, repo.events.value.size)
+            
+            repo.detachPersistence()
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun highVolumeStressTestDoesNotOomOrStall() = runBlocking {
+        val repo = InMemoryNetworkLogRepository(maxLogs = 100)
+        val start = System.currentTimeMillis()
+        repeat(5_000) { i ->
+            repo.add(
+                NetworkLog(
+                    id = "stress-$i",
+                    method = "GET",
+                    url = "https://api.example.com/item/$i",
+                    requestTimeMillis = System.currentTimeMillis(),
+                ),
+            )
+        }
+        val elapsed = System.currentTimeMillis() - start
+        assertEquals(100, repo.logs.value.size)
+        assertTrue("5000 event additions should complete fast (< 2 seconds)", elapsed < 2000L)
+    }
 }

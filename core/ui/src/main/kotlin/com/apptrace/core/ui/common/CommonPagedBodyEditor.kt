@@ -119,6 +119,7 @@ fun CommonPagedBodyEditor(
                 )
             } else {
                 val fullText = value
+                @Suppress("ProduceStateDoesNotAssignValue")
                 val chunkList by produceState<List<Pair<Int, String>>>(
                     initialValue = emptyList(),
                     key1 = lastObservedLargeLen,
