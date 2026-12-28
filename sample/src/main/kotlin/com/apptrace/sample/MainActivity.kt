@@ -337,7 +337,7 @@ class MainActivity : FragmentActivity() {
 
             AppTrace.Overlay(context = this) {
                 MaterialTheme {
-                    val tabTitles = listOf("API", "DB", "Events", "Compose")
+                    val tabTitles = listOf("API & Mocks", "DB & Prefs", "Events & Leaks", "Screens & Jobs", "Analyzer & Admin")
                     val pagerState = rememberPagerState(initialPage = 0, pageCount = { tabTitles.size })
 
                     Scaffold(
@@ -778,7 +778,52 @@ class MainActivity : FragmentActivity() {
                                     }
                                 }
                             }
-
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            Text(
+                                text = "Mock Rules Management",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        AppTrace.addMockRule(
+                                            com.apptrace.domain.model.MockRule(
+                                                id = "sample_mock_1",
+                                                method = "GET",
+                                                pathPattern = "/demo/full-200",
+                                                statusCode = 200,
+                                                responseBody = """{"status":true,"mocked":true,"msg":"Interception via AppTrace.addMockRule"}""",
+                                            ),
+                                        )
+                                        status = "Added Mock Rule: /demo/full-200 -> 200 OK"
+                                    },
+                                    modifier = Modifier.weight(weight = 1f),
+                                ) {
+                                    Text(text = "Add Mock Rule")
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        AppTrace.toggleMockRule(id = "sample_mock_1")
+                                        status = "Toggled Mock Rule 'sample_mock_1'"
+                                    },
+                                    modifier = Modifier.weight(weight = 1f),
+                                ) {
+                                    Text(text = "Toggle Rule")
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        AppTrace.removeMockRule(id = "sample_mock_1")
+                                        status = "Removed Mock Rule 'sample_mock_1'"
+                                    },
+                                    modifier = Modifier.weight(weight = 1f),
+                                ) {
+                                    Text(text = "Remove Rule")
+                                }
+                            }
                             }
                                     1 -> {
                                         Text(
@@ -798,6 +843,29 @@ class MainActivity : FragmentActivity() {
                                             modifier = Modifier.fillMaxWidth(),
                                         ) {
                                             Text(text = "Seed DB & Prefs")
+                                        }
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    AppTrace.clearDbTable(name = "user_sessions")
+                                                    status = "Cleared DB table 'user_sessions'"
+                                                },
+                                                modifier = Modifier.weight(weight = 1f),
+                                            ) {
+                                                Text(text = "Clear Table")
+                                            }
+                                            OutlinedButton(
+                                                onClick = {
+                                                    AppTrace.refreshDbTables()
+                                                    status = "Refreshed local DB tables"
+                                                },
+                                                modifier = Modifier.weight(weight = 1f),
+                                            ) {
+                                                Text(text = "Refresh DB")
+                                            }
                                         }
                                     }
                                     2 -> {
@@ -914,9 +982,9 @@ class MainActivity : FragmentActivity() {
                                             }
                                         }
                                     }
-                                    else -> {
+                                    3 -> {
                                         Text(
-                                            text = "Compose Recomposition & System Demos",
+                                            text = "Screens & Background Job Demos",
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.SemiBold,
                                         )
@@ -984,6 +1052,41 @@ class MainActivity : FragmentActivity() {
                                         ) {
                                             Text(text = "Simulate Background Jobs")
                                         }
+                                    }
+                                    else -> {
+                                        Text(
+                                            text = "Best Practices Analyzer & Admin Tools",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        OutlinedButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    val profile = AppTrace.bestPractices.getProfiles().first()
+                                                    val sampleSources = mapOf(
+                                                        "MainActivity.kt" to "class MainActivity { val apiKey = \"secret_123456\" }",
+                                                    )
+                                                    val result = withContext(Dispatchers.Default) {
+                                                        AppTrace.bestPractices.runAnalysis(profile = profile, sourceFiles = sampleSources)
+                                                    }
+                                                    status = "Best Practices Scan: ${result.totalFindingsCount} findings, Score: ${result.stabilityReport.overallStabilityScore}/100"
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text(text = "Run Best Practices Scan (AppTrace.bestPractices)")
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                val pack = AppTrace.bestPractices.importCustomRulePack(
+                                                    """{"packId":"sample-pack","name":"Sample Pack","rules":[{"id":"SAMP-01","name":"Sample Rule","patternRegex":"TODO","explanation":"TODO match","recommendation":"Fix TODO"}]}""",
+                                                )
+                                                status = "Imported custom rule pack: ${pack.name} (${pack.rules.size} rules)"
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text(text = "Import Custom Rule Pack (JSON)")
+                                        }
                                         Row(
                                             horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
                                             modifier = Modifier.fillMaxWidth(),
@@ -1005,6 +1108,29 @@ class MainActivity : FragmentActivity() {
                                                 modifier = Modifier.weight(weight = 1f),
                                             ) {
                                                 Text(text = "Notification Perms")
+                                            }
+                                        }
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    AppTrace.pruneExpiredLogs()
+                                                    status = "Pruned expired network logs"
+                                                },
+                                                modifier = Modifier.weight(weight = 1f),
+                                            ) {
+                                                Text(text = "Prune Expired Logs")
+                                            }
+                                            OutlinedButton(
+                                                onClick = {
+                                                    AppTrace.clearAll()
+                                                    status = "Cleared ALL SDK data (logs, events, mocks, DB, recompositions, leaks)"
+                                                },
+                                                modifier = Modifier.weight(weight = 1f),
+                                            ) {
+                                                Text(text = "Clear ALL SDK Data")
                                             }
                                         }
                                     }
