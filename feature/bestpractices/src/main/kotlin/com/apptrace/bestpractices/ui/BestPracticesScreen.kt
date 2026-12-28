@@ -16,10 +16,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.data.bestpractices.AppTraceBestPracticesAnalyzer
+import com.apptrace.data.bestpractices.HostAppScanner
 import com.apptrace.domain.bestpractices.AnalysisProfile
 import com.apptrace.domain.bestpractices.BestPracticesAnalysisResult
 import com.apptrace.domain.bestpractices.BestPracticesAnalyzer
@@ -38,6 +40,7 @@ fun BestPracticesScreen(
     clearTrigger: Int = 0,
     onIntent: (intent: InspectorIntent) -> Unit,
 ) {
+    val context = LocalContext.current
     val analyzer: BestPracticesAnalyzer = remember { AppTraceBestPracticesAnalyzer() }
     val profiles = remember { analyzer.getProfiles() }
     var activeProfile by remember { mutableStateOf(profiles.firstOrNull() ?: analyzer.getProfiles().first()) }
@@ -46,6 +49,7 @@ fun BestPracticesScreen(
     var isAnalyzing by remember { mutableStateOf(false) }
     var progressStage by remember { mutableStateOf("Ready") }
     var progressValue by remember { mutableFloatStateOf(0f) }
+    var scanSdkInternals by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     fun refreshCustomPacks() {
@@ -56,47 +60,20 @@ fun BestPracticesScreen(
         if (isAnalyzing) return
         isAnalyzing = true
         progressValue = 0.05f
-        progressStage = "Preparing analyzer..."
+        progressStage = "Scanning host application components..."
 
         scope.launch {
-            val sampleSources = mapOf(
-                "sample/src/main/kotlin/com/apptrace/sample/MainActivity.kt" to """
-                    package com.apptrace.sample
-                    import android.os.Bundle
-                    import androidx.activity.ComponentActivity
-                    import kotlinx.coroutines.GlobalScope
-                    import kotlinx.coroutines.launch
-                    
-                    class MainActivity : ComponentActivity() {
-                        var apiKey = "secret_api_key=1234567890abcdef"
-                        override fun onCreate(savedInstanceState: Bundle?) {
-                            super.onCreate(savedInstanceState)
-                            val httpUrl = "http://api.insecure.example.com/data"
-                            GlobalScope.launch {
-                                try {
-                                    val data = httpUrl!!
-                                } catch (e: Exception) {
-                                }
-                            }
-                        }
-                    }
-                """.trimIndent(),
-                "sample/src/main/kotlin/com/apptrace/sample/CheckoutViewModel.kt" to """
-                    package com.apptrace.sample
-                    import android.content.Context
-                    import kotlinx.coroutines.flow.MutableStateFlow
-                    import androidx.lifecycle.ViewModel
-
-                    class CheckoutViewModel(val context: Context) : ViewModel() {
-                        val state = MutableStateFlow("init")
-                    }
-                """.trimIndent(),
-            )
+            val hostSources = withContext(Dispatchers.IO) {
+                HostAppScanner.scanHostApp(
+                    context = context,
+                    scanSdkInternals = scanSdkInternals,
+                )
+            }
 
             val result = withContext(Dispatchers.Default) {
                 analyzer.runAnalysis(
                     profile = activeProfile,
-                    sourceFiles = sampleSources,
+                    sourceFiles = hostSources,
                     onProgress = { p, stage ->
                         progressValue = p
                         progressStage = stage
@@ -123,9 +100,12 @@ fun BestPracticesScreen(
         isAnalyzing = isAnalyzing,
         progressStage = progressStage,
         progressValue = progressValue,
+        scanSdkInternals = scanSdkInternals,
+        isSampleApp = context.packageName == "com.apptrace.sample",
         searchQuery = searchQuery,
         palette = palette,
         onSelectProfile = { activeProfile = it },
+        onToggleScanSdkInternals = { scanSdkInternals = it },
         onStartAnalysis = { startAnalysis() },
         onImportCustomPack = { content ->
             analyzer.importCustomRulePack(content)
@@ -153,9 +133,12 @@ fun BestPracticesContent(
     isAnalyzing: Boolean,
     progressStage: String,
     progressValue: Float,
+    scanSdkInternals: Boolean,
+    isSampleApp: Boolean,
     searchQuery: String,
     palette: AppTracePalette,
     onSelectProfile: (AnalysisProfile) -> Unit,
+    onToggleScanSdkInternals: (Boolean) -> Unit,
     onStartAnalysis: () -> Unit,
     onImportCustomPack: (String) -> Unit,
     onToggleCustomPack: (String, Boolean) -> Unit,
@@ -203,7 +186,10 @@ fun BestPracticesContent(
                         isAnalyzing = isAnalyzing,
                         progressStage = progressStage,
                         progressValue = progressValue,
+                        scanSdkInternals = scanSdkInternals,
+                        isSampleApp = isSampleApp,
                         palette = palette,
+                        onToggleScanSdkInternals = onToggleScanSdkInternals,
                         onStartAnalysis = onStartAnalysis,
                         onNavigateTab = { tabIdx ->
                             scope.launch { pagerState.animateScrollToPage(page = tabIdx) }
