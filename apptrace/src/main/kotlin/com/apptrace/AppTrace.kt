@@ -751,6 +751,11 @@ object AppTrace {
     }
 
     @JvmStatic
+    val bestPractices: com.apptrace.domain.bestpractices.BestPracticesAnalyzer by lazy {
+        com.apptrace.data.bestpractices.AppTraceBestPracticesAnalyzer()
+    }
+
+    @JvmStatic
     fun addMockRule(rule: MockRule) = container.mockRuleRepository.add(rule)
     @JvmStatic
     fun toggleMockRule(id: String) = container.mockRuleRepository.toggle(id)

@@ -87,6 +87,38 @@ object AppTrace {
     fun recordScreen(name: String, event: String = "RESUMED", durationMs: Long? = null) = Unit
 
     @JvmStatic
+    val bestPractices: com.apptrace.domain.bestpractices.BestPracticesAnalyzer by lazy {
+        object : com.apptrace.domain.bestpractices.BestPracticesAnalyzer {
+            override fun getCatalog() = emptyList<com.apptrace.domain.bestpractices.RuleDefinition>()
+            override fun getProfiles() = emptyList<com.apptrace.domain.bestpractices.AnalysisProfile>()
+            override fun validateProfile(profile: com.apptrace.domain.bestpractices.AnalysisProfile) = true
+            override fun saveProfile(profile: com.apptrace.domain.bestpractices.AnalysisProfile) = Unit
+            override fun deleteProfile(profileId: String) = Unit
+            override fun importCustomRulePack(jsonOrYamlContent: String) = com.apptrace.domain.bestpractices.CustomRulePack("noop", "NoOp", "1.0", "System", "NoOp")
+            override fun getCustomRulePacks() = emptyList<com.apptrace.domain.bestpractices.CustomRulePack>()
+            override fun toggleCustomRulePack(packId: String, enabled: Boolean) = Unit
+            override fun removeCustomRulePack(packId: String) = Unit
+            override fun runAnalysis(
+                profile: com.apptrace.domain.bestpractices.AnalysisProfile,
+                sourceFiles: Map<String, String>,
+                gitHistory: List<Map<String, String>>?,
+                onProgress: ((progress: Float, stage: String) -> Unit)?,
+            ): com.apptrace.domain.bestpractices.BestPracticesAnalysisResult = com.apptrace.domain.bestpractices.BestPracticesAnalysisResult(
+                analyzedAtMillis = 0L,
+                durationMs = 0L,
+                profileName = "NoOp",
+                scannedFileCount = 0,
+                totalFindingsCount = 0,
+                findings = emptyList(),
+                recommendations = emptyList(),
+                stabilityReport = com.apptrace.domain.bestpractices.StabilityAssessmentReport(100, "STABLE"),
+                variabilityReport = com.apptrace.domain.bestpractices.VariabilityAssessmentReport("LOW"),
+                maintainabilityReport = com.apptrace.domain.bestpractices.MaintainabilityAssessmentReport(100, 0, 0f, 0f),
+            )
+        }
+    }
+
+    @JvmStatic
     fun addMockRule(rule: MockRule) = Unit
     @JvmStatic
     fun toggleMockRule(id: String) = Unit

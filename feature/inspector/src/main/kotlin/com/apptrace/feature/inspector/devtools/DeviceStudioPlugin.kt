@@ -140,6 +140,13 @@ object DeviceStudioRegistry {
             pluginClassName = "com.apptrace.feature.lifecycle.LifecyclePlugin",
         ),
         DeviceStudioModuleSpec(
+            key = "bestpractices",
+            label = "Best Practices",
+            description = "Offline code analyzer, SOLID/Compose/Security rules, and file recommendations.",
+            artifactId = "apptrace",
+            pluginClassName = "com.apptrace.bestpractices.BestPracticesPlugin",
+        ),
+        DeviceStudioModuleSpec(
             key = "tools",
             label = "Tools",
             description = "Device/build info, deeplink launcher, file browser, flags, and layout snapshot.",

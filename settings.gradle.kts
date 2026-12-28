@@ -42,6 +42,7 @@ include(
     ":feature:tools",
     ":feature:recomposition",
     ":feature:lifecycle",
+    ":feature:bestpractices",
     ":apptrace",
     ":apptrace-no-op",
     ":compose-gradle-plugin",

@@ -12,6 +12,7 @@ okhttpInterceptor
 openAsBubble
 openInspector
 pruneExpiredLogs
+recordScreen
 refreshDbTables
 refreshNotification
 registerDbTable
@@ -20,3 +21,4 @@ requestNotificationPermission
 shutdown
 toggleMockRule
 trackRecomposition
+watchLeak

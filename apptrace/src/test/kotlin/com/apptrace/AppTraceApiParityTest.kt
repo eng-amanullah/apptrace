@@ -43,6 +43,7 @@ class AppTraceApiParityTest {
             "method static recordScreen(String,String,Long): void",
             "method static recordScreen(String,String): void",
             "method static recordScreen(String): void",
+            "method static getBestPractices(): BestPracticesAnalyzer",
             "method static addMockRule(MockRule): void",
             "method static toggleMockRule(String): void",
             "method static removeMockRule(String): void",
