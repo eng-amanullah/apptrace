@@ -318,10 +318,10 @@
     <string name="apptrace_studio_lifecycle_clear_title">Clear lifecycle events?</string>
     <string name="apptrace_studio_lifecycle_clear_message">This will permanently remove all %1$d captured Activity lifecycle events.</string>
     <string name="apptrace_studio_recomp_search_hint">Filter by composable name…</string>
-    <string name="apptrace_studio_recomp_empty_title">No Recompositions Tracked</string>
-    <string name="apptrace_studio_recomp_empty_subtitle">Call AppTrace.trackRecomposition(\"ScreenName\") inside a composable to measure recompositions and stability.</string>
-    <string name="apptrace_studio_recomp_clear_title">Clear recompositions?</string>
-    <string name="apptrace_studio_recomp_clear_message">This will reset recomposition counts for all %1$d tracked composables.</string>
+    <string name="apptrace_studio_recomp_empty_title">No Composable Invocations Tracked</string>
+    <string name="apptrace_studio_recomp_empty_subtitle">Composable invocations and recomposition stability appear here automatically when using the AppTrace Gradle plugin.</string>
+    <string name="apptrace_studio_recomp_clear_title">Clear composable invocations?</string>
+    <string name="apptrace_studio_recomp_clear_message">This will reset execution and recomposition counts for all %1$d tracked composables.</string>
     <string name="apptrace_studio_recomp_tracked_count">%1$d composables tracked</string>
     <string name="apptrace_studio_recomp_unstable_count">%1$d unstable</string>
     <string name="apptrace_db_tap_key_hint">Tap any key to expand or copy value</string>

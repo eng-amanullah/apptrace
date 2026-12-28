@@ -231,7 +231,12 @@ object AppTrace {
         container.logRepository.maxLogs = config.maxLogs
         container.eventRepository.maxEvents = config.maxLogs
         container.alertFeedbackService = AndroidAlertFeedbackService(appContext)
-        dbScanner = AndroidLocalDbScanner(appContext)
+        dbScanner = AndroidLocalDbScanner(
+            context = appContext,
+            maxRowsPerTable = config.dbMaxRowsPerTable,
+            excludedPrefNames = AndroidLocalDbScanner.DEFAULT_EXCLUDED_PREFS + config.dbExcludedPrefs,
+            excludedTableNames = config.dbExcludedTables,
+        )
 
         InspectorActivityHolder.storeProvider = { container.inspectorStore }
         InspectorActivityHolder.domainProvider = {

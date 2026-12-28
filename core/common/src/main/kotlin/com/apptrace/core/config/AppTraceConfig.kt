@@ -35,6 +35,12 @@ data class AppTraceConfig(
     val enabledAnalyticsIntegrations: Set<String> = emptySet(),
     /** Maximum string length for captured analytics event payloads. */
     val maxEventPayloadLength: Int = 2000,
+    /** Maximum row count returned per table by local database inspector scanning. */
+    val dbMaxRowsPerTable: Int = 100,
+    /** Set of database table names to exclude from local database scanning. */
+    val dbExcludedTables: Set<String> = emptySet(),
+    /** Set of SharedPreferences names to exclude from local preference scanning. */
+    val dbExcludedPrefs: Set<String> = emptySet(),
     @Deprecated(
         message = "Use appDomains for optional manual overrides, or leave empty for auto-detection.",
         replaceWith = ReplaceWith(expression = "appDomains"),

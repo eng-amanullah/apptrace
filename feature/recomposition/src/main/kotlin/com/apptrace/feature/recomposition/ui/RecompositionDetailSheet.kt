@@ -46,7 +46,7 @@ internal fun RecompositionDetailSheet(
             SelectionContainer {
                 Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
                     RecompositionDetailField(label = "Tag", value = entry.tag.ifBlank { "Compose" }, palette = palette)
-                    RecompositionDetailField(label = "Recompositions", value = "${entry.count}×", palette = palette)
+                    RecompositionDetailField(label = "Invocations / Recompositions", value = "${entry.count}×", palette = palette)
                     RecompositionDetailField(label = "Rate", value = rateStr, palette = palette)
                     if (entry.avgIntervalMs > 0L) {
                         RecompositionDetailField(label = "Average Interval", value = "${entry.avgIntervalMs} ms", palette = palette)

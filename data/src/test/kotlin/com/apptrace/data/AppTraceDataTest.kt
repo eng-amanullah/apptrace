@@ -283,6 +283,23 @@ class AppTraceDataTest {
     }
 
     @Test
+    fun harFormatterRedactsSensitiveHeadersAndQueryParamsWhenExporting() {
+        val log = NetworkLog(
+            id = "h2",
+            method = "POST",
+            url = "https://api.example.com/login?token=secret123&user=admin",
+            requestTimeMillis = 1_700_000_000_000L,
+            requestHeaders = mapOf("Authorization" to "Bearer secretToken", "User-Agent" to "AppTraceTest"),
+            statusCode = 200,
+        )
+        val har = HarFormatter.toHar(listOf(log), config = AppTraceConfig())
+        assertTrue("Sensitive query param 'token' must be redacted in HAR export", har.contains("token=••••••"))
+        assertTrue("Sensitive header 'Authorization' must be redacted in HAR export", har.contains("••••••"))
+        assertFalse("Raw token value must not be present in HAR export", har.contains("secret123"))
+        assertFalse("Raw header token value must not be present in HAR export", har.contains("secretToken"))
+    }
+
+    @Test
     fun networkLogPersistenceStoresBodiesSeparatelyAndHydratesLazily() = runBlocking {
         val dir = Files.createTempDirectory("apptrace-body-store-test").toFile()
         try {

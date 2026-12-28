@@ -193,8 +193,8 @@ class AndroidLocalDbScanner(
     companion object {
         private const val TAG = "AppTraceDbScanner"
         private const val ROOM_MASTER_TABLE = "room_master_table"
-        private const val DEFAULT_MAX_ROWS_PER_TABLE = 100
-        private val DEFAULT_EXCLUDED_PREFS = setOf("apptrace_settings")
+        const val DEFAULT_MAX_ROWS_PER_TABLE = 100
+        val DEFAULT_EXCLUDED_PREFS = setOf("apptrace_settings", "apptrace_seen_items")
         private val IGNORED_TABLES = setOf(
             "android_metadata",
             "sqlite_sequence",

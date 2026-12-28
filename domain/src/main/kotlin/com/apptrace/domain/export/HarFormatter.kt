@@ -23,7 +23,11 @@ import java.util.TimeZone
 object HarFormatter {
     private val json = Json { prettyPrint = true }
 
-    fun toHar(logs: List<NetworkLog>): String {
+    fun toHar(
+        logs: List<NetworkLog>,
+        config: com.apptrace.core.config.AppTraceConfig = com.apptrace.core.config.AppTraceConfig(),
+        redactHeaders: Boolean = true,
+    ): String {
         val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
         }
@@ -37,6 +41,12 @@ object HarFormatter {
                 }
                 put(key = "entries", element = buildJsonArray {
                     logs.forEach { log ->
+                        val sanitizedUrl = config.sanitizeUrl(log.url)
+                        val reqHeaders = if (redactHeaders) config.sanitizeHeaders(log.requestHeaders) else log.requestHeaders
+                        val resHeaders = if (redactHeaders) config.sanitizeHeaders(log.responseHeaders) else log.responseHeaders
+                        val reqBody = config.sanitizeBody(log.requestBody)
+                        val resBody = config.sanitizeBody(log.responseBody)
+
                         add(buildJsonObject {
                             put(
                                 "startedDateTime",
@@ -50,10 +60,10 @@ object HarFormatter {
                             }
                             putJsonObject(key = "request") {
                                 put("method", log.method)
-                                put("url", log.url)
+                                put("url", sanitizedUrl)
                                 put("httpVersion", httpVersion)
                                 put(key = "queryString", element = buildJsonArray {
-                                    parseQueryParams(log.url).forEach { (k, v) ->
+                                    parseQueryParams(sanitizedUrl).forEach { (k, v) ->
                                         add(buildJsonObject {
                                             put("name", k)
                                             put("value", v)
@@ -61,7 +71,7 @@ object HarFormatter {
                                     }
                                 })
                                 put(key = "headers", element = buildJsonArray {
-                                    log.requestHeaders.forEach { (k, v) ->
+                                    reqHeaders.forEach { (k, v) ->
                                         add(buildJsonObject {
                                             put("name", k)
                                             put("value", v)
@@ -69,14 +79,14 @@ object HarFormatter {
                                     }
                                 })
                                 put("bodySize", log.requestSizeBytes)
-                                if (log.requestBody != null) {
+                                if (reqBody != null) {
                                     putJsonObject(key = "postData") {
                                         put(
                                             "mimeType",
-                                            log.requestHeaders[AppTraceConstants.HEADER_CONTENT_TYPE]
+                                            reqHeaders[AppTraceConstants.HEADER_CONTENT_TYPE]
                                                 ?: AppTraceConstants.MIME_JSON
                                         )
-                                        put("text", log.requestBody)
+                                        put("text", reqBody)
                                     }
                                 }
                             }
@@ -85,7 +95,7 @@ object HarFormatter {
                                 put("statusText", log.statusMessage ?: log.error.orEmpty())
                                 put("httpVersion", httpVersion)
                                 put(key = "headers", element = buildJsonArray {
-                                    log.responseHeaders.forEach { (k, v) ->
+                                    resHeaders.forEach { (k, v) ->
                                         add(buildJsonObject {
                                             put("name", k)
                                             put("value", v)
@@ -97,10 +107,10 @@ object HarFormatter {
                                     put("size", log.responseSizeBytes)
                                     put(
                                         "mimeType",
-                                        log.contentType ?: log.responseHeaders[AppTraceConstants.HEADER_CONTENT_TYPE]
+                                        log.contentType ?: resHeaders[AppTraceConstants.HEADER_CONTENT_TYPE]
                                         ?: "text/plain"
                                     )
-                                    if (log.responseBody != null) put("text", log.responseBody)
+                                    if (resBody != null) put("text", resBody)
                                 }
                             }
                             putJsonObject(key = "timings") {
@@ -116,7 +126,11 @@ object HarFormatter {
         return json.encodeToString(value = root)
     }
 
-    fun toQaSummary(logs: List<NetworkLog>, events: List<TraceEvent>): String = buildString {
+    fun toQaSummary(
+        logs: List<NetworkLog>,
+        events: List<TraceEvent>,
+        config: com.apptrace.core.config.AppTraceConfig = com.apptrace.core.config.AppTraceConfig(),
+    ): String = buildString {
         val failedLogs = logs.filter { it.isClientError || it.isServerOrNetworkError }
         val crashes = events.filter { it.type == TraceEventType.CRASH }
         val anrs = events.filter { it.type == TraceEventType.ANR }
@@ -140,7 +154,8 @@ object HarFormatter {
             failedLogs.forEach {
                 val reason = it.error ?: it.statusMessage.orEmpty()
                 val dur = it.durationMs?.let { ms -> " · ${ms}ms" }.orEmpty()
-                appendLine(value = "• [${it.statusCode ?: "ERR"}] ${it.method} ${it.url}$dur ${if (reason.isNotBlank()) "($reason)" else ""}".trim())
+                val sanitizedUrl = config.sanitizeUrl(it.url)
+                appendLine(value = "• [${it.statusCode ?: "ERR"}] ${it.method} $sanitizedUrl$dur ${if (reason.isNotBlank()) "($reason)" else ""}".trim())
             }
         }
     }.trim()
