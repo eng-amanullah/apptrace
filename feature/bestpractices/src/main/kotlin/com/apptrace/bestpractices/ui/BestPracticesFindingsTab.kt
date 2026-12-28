@@ -83,7 +83,7 @@ internal fun BestPracticesFindingsTab(
             ) {
                 items(
                     items = filtered,
-                    key = { finding -> finding.id },
+                    key = { finding -> "${finding.id}_${finding.filePath.hashCode()}_${finding.startLine}" },
                 ) { finding ->
                     FindingCard(finding = finding, palette = palette, onIntent = onIntent)
                 }

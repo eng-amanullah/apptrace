@@ -10,6 +10,11 @@ import com.apptrace.domain.bestpractices.RuleConfidence
 import com.apptrace.domain.bestpractices.RuleDefinition
 import com.apptrace.domain.bestpractices.RuleSeverity
 
+private fun makeFindingId(ruleId: String, filePath: String, lineIndex: Int): String {
+    val pathHash = filePath.hashCode().toString().replace("-", "n")
+    return "finding-${ruleId.lowercase()}-$pathHash-$lineIndex"
+}
+
 /** Evaluator for hardcoded API keys / secrets. */
 internal class HardcodedSecretsRule : RuleEvaluator {
     override val definition = RuleDefinition(
@@ -35,7 +40,7 @@ internal class HardcodedSecretsRule : RuleEvaluator {
             if (secretRegex.containsMatchIn(line) && !line.contains("BuildConfig") && !line.contains("mock")) {
                 findings.add(
                     BestPracticeFinding(
-                        id = "finding-sec001-$index",
+                        id = makeFindingId(definition.id, filePath, index + 1),
                         ruleId = definition.id,
                         title = "Hardcoded Sensitive Secret Detected",
                         severity = definition.severity,
@@ -86,7 +91,7 @@ internal class InsecureNetworkRule : RuleEvaluator {
             if (httpRegex.containsMatchIn(line) && !line.contains("localhost") && !line.contains("127.0.0.1") && !line.contains("example.com")) {
                 findings.add(
                     BestPracticeFinding(
-                        id = "finding-sec004-$index",
+                        id = makeFindingId(definition.id, filePath, index + 1),
                         ruleId = definition.id,
                         title = "Unencrypted HTTP URL Connection",
                         severity = definition.severity,
@@ -133,7 +138,7 @@ internal class KotlinNullSafetyRule : RuleEvaluator {
             if (line.contains("!!") && !line.trimStart().startsWith("//")) {
                 findings.add(
                     BestPracticeFinding(
-                        id = "finding-kot001-$index",
+                        id = makeFindingId(definition.id, filePath, index + 1),
                         ruleId = definition.id,
                         title = "Unsafe Force Unwrap Operator (!!)",
                         severity = definition.severity,
@@ -182,7 +187,7 @@ internal class MutableStateExposureRule : RuleEvaluator {
             if (mutableExpoRegex.containsMatchIn(line) && !line.contains("private") && !line.contains("protected")) {
                 findings.add(
                     BestPracticeFinding(
-                        id = "finding-kot002-$index",
+                        id = makeFindingId(definition.id, filePath, index + 1),
                         ruleId = definition.id,
                         title = "Public Exposure of Mutable State",
                         severity = definition.severity,
@@ -229,7 +234,7 @@ internal class GodClassRule : RuleEvaluator {
             val fileName = filePath.substringAfterLast('/')
             return listOf(
                 BestPracticeFinding(
-                    id = "finding-sol001-godclass",
+                    id = makeFindingId(definition.id, filePath, 1),
                     ruleId = definition.id,
                     title = "Oversized File Exceeds Responsibility Threshold ($lines lines)",
                     severity = definition.severity,
@@ -276,7 +281,7 @@ internal class DomainBoundaryRule : RuleEvaluator {
             if (line.startsWith("import android.view.") || line.startsWith("import androidx.compose.") || line.startsWith("import android.widget.")) {
                 findings.add(
                     BestPracticeFinding(
-                        id = "finding-arch003-$index",
+                        id = makeFindingId(definition.id, filePath, index + 1),
                         ruleId = definition.id,
                         title = "Domain Layer Imports Framework/UI Dependency",
                         severity = definition.severity,
@@ -326,7 +331,7 @@ internal class ViewModelContextLeakRule : RuleEvaluator {
             if (viewRefRegex.containsMatchIn(line) && !line.contains("ApplicationContext")) {
                 findings.add(
                     BestPracticeFinding(
-                        id = "finding-and002-$index",
+                        id = makeFindingId(definition.id, filePath, index + 1),
                         ruleId = definition.id,
                         title = "ViewModel Stores Activity/Context Reference",
                         severity = definition.severity,
@@ -375,7 +380,7 @@ internal class ComposeStateHoistingRule : RuleEvaluator {
             if (directVmCtor.containsMatchIn(line)) {
                 findings.add(
                     BestPracticeFinding(
-                        id = "finding-cmp002-$index",
+                        id = makeFindingId(definition.id, filePath, index + 1),
                         ruleId = definition.id,
                         title = "Composable Instantiates ViewModel Directly",
                         severity = definition.severity,
@@ -424,7 +429,7 @@ internal class SwallowedExceptionRule : RuleEvaluator {
             if (line.startsWith("catch") && (lines[i + 1].trim() == "}" || lines[i + 1].trim().startsWith("//"))) {
                 findings.add(
                     BestPracticeFinding(
-                        id = "finding-err001-$i",
+                        id = makeFindingId(definition.id, filePath, i + 1),
                         ruleId = definition.id,
                         title = "Empty Exception Catch Block",
                         severity = definition.severity,
@@ -471,7 +476,7 @@ internal class GlobalScopeUsageRule : RuleEvaluator {
             if (line.contains("GlobalScope.launch") || line.contains("GlobalScope.async")) {
                 findings.add(
                     BestPracticeFinding(
-                        id = "finding-cnc001-$index",
+                        id = makeFindingId(definition.id, filePath, index + 1),
                         ruleId = definition.id,
                         title = "GlobalScope Usage Breaks Structured Concurrency",
                         severity = definition.severity,

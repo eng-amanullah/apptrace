@@ -15,48 +15,47 @@ public class AppTraceJavaConsumerTest {
 
     @Test
     public void testJavaConsumerOverloadsAndPublicApiAccess() {
-        // Test single-argument overloads enabled by @JvmOverloads & @JvmStatic
         AppTraceConfig config = new AppTraceConfig();
 
-        AppTrace.logEvent("java_event");
-        AppTrace.logEvent("java_event", "subtitle");
-        AppTrace.logEvent("java_event", "subtitle", "JavaMeta");
-        AppTrace.logEvent("java_event", "subtitle", "JavaMeta", "details");
+        AppTrace.INSTANCE.logEvent("java_event");
+        AppTrace.INSTANCE.logEvent("java_event", "subtitle");
+        AppTrace.INSTANCE.logEvent("java_event", "subtitle", "JavaMeta");
+        AppTrace.INSTANCE.logEvent("java_event", "subtitle", "JavaMeta", "details");
 
-        AppTrace.logCrash(new RuntimeException("Java Exception"));
-        AppTrace.logCrash(new RuntimeException("Java Exception"), "sub");
-        AppTrace.logCrash(new RuntimeException("Java Exception"), "sub", "JavaCrash");
+        AppTrace.INSTANCE.logCrash(new RuntimeException("Java Exception"));
+        AppTrace.INSTANCE.logCrash(new RuntimeException("Java Exception"), "sub");
+        AppTrace.INSTANCE.logCrash(new RuntimeException("Java Exception"), "sub", "JavaCrash");
 
-        AppTrace.logAnr("Main thread stall");
-        AppTrace.logAnr("Main thread stall", 2500L);
+        AppTrace.INSTANCE.logAnr("Main thread stall");
+        AppTrace.INSTANCE.logAnr("Main thread stall", 2500L);
 
-        AppTrace.trackRecomposition("JavaScreen");
-        AppTrace.trackRecomposition("JavaScreen", "Tag");
+        AppTrace.INSTANCE.trackRecomposition("JavaScreen");
+        AppTrace.INSTANCE.trackRecomposition("JavaScreen", "Tag");
 
-        AppTrace.watchLeak(new Object());
-        AppTrace.watchLeak(new Object(), "JavaLeakTest");
+        AppTrace.INSTANCE.watchLeak(new Object());
+        AppTrace.INSTANCE.watchLeak(new Object(), "JavaLeakTest");
 
-        AppTrace.recordScreen("JavaScreen");
-        AppTrace.recordScreen("JavaScreen", "RESUMED");
-        AppTrace.recordScreen("JavaScreen", "PAUSED", 1500L);
+        AppTrace.INSTANCE.recordScreen("JavaScreen");
+        AppTrace.INSTANCE.recordScreen("JavaScreen", "RESUMED");
+        AppTrace.INSTANCE.recordScreen("JavaScreen", "PAUSED", 1500L);
 
         Map<String, String> headers = new HashMap<>();
         headers.put("Content-Type", "application/json");
 
         MockRule rule = new MockRule("r1", "GET", "/users", 200, 0L, "{}", headers, true);
-        AppTrace.addMockRule(rule);
-        AppTrace.toggleMockRule("r1");
-        AppTrace.removeMockRule("r1");
+        AppTrace.INSTANCE.addMockRule(rule);
+        AppTrace.INSTANCE.toggleMockRule("r1");
+        AppTrace.INSTANCE.removeMockRule("r1");
 
         DbTable table = new DbTable("test_table", DbStoreType.ROOM, Collections.singletonList("id"), Collections.emptyList(), System.currentTimeMillis(), false);
-        AppTrace.registerDbTable(table);
-        AppTrace.refreshDbTables();
-        AppTrace.clearDbTable("test_table");
+        AppTrace.INSTANCE.registerDbTable(table);
+        AppTrace.INSTANCE.refreshDbTables();
+        AppTrace.INSTANCE.clearDbTable("test_table");
 
-        AppTrace.pruneExpiredLogs();
-        AppTrace.clearAll();
-        AppTrace.shutdown();
-        AppTrace.shutdown(true);
+        AppTrace.INSTANCE.pruneExpiredLogs();
+        AppTrace.INSTANCE.clearAll();
+        AppTrace.INSTANCE.shutdown();
+        AppTrace.INSTANCE.shutdown(true);
 
         org.junit.Assert.assertNotNull(config);
     }
