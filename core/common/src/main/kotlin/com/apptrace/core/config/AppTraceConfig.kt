@@ -1,7 +1,9 @@
 package com.apptrace.core.config
 
 import com.apptrace.core.common.constants.AppTraceConstants
+import com.apptrace.core.common.extensions.redactJsonFields
 import com.apptrace.core.common.extensions.redactKeysCaseInsensitive
+import com.apptrace.core.common.extensions.redactQueryParams
 import com.apptrace.core.common.extensions.truncateWithNotice
 
 /**
@@ -14,6 +16,8 @@ data class AppTraceConfig(
     val anrThresholdMs: Long = AppTraceConstants.DEFAULT_ANR_THRESHOLD_MS,
     val vibrateOnCrashOrAnr: Boolean = true,
     val redactedHeaders: Set<String> = AppTraceConstants.DEFAULT_REDACTED_HEADERS,
+    val redactedQueryParams: Set<String> = AppTraceConstants.DEFAULT_REDACTED_QUERY_PARAMS,
+    val redactedJsonFields: Set<String> = AppTraceConstants.DEFAULT_REDACTED_JSON_FIELDS,
     /** Optional explicit domain list; leave empty to auto-detect from captured traffic. */
     val appDomains: Set<String> = emptySet(),
     /** Persist only mock rules across restarts. */
@@ -32,7 +36,12 @@ data class AppTraceConfig(
     fun sanitizeHeaders(headers: Map<String, String>): Map<String, String> =
         headers.redactKeysCaseInsensitive(keysToRedact = redactedHeaders)
 
-    /** Truncates [body] cleanly if it exceeds [maxBodyLength]. */
+    /** Returns a copy of [url] with sensitive query parameters masked. */
+    fun sanitizeUrl(url: String): String =
+        url.redactQueryParams(keysToRedact = redactedQueryParams)
+
+    /** Truncates [body] cleanly if it exceeds [maxBodyLength] and redacts sensitive JSON fields. */
     fun sanitizeBody(body: String?): String? =
-        body?.truncateWithNotice(maxLength = maxBodyLength)
+        body?.redactJsonFields(fieldsToRedact = redactedJsonFields)
+            ?.truncateWithNotice(maxLength = maxBodyLength)
 }

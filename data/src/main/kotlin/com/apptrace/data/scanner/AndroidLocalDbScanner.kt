@@ -11,7 +11,7 @@ import java.io.File
 
 /**
  * Automatically discovers and snapshots readable local **SQLite / Room** databases
- * and **SharedPreferences** XML files without requiring manual table names.
+ * and **SharedPreferences** XML files in **READ-ONLY** mode without modifying host DBs.
  *
  * Encrypted (e.g., SQLCipher) or unreadable stores are skipped safely.
  */
@@ -19,6 +19,7 @@ class AndroidLocalDbScanner(
     context: Context,
     private val maxRowsPerTable: Int = DEFAULT_MAX_ROWS_PER_TABLE,
     private val excludedPrefNames: Set<String> = DEFAULT_EXCLUDED_PREFS,
+    private val excludedTableNames: Set<String> = emptySet(),
 ) : LocalDbScanner {
     private val appContext = context.applicationContext
 
@@ -51,6 +52,8 @@ class AndroidLocalDbScanner(
 
                     for (tableName in allTables) {
                         if (tableName in IGNORED_TABLES || tableName.startsWith("sqlite_")) continue
+                        if (tableName in excludedTableNames || "$shortDbName.$tableName" in excludedTableNames) continue
+
                         val table = readSqliteTable(
                             db = db,
                             displayName = "$shortDbName.$tableName",
@@ -109,7 +112,7 @@ class AndroidLocalDbScanner(
                     columns = columns,
                     rows = rows,
                     updatedAtMillis = timestampMillis,
-                    sensitive = isSensitiveName(displayName),
+                    sensitive = isSensitiveName(displayName) || columns.any { isSensitiveName(it) },
                 )
             }
         }.onFailure { err ->
@@ -137,7 +140,7 @@ class AndroidLocalDbScanner(
 
         for (file in xmlFiles) {
             val prefName = file.nameWithoutExtension
-            if (prefName in excludedPrefNames) continue
+            if (prefName in excludedPrefNames || "prefs.$prefName" in excludedTableNames) continue
 
             runCatching {
                 val entries = appContext.getSharedPreferences(prefName, Context.MODE_PRIVATE).all
@@ -157,7 +160,7 @@ class AndroidLocalDbScanner(
                         columns = listOf("key", "value"),
                         rows = rows,
                         updatedAtMillis = timestampMillis,
-                        sensitive = isSensitiveName(prefName),
+                        sensitive = isSensitiveName(prefName) || entries.keys.any { isSensitiveName(it) },
                     ),
                 )
             }.onFailure { err ->
@@ -172,12 +175,19 @@ class AndroidLocalDbScanner(
 
     private fun isSensitiveName(name: String): Boolean {
         val lower = name.lowercase()
-        return lower.contains(other = "secure") ||
-            lower.contains(other = "secret") ||
-            lower.contains(other = "token") ||
-            lower.contains(other = "auth") ||
-            lower.contains(other = "encrypted") ||
-            lower.contains(other = "key")
+        return lower.contains("secure") ||
+            lower.contains("secret") ||
+            lower.contains("token") ||
+            lower.contains("auth") ||
+            lower.contains("encrypted") ||
+            lower.contains("key") ||
+            lower.contains("password") ||
+            lower.contains("passwd") ||
+            lower.contains("cred") ||
+            lower.contains("ssn") ||
+            lower.contains("card") ||
+            lower.contains("cvv") ||
+            lower.contains("pin")
     }
 
     companion object {

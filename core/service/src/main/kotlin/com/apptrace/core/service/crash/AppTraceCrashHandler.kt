@@ -12,6 +12,7 @@ class AppTraceCrashHandler(
 ) : Thread.UncaughtExceptionHandler, CrashHandler {
     private var previousHandler: Thread.UncaughtExceptionHandler? = null
     private val installed = AtomicBoolean(false)
+    private val handlingCrash = AtomicBoolean(false)
 
     override fun install() {
         if (!installed.compareAndSet(false, true)) return
@@ -20,7 +21,9 @@ class AppTraceCrashHandler(
     }
 
     override fun uncaughtException(thread: Thread, throwable: Throwable) {
-        runCatching { onCrash(throwable) }
+        if (handlingCrash.compareAndSet(false, true)) {
+            runCatching { onCrash(throwable) }
+        }
         previousHandler?.uncaughtException(thread, throwable)
     }
 

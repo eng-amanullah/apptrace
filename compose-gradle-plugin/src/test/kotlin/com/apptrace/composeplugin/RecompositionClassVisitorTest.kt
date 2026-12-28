@@ -123,6 +123,6 @@ class RecompositionClassVisitorTest {
             0,
         )
 
-        assertEquals(listOf("ProductCard" to "ProductCard:HomeScreen"), instrumentedCalls)
+        assertEquals(listOf("ProductCard" to "ProductCard:com.example.HomeScreen"), instrumentedCalls)
     }
 }

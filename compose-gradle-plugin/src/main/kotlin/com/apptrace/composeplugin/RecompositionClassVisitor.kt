@@ -18,9 +18,9 @@ class RecompositionClassVisitor(
 ) : ClassVisitor(api, nextVisitor) {
 
     private val tag: String = internalClassName
-        .substringAfterLast(delimiter = '/')
-        .substringBefore(delimiter = '$')
-        .removeSuffix(suffix = "Kt")
+        .replace('/', '.')
+        .substringBefore('$')
+        .removeSuffix("Kt")
         .ifBlank { "Compose" }
 
     override fun visitMethod(

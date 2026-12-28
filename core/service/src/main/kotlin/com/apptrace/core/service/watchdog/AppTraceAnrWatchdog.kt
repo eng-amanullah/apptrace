@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Lightweight background watchdog thread that detects main-thread stalls
- * exceeding [thresholdMsProvider] and reports them via [onAnr].
+ * exceeding [thresholdMsProvider] and reports actual stall duration via [onAnr].
  */
 class AppTraceAnrWatchdog(
     private val thresholdMsProvider: () -> Long,
@@ -17,6 +17,7 @@ class AppTraceAnrWatchdog(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val running = AtomicBoolean(false)
     private val tick = AtomicLong(0L)
+    @Volatile
     private var worker: Thread? = null
 
     override fun start() {
@@ -26,6 +27,7 @@ class AppTraceAnrWatchdog(
             while (running.get()) {
                 val threshold = thresholdMsProvider().coerceAtLeast(minimumValue = 1_000L)
                 val before = tick.get()
+                val startTime = System.currentTimeMillis()
                 mainHandler.post { tick.incrementAndGet() }
                 try {
                     Thread.sleep(threshold)
@@ -34,9 +36,10 @@ class AppTraceAnrWatchdog(
                 }
                 if (running.get() && tick.get() == before && lastReportedTick != before) {
                     lastReportedTick = before
+                    val actualStallMs = (System.currentTimeMillis() - startTime).coerceAtLeast(threshold)
                     val stack = Looper.getMainLooper().thread.stackTrace
                         .joinToString(separator = "\n") { "at $it" }
-                    runCatching { onAnr(threshold, stack) }
+                    runCatching { onAnr(actualStallMs, stack) }
                 }
             }
         }.apply {
@@ -47,7 +50,7 @@ class AppTraceAnrWatchdog(
     }
 
     override fun stop() {
-        running.set(false)
+        if (!running.compareAndSet(true, false)) return
         worker?.interrupt()
         worker = null
     }

@@ -1,9 +1,7 @@
 package com.apptrace.core.network
 
 import com.apptrace.core.common.constants.AppTraceConstants
-
 import com.apptrace.core.common.extensions.equalsIgnoreCase
-
 import com.apptrace.domain.model.NetworkLog
 import okhttp3.Headers
 import okhttp3.Interceptor
@@ -11,7 +9,6 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.internal.http.HttpMethod
 import java.util.concurrent.TimeUnit
 
 data class NetworkReplayResult(
@@ -53,7 +50,7 @@ object NetworkReplayClient {
             val key = k.trim()
             if (key.isEmpty() || key.lowercase() in skipHeaders) return@forEach
             // Never send masked placeholder values back to the server.
-            if (v == "••••••") return@forEach
+            if (v == AppTraceConstants.REDACTED_PLACEHOLDER) return@forEach
             runCatching { headersBuilder.add(name = key, value = v) }
         }
         val headers = headersBuilder.build()
@@ -62,7 +59,7 @@ object NetworkReplayClient {
             ?.value ?: log.contentType ?: AppTraceConstants.MIME_JSON)
             .toMediaTypeOrNull()
 
-        val body = if (HttpMethod.permitsRequestBody(method)) {
+        val body = if (AppTraceHttpMethod.permitsRequestBody(method)) {
             (overrideBody ?: "").toRequestBody(contentType)
         } else {
             null

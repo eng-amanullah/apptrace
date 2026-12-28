@@ -5,6 +5,7 @@ import android.security.keystore.KeyProperties
 import android.util.Log
 import java.io.File
 import java.security.KeyStore
+import java.security.NoSuchProviderException
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -18,10 +19,13 @@ import javax.crypto.spec.GCMParameterSpec
  * File format (when encrypted):
  * `[6-byte magic "ATENC1"][12-byte GCM IV][AES-GCM ciphertext + 128-bit auth tag]`
  *
- * - Legacy plaintext files without the `ATENC1` header are read transparently and
- *   upgraded to encrypted storage on the next write.
- * - On JVM unit tests (where `AndroidKeyStore` is unavailable), reads/writes fall back
- *   safely to UTF-8 bytes without crashing.
+ * Security guarantees:
+ * - Fails closed on Android runtime if Keystore encryption fails or is unavailable,
+ *   preventing silent plaintext leakage to disk.
+ * - Handles invalidated Keystore keys gracefully by attempting key regeneration.
+ * - Handles corrupted ciphertext or authentication tag mismatches safely without crashing.
+ * - On JVM unit test environments (where `AndroidKeyStore` is absent), transparently
+ *   operates in raw byte mode for test simplicity.
  */
 internal object AppTraceCrypto {
     private const val TAG = "AppTraceCrypto"
@@ -43,40 +47,74 @@ internal object AppTraceCrypto {
     private var cachedKey: SecretKey? = null
 
     @Volatile
-    private var keystoreUnavailable = false
+    private var isJvmUnitTestEnvironment = false
 
     private val secureRandom = SecureRandom()
 
-    fun writeTextEncryptedAtomically(file: File, content: String) {
+    /**
+     * Encrypts [content] and atomically writes it to [file].
+     * Fails closed if encryption fails on an Android device to avoid plaintext leakage.
+     */
+    fun writeTextEncryptedAtomically(file: File, content: String): Boolean {
         val plainBytes = content.toByteArray(Charsets.UTF_8)
-        val payload = encryptOrPlain(plainBytes)
-        file.parentFile?.mkdirs()
-        val tmp = File(file.parentFile, "${file.name}.tmp")
-        tmp.writeBytes(array = payload)
-        if (!tmp.renameTo(file)) {
-            file.writeBytes(array = payload)
-            tmp.delete()
+        val payload = encryptOrNull(plainBytes) ?: return false
+        return runCatching {
+            file.parentFile?.mkdirs()
+            val tmp = File(file.parentFile, "${file.name}.tmp")
+            tmp.writeBytes(payload)
+            if (!tmp.renameTo(file)) {
+                file.writeBytes(payload)
+                tmp.delete()
+            }
+            true
+        }.getOrElse { err ->
+            Log.e(TAG, "Failed atomic file write to ${file.name}: ${err.message}")
+            false
         }
     }
 
+    /**
+     * Decrypts text from [file], handling legacy unencrypted files, key invalidation,
+     * and corrupted ciphertext safely without throwing exceptions.
+     */
     fun readTextDecrypted(file: File): String {
-        val raw = file.readBytes()
-        if (!hasMagicHeader(bytes = raw)) {
-            return raw.toString(Charsets.UTF_8)
+        return runCatching {
+            if (!file.exists()) return ""
+            val raw = file.readBytes()
+            if (raw.isEmpty()) return ""
+
+            if (!hasMagicHeader(bytes = raw)) {
+                // Legacy unencrypted file or JVM test environment
+                return raw.toString(Charsets.UTF_8)
+            }
+
+            val key = getOrCreateKey() ?: return ""
+            val ivStart = MAGIC.size
+            val ctStart = ivStart + GCM_IV_BYTES
+            if (raw.size <= ctStart) return ""
+
+            val iv = raw.copyOfRange(ivStart, ctStart)
+            val cipherBytes = raw.copyOfRange(ctStart, raw.size)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
+            cipher.doFinal(cipherBytes).toString(Charsets.UTF_8)
+        }.getOrElse { err ->
+            Log.w(TAG, "Decryption failed for ${file.name}: ${err.message}")
+            ""
         }
-        val key = getOrCreateKey() ?: return ""
-        val ivStart = MAGIC.size
-        val ctStart = ivStart + GCM_IV_BYTES
-        if (raw.size <= ctStart) return ""
-        val iv = raw.copyOfRange(ivStart, ctStart)
-        val cipherBytes = raw.copyOfRange(ctStart, raw.size)
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
-        return cipher.doFinal(cipherBytes).toString(Charsets.UTF_8)
     }
 
-    private fun encryptOrPlain(plainBytes: ByteArray): ByteArray {
-        val key = getOrCreateKey() ?: return plainBytes
+    private fun encryptOrNull(plainBytes: ByteArray): ByteArray? {
+        val key = getOrCreateKey()
+        if (key == null && !isJvmUnitTestEnvironment) {
+            Log.e(TAG, "Android Keystore unavailable; refusing to persist unencrypted data to disk.")
+            return null
+        }
+        if (key == null) {
+            // JVM unit test fallback
+            return plainBytes
+        }
+
         return runCatching {
             val iv = ByteArray(GCM_IV_BYTES).also { secureRandom.nextBytes(it) }
             val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -88,8 +126,8 @@ internal object AppTraceCrypto {
                 System.arraycopy(encrypted, 0, this, MAGIC.size + iv.size, encrypted.size)
             }
         }.onFailure { err ->
-            Log.w(TAG, "Encryption failed; writing plaintext fallback: ${err.message}")
-        }.getOrDefault(plainBytes)
+            Log.e(TAG, "Encryption failed: ${err.message}")
+        }.getOrNull()
     }
 
     private fun hasMagicHeader(bytes: ByteArray): Boolean {
@@ -102,10 +140,12 @@ internal object AppTraceCrypto {
 
     private fun getOrCreateKey(): SecretKey? {
         cachedKey?.let { return it }
-        if (keystoreUnavailable) return null
+        if (isJvmUnitTestEnvironment) return null
+
         return synchronized(this) {
             cachedKey?.let { return@synchronized it }
-            if (keystoreUnavailable) return@synchronized null
+            if (isJvmUnitTestEnvironment) return@synchronized null
+
             runCatching {
                 val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
                 val existing = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
@@ -113,25 +153,48 @@ internal object AppTraceCrypto {
                     cachedKey = existing
                     return@runCatching existing
                 }
-                val generator = KeyGenerator.getInstance(
-                    KeyProperties.KEY_ALGORITHM_AES,
-                    KEYSTORE_PROVIDER,
-                )
-                val spec = KeyGenParameterSpec.Builder(
-                    KEY_ALIAS,
-                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-                )
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .setKeySize(256)
-                    .setRandomizedEncryptionRequired(false)
-                    .build()
-                generator.init(spec)
-                generator.generateKey().also { cachedKey = it }
-            }.onFailure {
-                // Expected in non-Android JVM unit tests where AndroidKeyStore is absent.
-                keystoreUnavailable = true
-            }.getOrNull()
+                generateNewKey(keyStore)
+            }.getOrElse { err ->
+                // Check if this is a non-Android JVM unit test environment
+                if (err is ClassNotFoundException || err is NoSuchProviderException || err.message?.contains("AndroidKeyStore") == true) {
+                    isJvmUnitTestEnvironment = true
+                    null
+                } else {
+                    Log.e(TAG, "Failed to load/generate Keystore key: ${err.message}")
+                    // Attempt key recovery if existing key was invalidated
+                    runCatching {
+                        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+                        keyStore.deleteEntry(KEY_ALIAS)
+                        generateNewKey(keyStore)
+                    }.getOrNull()
+                }
+            }
+        }
+    }
+
+    private fun generateNewKey(keyStore: KeyStore): SecretKey {
+        val generator = KeyGenerator.getInstance(
+            KeyProperties.KEY_ALGORITHM_AES,
+            KEYSTORE_PROVIDER,
+        )
+        val spec = KeyGenParameterSpec.Builder(
+            KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+        )
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .setRandomizedEncryptionRequired(true)
+            .build()
+        generator.init(spec)
+        return generator.generateKey().also { cachedKey = it }
+    }
+
+    /** Reset state for unit testing. */
+    internal fun resetForTesting() {
+        synchronized(this) {
+            cachedKey = null
+            isJvmUnitTestEnvironment = false
         }
     }
 }

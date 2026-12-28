@@ -1,7 +1,6 @@
 package com.apptrace.core.network
 
 import com.apptrace.core.common.constants.AppTraceConstants
-
 import com.apptrace.core.common.extensions.containsAnyIgnoreCase
 import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.domain.model.NetworkLog
@@ -15,6 +14,9 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
+import okio.ForwardingSink
+import okio.Sink
+import okio.buffer
 import java.io.IOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
@@ -26,6 +28,11 @@ import java.util.UUID
 /**
  * OkHttp [Interceptor] that captures HTTP transactions into [logRepository]
  * and serves active [Mock Rule] responses from [mockRuleRepository] when matched.
+ *
+ * Performance & Memory Safety:
+ * - Request and response body capture is bounded by `config.maxBodyLength` using a limiting sink.
+ * - Sensitive query parameters and JSON fields are sanitized before persistence.
+ * - Heavy or unlimited request streams (duplex/one-shot) are handled without buffering into heap.
  */
 class AppTraceOkHttpInterceptor(
     private val logRepository: NetworkLogRepository,
@@ -47,7 +54,7 @@ class AppTraceOkHttpInterceptor(
 
         val requestTime = System.currentTimeMillis()
         val method = request.method
-        val url = request.url.toString()
+        val url = config.sanitizeUrl(request.url.toString())
         val reqHeaders = captureHeaders(request.headers.toSingleMap())
         val reqBodyStr = readRequestBody(request.body, config)
         val reqSize = request.body?.contentLength()?.coerceAtLeast(minimumValue = 0L)
@@ -196,13 +203,13 @@ class AppTraceOkHttpInterceptor(
 
         if (shouldCapture) {
             val responseTime = System.currentTimeMillis()
+            val maxBytes = config.maxBodyLength.toLong().coerceAtLeast(minimumValue = 1024L)
             val peeked = runCatching {
-                response.peekBody(
-                    byteCount = config.maxBodyLength.toLong().coerceAtLeast(minimumValue = 1024L)
-                )
+                response.peekBody(byteCount = maxBytes)
             }.getOrNull()
             val resBodyRaw = peeked?.string()
-            val resSize = peeked?.contentLength()?.takeIf { it >= 0L }
+            val resSize = response.body?.contentLength()?.takeIf { it >= 0L }
+                ?: peeked?.contentLength()?.takeIf { it >= 0L }
                 ?: resBodyRaw?.toByteArray(charset = StandardCharsets.UTF_8)?.size?.toLong()
                 ?: 0L
 
@@ -242,12 +249,48 @@ class AppTraceOkHttpInterceptor(
     private fun readRequestBody(body: okhttp3.RequestBody?, config: AppTraceConfig): String? {
         if (body == null || body.isOneShot() || body.isDuplex()) return null
         return runCatching {
+            val maxBytes = config.maxBodyLength.toLong().coerceAtLeast(minimumValue = 1024L)
             val buffer = Buffer()
-            body.writeTo(sink = buffer)
+            val limitingSink = BoundedSink(buffer, maxBytes)
+            val bufferedSink = (limitingSink as Sink).buffer()
+            body.writeTo(sink = bufferedSink)
+            bufferedSink.flush()
             val charset = body.contentType()?.charset(defaultValue = StandardCharsets.UTF_8)
                 ?: StandardCharsets.UTF_8
-            config.sanitizeBody(buffer.readString(charset))
+            val rawText = buffer.readString(charset)
+            val truncatedText = if (limitingSink.isTruncated) {
+                "$rawText\n… [truncated request body exceeds capture limit]"
+            } else {
+                rawText
+            }
+            config.sanitizeBody(truncatedText)
         }.getOrNull()
+    }
+
+    private class BoundedSink(
+        delegate: Sink,
+        private val maxBytes: Long,
+    ) : ForwardingSink(delegate) {
+        private var bytesWritten = 0L
+        var isTruncated = false
+            private set
+
+        override fun write(source: Buffer, byteCount: Long) {
+            if (byteCount <= 0L) return
+            val remaining = maxBytes - bytesWritten
+            if (remaining > 0L) {
+                val toWrite = minOf(byteCount, remaining)
+                super.write(source, toWrite)
+                bytesWritten += toWrite
+                if (byteCount > toWrite) {
+                    isTruncated = true
+                    source.skip(byteCount - toWrite)
+                }
+            } else {
+                isTruncated = true
+                source.skip(byteCount)
+            }
+        }
     }
 
     private fun Headers.toSingleMap(): Map<String, String> =

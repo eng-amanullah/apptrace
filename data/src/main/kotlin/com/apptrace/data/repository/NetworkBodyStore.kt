@@ -67,6 +67,21 @@ internal object NetworkBodyStore {
         }
     }
 
+    /** Deletes any stored body files that no longer match an active log ID in [validLogIds]. */
+    fun cleanOrphanBodies(dir: File, validLogIds: Set<String>) {
+        if (!dir.exists() || validLogIds.isEmpty()) return
+        runCatching {
+            dir.listFiles()?.forEach { file ->
+                if (file.isFile && (file.name.endsWith(".req") || file.name.endsWith(".res"))) {
+                    val safeId = file.name.substringBeforeLast('.')
+                    if (safeId !in validLogIds) {
+                        file.delete()
+                    }
+                }
+            }
+        }
+    }
+
     fun stripBodies(log: NetworkLog): NetworkLog {
         if (log.requestBody == null && log.responseBody == null) return log
         return log.copy(requestBody = null, responseBody = null)

@@ -9,12 +9,20 @@ import com.apptrace.domain.model.MockRule
 import okhttp3.Interceptor
 
 /**
+ * Lightweight container placeholder for release builds.
+ */
+class AppTraceContainer
+
+/**
  * No-op implementation of [AppTrace] for release builds.
  * Pair `debugImplementation(project(":apptrace"))` with
  * `releaseImplementation(project(":apptrace-no-op"))` so zero inspector UI,
  * permissions, crash/ANR hooks, or tracking ship in release APKs.
  */
 object AppTrace {
+    var container: AppTraceContainer = AppTraceContainer()
+        private set
+
     var config: AppTraceConfig = AppTraceConfig(enabled = false)
         private set
 

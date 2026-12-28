@@ -1,32 +1,20 @@
 package com.apptrace.feature.detail.network.ui
 
-import com.apptrace.core.common.constants.AppTraceConstants
-
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -34,18 +22,11 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,7 +39,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -67,19 +47,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.countMatchesIgnoreCase
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.format.CurlFormatter
-import com.apptrace.core.network.NetworkReplayClient
 import com.apptrace.core.ui.R
-import com.apptrace.core.ui.common.AppTraceMessageBus
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.CommonShareSheet
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.components.MockConflictBottomSheet
-import com.apptrace.core.ui.components.MockRuleGroupCard
 import com.apptrace.core.ui.components.findConflictingActiveMocks
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -89,7 +67,6 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.feature.detail.network.composable.DetailFetchProgressBar
-import com.apptrace.feature.detail.network.composable.DetailMockHeaderCard
 import com.apptrace.feature.detail.network.composable.DetailMockSaveBar
 import com.apptrace.feature.detail.network.composable.DetailMockTabContent
 import com.apptrace.feature.detail.network.composable.PayloadTabScreen
@@ -116,8 +93,6 @@ fun NetworkDetailContent(
     initialTabIndex: Int = 0,
     endpointPath: String,
     endpointMocks: List<MockRule>,
-    groupedMocks: List<List<MockRule>>,
-    activeMockCount: Int,
     shareText: String,
     isLoadingBodies: Boolean = false,
     palette: AppTracePalette,
@@ -141,19 +116,19 @@ fun NetworkDetailContent(
     var responsePayloadLoading by remember(key1 = log.id, key2 = resBodyKey) {
         mutableStateOf(
             value = (log.responseBody == null && isLoadingBodies) ||
-                (log.responseBody?.length ?: 0) > 2_048,
+                    (log.responseBody?.length ?: 0) > 2_048,
         )
     }
     val responseLikelyHasBody = (log.responseBody?.isNotBlank() == true) ||
-        (log.responseBody == null && isLoadingBodies)
+            (log.responseBody == null && isLoadingBodies)
     var responseTreePagination by remember(key1 = log.id, key2 = resBodyKey) {
         mutableStateOf(value = if (responseLikelyHasBody) -1 to -1 else 0 to 0)
     }
     val isResponsePaginating = responseTreePagination.second < 0 ||
-        (responseTreePagination.second > 0 && responseTreePagination.first < responseTreePagination.second)
+            (responseTreePagination.second > 0 && responseTreePagination.first < responseTreePagination.second)
     val isMockTabLocked = (isLoadingBodies && log.responseBody == null) ||
-        responsePayloadLoading ||
-        isResponsePaginating
+            responsePayloadLoading ||
+            isResponsePaginating
     val reqBodyKey = log.requestBody?.length ?: -1
     var requestPayloadLoading by remember(key1 = log.id, key2 = reqBodyKey) {
         mutableStateOf(value = false)
@@ -166,10 +141,10 @@ fun NetworkDetailContent(
     }
     val isRequestPaginating =
         (requestTreePagination.second > 0 && requestTreePagination.first < requestTreePagination.second) ||
-            (requestRawPagination.second > 0 && requestRawPagination.first < requestRawPagination.second)
+                (requestRawPagination.second > 0 && requestRawPagination.first < requestRawPagination.second)
     val isReplayTabLocked = (isLoadingBodies && log.requestBody == null) ||
-        requestPayloadLoading ||
-        isRequestPaginating
+            requestPayloadLoading ||
+            isRequestPaginating
     val enabledTabIndices = remember(key1 = isMockTabLocked, key2 = isReplayTabLocked) {
         buildList {
             add(0)
@@ -206,7 +181,7 @@ fun NetworkDetailContent(
         endpointMocks.firstOrNull { it.enabled } ?: endpointMocks.firstOrNull()
     }
     var mockDraft by remember(key1 = existingEndpointRule?.id, key2 = endpointPath) {
-        mutableStateOf<MockRule?>(value = existingEndpointRule)
+        mutableStateOf(value = existingEndpointRule)
     }
     var inlineMockEnabled by remember(key1 = existingEndpointRule?.id, key2 = endpointPath) {
         mutableStateOf(value = existingEndpointRule?.enabled ?: false)
@@ -354,7 +329,9 @@ fun NetworkDetailContent(
                 Icon(
                     imageVector = Icons.Rounded.Share,
                     contentDescription = stringResource(id = R.string.apptrace_action_share),
-                    tint = if (!isTabLocked && canShare) headerIconTint else headerIconTint.copy(alpha = 0.4f),
+                    tint = if (!isTabLocked && canShare) headerIconTint else headerIconTint.copy(
+                        alpha = 0.4f
+                    ),
                     modifier = Modifier.size(size = 20.dp),
                 )
             }
@@ -398,9 +375,9 @@ fun NetworkDetailContent(
             if (currentTabIndex == 3 && endpointMocks.isEmpty() && inlineMockEnabled) {
                 val canSave = mockDraft?.let { rule ->
                     rule.pathPattern.isNotBlank() &&
-                        rule.method.isNotBlank() &&
-                        rule.statusCode in 100..599 &&
-                        rule.delayMs >= 0L
+                            rule.method.isNotBlank() &&
+                            rule.statusCode in 100..599 &&
+                            rule.delayMs >= 0L
                 } == true
                 DetailMockSaveBar(
                     enabled = canSave,
@@ -432,8 +409,10 @@ fun NetworkDetailContent(
                     if (isRequest) requestRawPagination else responseRawPagination
                 }
                 if (total > shown && total > 0) {
-                    val shownLabel = if (isTree) "$shown" else AppTraceFormat.bytes(size = shown.toLong())
-                    val totalLabel = if (isTree) "$total items" else AppTraceFormat.bytes(size = total.toLong())
+                    val shownLabel =
+                        if (isTree) "$shown" else AppTraceFormat.bytes(size = shown.toLong())
+                    val totalLabel =
+                        if (isTree) "$total items" else AppTraceFormat.bytes(size = total.toLong())
                     val progress = (shown.toFloat() / total.toFloat()).coerceIn(0f, 1f)
                     DetailFetchProgressBar(
                         progress = progress,
@@ -458,7 +437,7 @@ fun NetworkDetailContent(
                     2 -> responseRawVisibleChars
                     else -> Int.MAX_VALUE
                 }
-                val matchCount by produceState<Int?>(
+                val matchCount by produceState(
                     initialValue = if (trimmedQuery.isEmpty()) 0 else null,
                     key1 = log,
                     key2 = currentTabIndex,
@@ -698,33 +677,41 @@ fun NetworkDetailContent(
                                 if (!isMockTabLocked) {
                                     item(key = "detail_mock_editor") {
                                         DetailMockTabContent(
-                                        log = log,
-                                        endpointPath = endpointPath,
-                                        existingRule = existingEndpointRule,
-                                        endpointMocks = endpointMocks,
-                                        palette = palette,
-                                        modifier = Modifier.fillParentMaxHeight(),
-                                        onDraftChanged = { draft -> mockDraft = draft },
-                                        onEnabledChanged = { enabled ->
-                                            inlineMockEnabled = enabled
-                                        },
-                                        onToggleExisting = { id ->
-                                            onEvent(
-                                                NetworkDetailEvent.ToggleMock(
-                                                    id = id,
-                                                    onIntent = onIntent,
-                                                ),
-                                            )
-                                        },
-                                        onRequestToggleRule = { rule, wantEnabled ->
-                                            if (wantEnabled) {
-                                                val conflicts = findConflictingActiveMocks(
-                                                    target = rule,
-                                                    allRules = endpointMocks,
+                                            log = log,
+                                            endpointPath = endpointPath,
+                                            existingRule = existingEndpointRule,
+                                            endpointMocks = endpointMocks,
+                                            palette = palette,
+                                            modifier = Modifier.fillParentMaxHeight(),
+                                            onDraftChanged = { draft -> mockDraft = draft },
+                                            onEnabledChanged = { enabled ->
+                                                inlineMockEnabled = enabled
+                                            },
+                                            onToggleExisting = { id ->
+                                                onEvent(
+                                                    NetworkDetailEvent.ToggleMock(
+                                                        id = id,
+                                                        onIntent = onIntent,
+                                                    ),
                                                 )
-                                                if (conflicts.isNotEmpty()) {
-                                                    pendingMockConflict =
-                                                        Triple(rule, conflicts, false)
+                                            },
+                                            onRequestToggleRule = { rule, wantEnabled ->
+                                                if (wantEnabled) {
+                                                    val conflicts = findConflictingActiveMocks(
+                                                        target = rule,
+                                                        allRules = endpointMocks,
+                                                    )
+                                                    if (conflicts.isNotEmpty()) {
+                                                        pendingMockConflict =
+                                                            Triple(rule, conflicts, false)
+                                                    } else {
+                                                        onEvent(
+                                                            NetworkDetailEvent.ToggleMock(
+                                                                id = rule.id,
+                                                                onIntent = onIntent,
+                                                            ),
+                                                        )
+                                                    }
                                                 } else {
                                                     onEvent(
                                                         NetworkDetailEvent.ToggleMock(
@@ -733,33 +720,25 @@ fun NetworkDetailContent(
                                                         ),
                                                     )
                                                 }
-                                            } else {
+                                            },
+                                            onEditRule = { rule ->
                                                 onEvent(
-                                                    NetworkDetailEvent.ToggleMock(
-                                                        id = rule.id,
-                                                        onIntent = onIntent,
-                                                    ),
+                                                    NetworkDetailEvent.EditMock(
+                                                        rule = rule,
+                                                        onIntent = onIntent
+                                                    )
                                                 )
-                                            }
-                                        },
-                                        onEditRule = { rule ->
-                                            onEvent(
-                                                NetworkDetailEvent.EditMock(
-                                                    rule = rule,
-                                                    onIntent = onIntent
+                                            },
+                                            onAddAnotherMock = {
+                                                onEvent(
+                                                    NetworkDetailEvent.CreateMockFromResponse(
+                                                        log = log,
+                                                        onIntent = onIntent
+                                                    )
                                                 )
-                                            )
-                                        },
-                                        onAddAnotherMock = {
-                                            onEvent(
-                                                NetworkDetailEvent.CreateMockFromResponse(
-                                                    log = log,
-                                                    onIntent = onIntent
-                                                )
-                                            )
-                                        },
-                                    )
-                                }
+                                            },
+                                        )
+                                    }
                                 }
                             }
 
@@ -875,8 +854,6 @@ private fun NetworkDetailContentAppTracePreview() {
             state = NetworkDetailState(),
             endpointPath = log.path.substringBefore(delimiter = "?").trim(),
             endpointMocks = mocks,
-            groupedMocks = mocks.groupBy { it.pathPattern }.values.toList(),
-            activeMockCount = mocks.count { it.enabled },
             shareText = log.toShareText(),
             palette = LocalAppTracePalette.current,
             onEvent = {},
@@ -901,8 +878,6 @@ private fun NetworkDetailContentChuckerClassicPreview() {
             state = NetworkDetailState(showSearch = true, searchQuery = "error"),
             endpointPath = log.path.substringBefore(delimiter = "?").trim(),
             endpointMocks = mocks,
-            groupedMocks = mocks.groupBy { it.pathPattern }.values.toList(),
-            activeMockCount = mocks.count { it.enabled },
             shareText = log.toShareText(),
             palette = LocalAppTracePalette.current,
             onEvent = {},

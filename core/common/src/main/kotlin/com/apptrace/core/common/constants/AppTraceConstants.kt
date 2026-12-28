@@ -31,6 +31,39 @@ object AppTraceConstants {
         "cookie",
         "set-cookie",
         "x-api-key",
+        "proxy-authorization",
+    )
+
+    val DEFAULT_REDACTED_QUERY_PARAMS = setOf(
+        "token",
+        "access_token",
+        "auth_token",
+        "secret",
+        "password",
+        "api_key",
+        "apikey",
+        "key",
+        "auth",
+        "signature",
+        "sig",
+    )
+
+    val DEFAULT_REDACTED_JSON_FIELDS = setOf(
+        "password",
+        "pass",
+        "secret",
+        "token",
+        "access_token",
+        "refresh_token",
+        "api_key",
+        "apikey",
+        "auth",
+        "ssn",
+        "credit_card",
+        "card_number",
+        "cvv",
+        "cvv2",
+        "pin",
     )
 
     val CORRELATION_HEADER_KEYS = setOf(

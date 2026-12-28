@@ -74,12 +74,7 @@ fun NetworkDetailScreen(
     ) {
         viewModel.mocksForEndpoint(log = resolvedLog, allRules = mockRules)
     }
-    val groupedMocks = remember(key1 = endpointMocks) {
-        viewModel.groupMocksByEndpoint(rules = endpointMocks)
-    }
-    val activeMockCount = remember(key1 = endpointMocks) {
-        viewModel.activeMockCount(rules = endpointMocks)
-    }
+
     // Only build the full share text (which can be multi-MB) when the share sheet is opened.
     val shareText by produceState(
         initialValue = "",
@@ -106,8 +101,6 @@ fun NetworkDetailScreen(
         initialTabIndex = initialTabIndex,
         endpointPath = endpointPath,
         endpointMocks = endpointMocks,
-        groupedMocks = groupedMocks,
-        activeMockCount = activeMockCount,
         shareText = shareText,
         isLoadingBodies = isLoadingBodies,
         palette = palette,

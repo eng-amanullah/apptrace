@@ -11,8 +11,10 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
-import java.net.URI
-import java.time.Instant
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Exports captured network traffic and events as HAR 1.2 JSON, session bundles,
@@ -21,8 +23,11 @@ import java.time.Instant
 object HarFormatter {
     private val json = Json { prettyPrint = true }
 
-    @Suppress("NewApi")
     fun toHar(logs: List<NetworkLog>): String {
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+
         val root = buildJsonObject {
             putJsonObject(key = "log") {
                 put("version", "1.2")
@@ -35,7 +40,7 @@ object HarFormatter {
                         add(buildJsonObject {
                             put(
                                 "startedDateTime",
-                                Instant.ofEpochMilli(log.requestTimeMillis).toString()
+                                dateFormat.format(Date(log.requestTimeMillis))
                             )
                             put("time", log.durationMs ?: 0L)
                             val httpVersion = when (log.protocol?.lowercase()) {
@@ -68,7 +73,8 @@ object HarFormatter {
                                     putJsonObject(key = "postData") {
                                         put(
                                             "mimeType",
-                                            log.requestHeaders[AppTraceConstants.HEADER_CONTENT_TYPE] ?: AppTraceConstants.MIME_JSON
+                                            log.requestHeaders[AppTraceConstants.HEADER_CONTENT_TYPE]
+                                                ?: AppTraceConstants.MIME_JSON
                                         )
                                         put("text", log.requestBody)
                                     }
@@ -139,16 +145,19 @@ object HarFormatter {
         }
     }.trim()
 
-    private fun parseQueryParams(url: String): List<Pair<String, String>> = runCatching {
-        val raw = URI(url).rawQuery ?: return emptyList()
+    private fun parseQueryParams(url: String): List<Pair<String, String>> {
+        val queryStart = url.indexOf('?')
+        if (queryStart < 0 || queryStart == url.length - 1) return emptyList()
+        val raw = url.substring(queryStart + 1)
         if (raw.isBlank()) return emptyList()
-        raw.split("&").mapNotNull { pair ->
+        return raw.split("&").mapNotNull { pair ->
             if (pair.isBlank()) return@mapNotNull null
-            val idx = pair.indexOf(char = '=')
-            if (idx < 0) pair to "" else pair.substring(
-                0,
-                idx
-            ) to pair.substring(startIndex = idx + 1)
+            val idx = pair.indexOf('=')
+            if (idx < 0) {
+                pair to ""
+            } else {
+                pair.substring(0, idx) to pair.substring(idx + 1)
+            }
         }
-    }.getOrDefault(defaultValue = emptyList())
+    }
 }
