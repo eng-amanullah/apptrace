@@ -412,6 +412,11 @@ object AppTrace {
         }
         (application ?: (appContext as? Application))?.let { app ->
             ActivityLifecycleTracker.install(app = app)
+            runCatching {
+                val clazz = Class.forName("com.apptrace.leaks.utils.LeakWatcher")
+                val instance = clazz.getField("INSTANCE").get(null)
+                clazz.getMethod("install", Application::class.java).invoke(instance, app)
+            }
         }
 
         refreshDbTables()
@@ -725,6 +730,26 @@ object AppTrace {
     private fun isComposeScreenName(name: String): Boolean =
         name.endsWith("Screen") || name.endsWith("Page") || name.endsWith("Route") || name.endsWith("Tab")
 
+    /** Watches [target] weakly and logs a leak report if retained after GC delay. */
+    @JvmStatic
+    @JvmOverloads
+    fun watchLeak(target: Any, reason: String = "Object destroyed") {
+        if (!config.enabled) return
+        com.apptrace.leaks.utils.LeakWatcher.watch(target = target, reason = reason)
+    }
+
+    /** Records a Compose or custom screen lifecycle transition into the unified timeline. */
+    @JvmStatic
+    @JvmOverloads
+    fun recordScreen(name: String, event: String = "RESUMED", durationMs: Long? = null) {
+        if (!config.enabled) return
+        com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker.recordScreen(
+            name = name,
+            event = event,
+            durationMs = durationMs,
+        )
+    }
+
     @JvmStatic
     fun addMockRule(rule: MockRule) = container.mockRuleRepository.add(rule)
     @JvmStatic
@@ -743,6 +768,10 @@ object AppTrace {
         container.mockRuleRepository.clear()
         container.localDbRepository.clearAll()
         container.notificationService?.cancel()
+        com.apptrace.feature.recomposition.tracker.RecompositionTracker.clear()
+        com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker.clear()
+        com.apptrace.leaks.utils.LeakWatcher.clear()
+        com.apptrace.logcat.utils.LogcatBuffer.clear()
     }
 
     /** Returns true if `POST_NOTIFICATIONS` is granted (or not required on API < 33). */

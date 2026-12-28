@@ -59,8 +59,6 @@ object RecompositionTracker {
             if (activeVisitId != null) finishVisitLocked(activeVisitId!!, startedAtMillis)
             activeVisitId = visitId
             activeStartedAtMillis = startedAtMillis
-            records.clear()
-            _entries.value = emptyList()
         }
     }
 
@@ -80,7 +78,6 @@ object RecompositionTracker {
         if (cleanName.isEmpty()) return
         val now = timestampMillis
         synchronized(lock) {
-            if (activeVisitId == null) return
             val existing = records[cleanName]
             if (existing == null) {
                 if (records.size >= MAX_COMPOSABLE_NAMES_PER_VISIT) return
@@ -118,8 +115,6 @@ object RecompositionTracker {
         _history.value = (listOf(snapshot) + _history.value).take(DeviceStudioVisitManager.retention.limitFor("recomposition"))
         activeVisitId = null
         activeStartedAtMillis = 0L
-        records.clear()
-        _entries.value = emptyList()
         return snapshot
     }
 

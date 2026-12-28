@@ -857,7 +857,7 @@ class MainActivity : FragmentActivity() {
                                                 onClick = {
                                                     val leaked = Any()
                                                     simulatedLeaks.add(element = leaked)
-                                                    watchLeakIfAvailable(
+                                                    AppTrace.watchLeak(
                                                         target = leaked,
                                                         reason = "Simulated retained sample object",
                                                     )
@@ -868,10 +868,55 @@ class MainActivity : FragmentActivity() {
                                                 Text(text = "Simulate Leak")
                                             }
                                         }
+
+                                        OutlinedButton(
+                                            onClick = {
+                                                startActivity(android.content.Intent(this@MainActivity, LeakingSampleActivity::class.java))
+                                                status = "Launched LeakingSampleActivity — check Device Studio → Leaks in 6s"
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text(text = "Launch Leaked Activity (Real Activity Leak)")
+                                        }
+
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    android.util.Log.d("SampleTag", "Sample debug logcat output at ${System.currentTimeMillis()}")
+                                                    android.util.Log.w("SampleTag", "Sample warning logcat output at ${System.currentTimeMillis()}")
+                                                    android.util.Log.e("SampleTag", "Sample error logcat output at ${System.currentTimeMillis()}")
+                                                    status = "Wrote D/W/E logs to Logcat"
+                                                },
+                                                modifier = Modifier.weight(weight = 1f),
+                                            ) {
+                                                Text(text = "Logcat (D/W/E)")
+                                            }
+                                            OutlinedButton(
+                                                onClick = {
+                                                    AppTrace.logEvent(
+                                                        title = "select_content",
+                                                        subtitle = """{"content_type":"button","item_id":"sample_101"}""",
+                                                        meta = "Firebase Analytics",
+                                                    )
+                                                    AppTrace.logEvent(
+                                                        title = "page_view",
+                                                        subtitle = """{"page":"checkout","referrer":"home"}""",
+                                                        meta = "Mixpanel",
+                                                    )
+                                                    status = "Logged Firebase & Mixpanel events"
+                                                },
+                                                modifier = Modifier.weight(weight = 1f),
+                                            ) {
+                                                Text(text = "Analytics Events")
+                                            }
+                                        }
                                     }
                                     else -> {
                                         Text(
-                                            text = "Compose Recomposition Demos",
+                                            text = "Compose Recomposition & System Demos",
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.SemiBold,
                                         )
@@ -886,7 +931,7 @@ class MainActivity : FragmentActivity() {
                                                         )
                                                         kotlinx.coroutines.delay(timeMillis = 80L)
                                                     }
-                                                    status = "Tracked 12 recompositions — check Device Studio → More → Compose"
+                                                    status = "Tracked 12 recompositions — check Device Studio → Screens → Compose"
                                                 }
                                             },
                                             modifier = Modifier.fillMaxWidth(),
@@ -905,7 +950,7 @@ class MainActivity : FragmentActivity() {
                                                     supportFragmentManager.beginTransaction()
                                                         .remove(frag)
                                                         .commitNow()
-                                                    status = "Triggered Fragment lifecycle — check Device Studio → More → Lifecycle"
+                                                    status = "Triggered Fragment lifecycle — check Device Studio → Screens → Lifecycle"
                                                 }
                                             },
                                             modifier = Modifier.fillMaxWidth(),
@@ -915,14 +960,14 @@ class MainActivity : FragmentActivity() {
                                         OutlinedButton(
                                             onClick = {
                                                 scope.launch {
-                                                    recordDemoScreen(name = "com.apptrace.sample.ui.HomeScreen", event = "RESUMED")
+                                                    AppTrace.recordScreen(name = "com.apptrace.sample.ui.HomeScreen", event = "RESUMED")
                                                     kotlinx.coroutines.delay(timeMillis = 120L)
-                                                    recordDemoScreen(
+                                                    AppTrace.recordScreen(
                                                         name = "com.apptrace.sample.ui.HomeScreen",
                                                         event = "PAUSED",
                                                         durationMs = 1_240L,
                                                     )
-                                                    recordDemoScreen(name = "com.apptrace.sample.ui.CheckoutScreen", event = "RESUMED")
+                                                    AppTrace.recordScreen(name = "com.apptrace.sample.ui.CheckoutScreen", event = "RESUMED")
                                                     status = "Recorded Compose screen events — check Device Studio → Screens → Lifecycle"
                                                 }
                                             },
@@ -939,7 +984,29 @@ class MainActivity : FragmentActivity() {
                                         ) {
                                             Text(text = "Simulate Background Jobs")
                                         }
-                                    }
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    AppTrace.openAsBubble(context = this@MainActivity)
+                                                    status = "Opened OS Floating Bubble"
+                                                },
+                                                modifier = Modifier.weight(weight = 1f),
+                                            ) {
+                                                Text(text = "Open OS Bubble")
+                                            }
+                                            OutlinedButton(
+                                                onClick = {
+                                                    AppTrace.requestNotificationPermission(activity = this@MainActivity)
+                                                    status = "Requested notification permission"
+                                                },
+                                                modifier = Modifier.weight(weight = 1f),
+                                            ) {
+                                                Text(text = "Notification Perms")
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -949,6 +1016,7 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
+}
 
     private fun seedDemoData() {
         val now = System.currentTimeMillis()
@@ -1144,6 +1212,24 @@ private fun LiveRecomposeTickerCard() {
 
 /** Headless demo fragment used to showcase automatic Fragment lifecycle tracking in Device Studio. */
 class DemoLifecycleFragment : Fragment()
+
+/**
+ * Sample Activity designed to demonstrate automatic Memory Leak detection by LeakWatcher.
+ * Calling [finish] on creation while retaining a static reference causes LeakWatcher
+ * to flag a real retained Activity leak in Device Studio → Leaks.
+ */
+class LeakingSampleActivity : FragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        retainedLeakedActivity = this
+        finish()
+    }
+
+    companion object {
+        @Volatile
+        var retainedLeakedActivity: LeakingSampleActivity? = null
+    }
+}
 
 private fun recordDemoScreen(
     name: String,

@@ -142,7 +142,6 @@ object ActivityLifecycleTracker {
         if (activeVisitId == visitId) return
         activeVisitId = visitId
         activeStartedAtMillis = startedAtMillis
-        _entries.value = emptyList()
     }
 
     @Synchronized
@@ -157,7 +156,6 @@ object ActivityLifecycleTracker {
         _history.value = (listOf(snapshot) + _history.value).take(DeviceStudioVisitManager.retention.limitFor("lifecycle"))
         activeVisitId = null
         activeStartedAtMillis = 0L
-        _entries.value = emptyList()
         return snapshot
     }
 
@@ -301,8 +299,7 @@ object ActivityLifecycleTracker {
 
     @Synchronized
     private fun appendEntry(entry: LifecycleEventEntry) {
-        val visitId = activeVisitId ?: return
-        val scopedEntry = entry.copy(visitId = visitId)
+        val scopedEntry = entry.copy(visitId = activeVisitId)
         val current = _entries.value
         val updated = buildList(capacity = (current.size + 1).coerceAtMost(MAX_ENTRIES)) {
             add(scopedEntry)

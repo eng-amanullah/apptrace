@@ -43,7 +43,7 @@ private class WatchedObject(
 
 /** Lightweight process-scoped leak detector with visit-attributed reports. */
 object LeakWatcher {
-    private const val CHECK_DELAY_MS = 6_000L
+    private const val CHECK_INTERVAL_MS = 1_500L
     private const val MAX_REPORTS = 100
     private const val MAX_PENDING_WATCHES = 500
     private val installed = AtomicBoolean(false)
@@ -51,13 +51,14 @@ object LeakWatcher {
     private val scope = CoroutineScope(context = SupervisorJob() + Dispatchers.Default)
     private val nextId = AtomicLong(1L)
     private val watched = mutableListOf<WatchedObject>()
+    private var autoCheckJob: kotlinx.coroutines.Job? = null
     @Volatile
     private var activeVisitId: String? = null
     private var activeStartedAtMillis: Long = 0L
 
-    private val _leaks = MutableStateFlow<List<LeakReport>>(emptyList())
+    private val _leaks = MutableStateFlow<List<LeakReport>>(value = emptyList())
     val leaks: StateFlow<List<LeakReport>> = _leaks.asStateFlow()
-    private val _history = MutableStateFlow<List<LeakVisitSnapshot>>(emptyList())
+    private val _history = MutableStateFlow<List<LeakVisitSnapshot>>(value = emptyList())
     val history: StateFlow<List<LeakVisitSnapshot>> = _history.asStateFlow()
     private val _watchingCount = MutableStateFlow(value = 0)
     val watchingCount: StateFlow<Int> = _watchingCount.asStateFlow()
@@ -84,7 +85,6 @@ object LeakWatcher {
         if (activeVisitId == visitId) return
         activeVisitId = visitId
         activeStartedAtMillis = startedAtMillis
-        _leaks.value = emptyList()
     }
 
     @Synchronized
@@ -93,19 +93,18 @@ object LeakWatcher {
         val snapshot = LeakVisitSnapshot(
             visitId = visitId,
             startedAtMillis = activeStartedAtMillis,
-            endedAtMillis = endedAtMillis.coerceAtLeast(activeStartedAtMillis),
+            endedAtMillis = endedAtMillis.coerceAtLeast(minimumValue = activeStartedAtMillis),
             reports = _leaks.value.toList(),
         )
-        _history.value = (listOf(snapshot) + _history.value).take(DeviceStudioVisitManager.retention.limitFor("leaks"))
+        _history.value = (listOf(snapshot) + _history.value).take(n = DeviceStudioVisitManager.retention.limitFor(toolKey = "leaks"))
         activeVisitId = null
         activeStartedAtMillis = 0L
-        _leaks.value = emptyList()
         return snapshot
     }
 
     /** Watches weakly; pending watches remain alive across viewer closes for late attribution. */
     fun watch(target: Any, reason: String = "Object destroyed") {
-        synchronized(watched) {
+        synchronized(lock = watched) {
             watched.add(
                 WatchedObject(
                     ref = WeakReference(target),
@@ -115,39 +114,52 @@ object LeakWatcher {
                     visitId = activeVisitId,
                 ),
             )
-            while (watched.size > MAX_PENDING_WATCHES) watched.removeAt(0)
+            while (watched.size > MAX_PENDING_WATCHES) watched.removeAt(index = 0)
             _watchingCount.value = watched.size
         }
-        scope.launch {
-            delay(timeMillis = CHECK_DELAY_MS)
-            checkNow()
+        scheduleAutoCheck()
+    }
+
+    private fun scheduleAutoCheck() {
+        synchronized(lock = this) {
+            if (autoCheckJob?.isActive == true) return
+            autoCheckJob = scope.launch {
+                while (synchronized(lock = watched) { watched.isNotEmpty() }) {
+                    delay(timeMillis = CHECK_INTERVAL_MS)
+                    checkNowInternal(forceCheckAll = true)
+                }
+            }
         }
     }
 
-    /** Hints GC and checks all watched references for retained objects. */
-    fun checkNow() {
+    /** Hints GC and performs an immediate check on watched references. */
+    fun checkNow(forceCheckAll: Boolean = true) {
+        checkNowInternal(forceCheckAll = forceCheckAll)
+    }
+
+    private fun checkNowInternal(forceCheckAll: Boolean) {
         if (!checkRunning.compareAndSet(false, true)) return
         scope.launch {
             try {
                 System.gc()
-                delay(timeMillis = 250L)
+                delay(timeMillis = 150L)
                 val now = System.currentTimeMillis()
                 val runtime = Runtime.getRuntime()
                 val usedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L)
                 val detected = mutableListOf<LeakReport>()
-                synchronized(watched) {
+                synchronized(lock = watched) {
                     val iterator = watched.iterator()
                     while (iterator.hasNext()) {
                         val item = iterator.next()
                         if (item.ref.get() == null) {
                             iterator.remove()
-                        } else if (now - item.watchedAtMillis >= CHECK_DELAY_MS) {
+                        } else if (forceCheckAll || (now - item.watchedAtMillis >= CHECK_INTERVAL_MS)) {
                             detected.add(
                                 LeakReport(
                                     id = nextId.getAndIncrement(),
                                     className = item.className,
                                     reason = item.reason,
-                                    retainedMillis = now - item.watchedAtMillis,
+                                    retainedMillis = (now - item.watchedAtMillis).coerceAtLeast(0L),
                                     detectedAtMillis = now,
                                     heapUsedMb = usedMb,
                                     visitId = item.visitId,
@@ -158,7 +170,7 @@ object LeakWatcher {
                     }
                     _watchingCount.value = watched.size
                 }
-                detected.forEach(::appendReport)
+                detected.forEach(action = ::appendReport)
             } finally {
                 checkRunning.set(false)
             }
@@ -166,16 +178,17 @@ object LeakWatcher {
     }
 
     internal fun appendReport(report: LeakReport) {
-        synchronized(this) {
-            if (report.visitId != null && report.visitId == activeVisitId) {
-                _leaks.value = (listOf(report) + _leaks.value).take(MAX_REPORTS)
-                return
+        synchronized(lock = this) {
+            if (report.visitId == null || report.visitId == activeVisitId) {
+                _leaks.value = (listOf(report) + _leaks.value).take(n = MAX_REPORTS)
             }
-            val index = _history.value.indexOfFirst { it.visitId == report.visitId }
-            if (index >= 0) {
-                _history.value = _history.value.toMutableList().also { visits ->
-                    val visit = visits[index]
-                    visits[index] = visit.copy(reports = (listOf(report) + visit.reports).take(MAX_REPORTS))
+            if (report.visitId != null) {
+                val index = _history.value.indexOfFirst { it.visitId == report.visitId }
+                if (index >= 0) {
+                    _history.value = _history.value.toMutableList().also { visits ->
+                        val visit = visits[index]
+                        visits[index] = visit.copy(reports = (listOf(report) + visit.reports).take(n = MAX_REPORTS))
+                    }
                 }
             }
         }

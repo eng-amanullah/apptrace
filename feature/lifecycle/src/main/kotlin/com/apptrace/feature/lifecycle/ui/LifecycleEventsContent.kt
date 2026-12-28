@@ -1,23 +1,18 @@
 package com.apptrace.feature.lifecycle.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,19 +25,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.common.SaveableBooleanMap
-import com.apptrace.core.ui.common.CommonTabBar
-import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -50,11 +39,8 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker
 import com.apptrace.feature.lifecycle.tracker.LifecycleEventEntry
-import com.apptrace.feature.inspector.composable.DeviceStudioVisitHistorySection
-import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
-import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -96,10 +82,6 @@ fun LifecycleEventsScreen(
         )
     }
 }
-
-private fun lifecycleVisitLine(entry: LifecycleEventEntry): String =
-    "${entry.timestampMillis} · ${entry.event} · ${entry.activityName}" +
-        (entry.durationMs?.let { " · ${it}ms" } ?: "")
 
 @Composable
 fun LifecycleEventsContent(
@@ -151,20 +133,6 @@ fun LifecycleEventsContent(
             palette = palette,
             eventCount = { event -> countsByEvent[event] ?: 0 },
             onSelectEvent = { event -> activeEvent = event },
-        )
-
-        val visitHistory by ActivityLifecycleTracker.history.collectAsState()
-        val activeVisit = DeviceStudioVisitManager.active("lifecycle")
-        val visitDetails = buildMap<String, List<String>> {
-            activeVisit?.let { active -> put(active.visitId, entries.map(::lifecycleVisitLine)) }
-            visitHistory.forEach { visit ->
-                put(visit.visitId, visit.entries.map(::lifecycleVisitLine))
-            }
-        }
-        DeviceStudioVisitHistorySection(
-            toolKey = "lifecycle",
-            palette = palette,
-            detailsByVisitId = visitDetails,
         )
 
         Box(

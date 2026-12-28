@@ -10,6 +10,7 @@ class RecompositionTrackerTest {
 
     @Before
     fun setUp() {
+        RecompositionTracker.clear()
         visitId = "visit-${System.nanoTime()}"
         RecompositionTracker.startVisit(visitId, startedAtMillis = 10L)
         RecompositionTracker.clearHistory()
@@ -44,32 +45,21 @@ class RecompositionTrackerTest {
     }
 
     @Test
-    fun newVisitStartsFreshAndCompletedCountsDoNotChange() {
+    fun finishVisitStoresHistorySnapshotAndClearResetsLiveEntries() {
         RecompositionTracker.record("HomeScreen")
-        val previous = RecompositionTracker.finishVisit(visitId, endedAtMillis = 20L)!!
-        val countBefore = previous.entries.single().count
+        val snapshot = RecompositionTracker.finishVisit(visitId, endedAtMillis = 20L)!!
+        assertEquals("HomeScreen", snapshot.entries.first().name)
+        assertEquals(1, RecompositionTracker.history.value.size)
 
-        RecompositionTracker.startVisit("next", startedAtMillis = 30L)
-        RecompositionTracker.record("DetailsScreen")
-
-        assertEquals(1, RecompositionTracker.entries.value.single().count)
-        assertEquals("DetailsScreen", RecompositionTracker.entries.value.single().name)
-        assertEquals(countBefore, RecompositionTracker.history.value.single().entries.single().count)
-    }
-
-    @Test
-    fun recordIsIgnoredOutsideAnActiveVisit() {
-        RecompositionTracker.finishVisit(visitId, endedAtMillis = 20L)
-        RecompositionTracker.record("BackgroundScreen")
-        assertTrue(RecompositionTracker.entries.value.isEmpty())
-    }
-
-    @Test
-    fun clearRemovesLiveEntriesButKeepsVisitOpen() {
-        RecompositionTracker.record("CardA")
         RecompositionTracker.clear()
-        RecompositionTracker.record("CardB")
+        assertTrue(RecompositionTracker.entries.value.isEmpty())
+        assertEquals(1, RecompositionTracker.history.value.size)
+    }
 
-        assertEquals(listOf("CardB"), RecompositionTracker.entries.value.map { it.name })
+    @Test
+    fun recordAccumulatesContinuouslyAcrossNavigation() {
+        RecompositionTracker.record("BackgroundScreen")
+        assertEquals(1, RecompositionTracker.entries.value.size)
+        assertEquals("BackgroundScreen", RecompositionTracker.entries.value.first().name)
     }
 }

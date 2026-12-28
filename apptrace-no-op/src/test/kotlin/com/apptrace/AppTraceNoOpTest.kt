@@ -44,6 +44,8 @@ class AppTraceNoOpTest {
         AppTrace.logCrash(throwable = IllegalStateException("boom"))
         AppTrace.logAnr(title = "ANR", blockedMs = 5000L)
         AppTrace.trackRecomposition(name = "HomeScreen")
+        AppTrace.watchLeak(target = Any(), reason = "noop")
+        AppTrace.recordScreen(name = "HomeScreen", event = "RESUMED")
         AppTrace.addMockRule(MockRule(id = "r1", method = "GET", pathPattern = "/x", statusCode = 200))
         AppTrace.toggleMockRule("r1")
         AppTrace.removeMockRule("r1")
@@ -98,6 +100,11 @@ class AppTraceNoOpTest {
             "method static logAnr(String): void",
             "method static trackRecomposition(String,String): void",
             "method static trackRecomposition(String): void",
+            "method static watchLeak(Object,String): void",
+            "method static watchLeak(Object): void",
+            "method static recordScreen(String,String,Long): void",
+            "method static recordScreen(String,String): void",
+            "method static recordScreen(String): void",
             "method static addMockRule(MockRule): void",
             "method static toggleMockRule(String): void",
             "method static removeMockRule(String): void",

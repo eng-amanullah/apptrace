@@ -26,8 +26,6 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.profiler.composable.ProfilerMetricCard
 import com.apptrace.profiler.ProfilerCollector
-import com.apptrace.feature.inspector.composable.DeviceStudioVisitHistorySection
-import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import kotlinx.coroutines.delay
 
 
@@ -96,41 +94,17 @@ fun ProfilerContent(
     totalFrames: Long = 0L,
     onResetJank: () -> Unit,
 ) {
-    val history by ProfilerCollector.history.collectAsState()
-    val activeVisit = DeviceStudioVisitManager.active("profiler")
-    val visitDetails = buildMap<String, List<String>> {
-        activeVisit?.let { put(it.visitId, listOf("${totalFrames} frames", "${droppedFrames} slow frames")) }
-        history.forEach { visit ->
-            put(
-                visit.visitId,
-                listOf(
-                    "${visit.totalFrames} frames",
-                    "${visit.jankyFrames} janky (${visit.jankPercent?.let { "%.1f".format(it) } ?: "unavailable"}%)",
-                    "Average memory: ${visit.averageMemoryMb?.let { "$it MB" } ?: "unavailable"}",
-                    "Peak memory: ${visit.peakMemoryMb?.let { "$it MB" } ?: "unavailable"}",
-                    "CPU: unavailable",
-                ),
-            )
-        }
-    }
     LazyColumn(
         contentPadding = PaddingValues(all = 16.dp),
         verticalArrangement = Arrangement.spacedBy(space = 12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item(key = "profiler_visit_history") {
-            DeviceStudioVisitHistorySection(
-                toolKey = "profiler",
-                palette = palette,
-                detailsByVisitId = visitDetails,
-            )
-        }
         item(key = "profiler_metrics") {
             Column(verticalArrangement = Arrangement.spacedBy(space = 12.dp)) {
                 ProfilerMetricCard(
                     label = "Frame Count",
                     value = totalFrames.toString(),
-                    subtitle = "Frames collected during this visit",
+                    subtitle = "Frames collected during this active session",
                     valueColor = palette.onSurface,
                     palette = palette,
                 )

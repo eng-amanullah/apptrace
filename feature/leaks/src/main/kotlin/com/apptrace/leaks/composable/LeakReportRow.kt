@@ -1,5 +1,6 @@
 package com.apptrace.leaks.composable
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -7,10 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,7 +42,7 @@ fun LeakReportRow(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(space = 6.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -75,19 +79,53 @@ fun LeakReportRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            Text(
+                text = "${report.reason} · ${AppTraceFormat.time(epochMillis = report.detectedAtMillis)} · ${report.heapUsedMb} MB heap",
+                fontSize = 12.sp,
+                color = palette.onSurfaceVariant,
+            )
+
+            // Actionable remediation guidance
+            Surface(
+                shape = RoundedCornerShape(size = 8.dp),
+                color = palette.surfaceContainerLow,
+                border = BorderStroke(width = 1.dp, color = palette.outlineVariant.copy(alpha = 0.5f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lightbulb,
+                        contentDescription = null,
+                        tint = palette.warning,
+                        modifier = Modifier.size(size = 14.dp).padding(top = 2.dp),
+                    )
+                    Column(modifier = Modifier.weight(weight = 1f)) {
+                        Text(
+                            text = "How to Fix:",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.warning,
+                        )
+                        Text(
+                            text = getFixHintForLeak(report),
+                            fontSize = 11.sp,
+                            color = palette.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.End,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(
-                    text = "${report.reason} · ${AppTraceFormat.time(epochMillis = report.detectedAtMillis)} · ${report.heapUsedMb} MB heap",
-                    fontSize = 12.sp,
-                    color = palette.onSurfaceVariant,
-                    modifier = Modifier
-                        .weight(weight = 1f)
-                        .padding(end = 8.dp),
-                )
                 TextButton(
                     onClick = onCopy,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
@@ -101,7 +139,7 @@ fun LeakReportRow(
                             .size(size = 14.dp),
                     )
                     Text(
-                        text = "Copy",
+                        text = "Copy Report",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.primary,
@@ -116,10 +154,26 @@ fun LeakReportRow(
     }
 }
 
+private fun getFixHintForLeak(report: LeakReport): String {
+    val name = report.className.lowercase()
+    return when {
+        name.endsWith("activity") ->
+            "Unregister broadcast receivers, location/sensor listeners, and static view references in onDestroy(). Ensure async CoroutineScope/Handler callbacks do not outlive Activity."
+        name.endsWith("fragment") ->
+            "Clear view binding references (_binding = null) in onDestroyView(). Avoid storing Fragment references inside long-lived singletons or ViewModel fields."
+        name.contains("dialog") || name.contains("window") ->
+            "Dismiss dialogs before host Activity finishes (dismiss() in onPause/onStop) to prevent WindowLeaked exceptions."
+        name.contains("adapter") || name.contains("holder") ->
+            "Avoid holding strong Activity/Context references inside RecyclerView adapters. Pass click handlers via lambda callbacks instead."
+        else ->
+            "Clear static object fields, cancel coroutine jobs, and unregister event listeners when this object is destroyed."
+    }
+}
+
 private val previewLeak = LeakReport(
     id = 1L,
     className = "com.example.app.ui.CheckoutActivity",
-    reason = "Activity destroyed",
+    reason = "Activity destroyed but instance retained",
     retainedMillis = 6_420L,
     detectedAtMillis = 1_797_901_700_000L,
     heapUsedMb = 148L,

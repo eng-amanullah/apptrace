@@ -1,7 +1,6 @@
 package com.apptrace.feature.recomposition.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.HorizontalDivider
@@ -32,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,8 +38,6 @@ import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.common.SaveableBooleanMap
-import com.apptrace.core.ui.common.CommonTabBar
-import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -51,11 +46,8 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.recomposition.tracker.RecompositionEntry
 import com.apptrace.feature.recomposition.tracker.RecompositionStability
 import com.apptrace.feature.recomposition.tracker.RecompositionTracker
-import com.apptrace.feature.inspector.composable.DeviceStudioVisitHistorySection
-import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
-import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable
@@ -170,23 +162,6 @@ fun RecompositionContent(
             }
             HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
         }
-
-        val visitHistory by RecompositionTracker.history.collectAsState()
-        val activeVisit = DeviceStudioVisitManager.active("recomposition")
-        val visitDetails = buildMap {
-            activeVisit?.let { active ->
-                put(active.visitId, entries.map { "${it.name}: ${it.count}" })
-            }
-            visitHistory.forEach { snapshot ->
-                put(snapshot.visitId, snapshot.entries.map { "${it.name}: ${it.count} (${it.stability.label})" })
-            }
-        }
-        DeviceStudioVisitHistorySection(
-            toolKey = "recomposition",
-            palette = palette,
-            detailsByVisitId = visitDetails,
-            modifier = Modifier,
-        )
 
         Box(
             modifier = Modifier

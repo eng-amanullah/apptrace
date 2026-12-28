@@ -1,13 +1,25 @@
 package com.apptrace.feature.inspector.composable
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -17,19 +29,230 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.common.CommonBottomSheet
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
+import com.apptrace.feature.inspector.devtools.DeviceStudioVisit
 import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import com.apptrace.feature.inspector.devtools.DeviceStudioVisitStatus
 
+/**
+ * Compact Session Status Bar rendered at the top of Device Studio tools.
+ * Displays active session status cleanly without blocking tool viewports,
+ * and opens [DeviceStudioVisitHistorySheet] when past history is requested.
+ */
+@Composable
+fun DeviceStudioSessionBar(
+    palette: AppTracePalette,
+    liveVisit: DeviceStudioVisit?,
+    historyCount: Int,
+    onOpenHistory: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = palette.surfaceContainerLow,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(size = 8.dp)
+                        .clip(shape = CircleShape)
+                        .background(color = if (liveVisit != null) Color(0xFF22C55E) else palette.onSurfaceVariant),
+                )
+                Text(
+                    text = if (liveVisit != null) "Session #${liveVisit.visitNumber} · Live" else "Session Idle",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.onSurface,
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(size = 6.dp),
+                color = palette.surface,
+                border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+                modifier = Modifier
+                    .clip(shape = RoundedCornerShape(size = 6.dp))
+                    .clickable(onClick = onOpenHistory),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.History,
+                        contentDescription = null,
+                        tint = palette.primary,
+                        modifier = Modifier.size(size = 14.dp),
+                    )
+                    Text(
+                        text = if (historyCount > 0) "History ($historyCount)" else "History",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.primary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Bottom Sheet displaying full active session details and completed visit history.
+ */
+@Composable
+fun DeviceStudioVisitHistorySheet(
+    toolKey: String,
+    palette: AppTracePalette,
+    detailsByVisitId: Map<String, List<String>>,
+    onDismissRequest: () -> Unit,
+) {
+    val visits by DeviceStudioVisitManager.visits.collectAsState()
+    val toolVisits = remember(visits, toolKey) { visits.filter { it.toolKey == toolKey } }
+    val current = toolVisits.firstOrNull { it.status == DeviceStudioVisitStatus.ACTIVE }
+    val completed = toolVisits.filter { it.status == DeviceStudioVisitStatus.COMPLETED }
+        .sortedByDescending { it.startedAtMillis }
+    val expanded = remember { mutableStateMapOf<String, Boolean>() }
+    var showClearConfirm by remember(toolKey) { mutableStateOf(value = false) }
+
+    val toolTitle = remember(toolKey) {
+        when (toolKey) {
+            "logcat" -> "Logcat"
+            "leaks" -> "Memory Leaks"
+            "profiler" -> "Profiler"
+            "lifecycle" -> "Lifecycle Screens"
+            "recomposition" -> "Compose Invocations"
+            else -> toolKey.replaceFirstChar { it.uppercase() }
+        }
+    }
+
+    CommonBottomSheet(
+        title = "Session History — $toolTitle",
+        subtitle = "Active session + ${completed.size} past sessions",
+        palette = palette,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(space = 10.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = "ACTIVE SESSION",
+                    color = palette.primary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                )
+                if (completed.isNotEmpty()) {
+                    TextButton(
+                        onClick = { showClearConfirm = true },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = "Clear History",
+                            color = palette.error,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+
+            DeviceStudioVisitCard(
+                visit = current,
+                details = current?.let { detailsByVisitId[it.visitId].orEmpty() }.orEmpty(),
+                current = true,
+                palette = palette,
+                expanded = true,
+                onToggle = {},
+            )
+
+            Text(
+                text = "PAST SESSIONS (${completed.size})",
+                color = palette.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+
+            if (completed.isEmpty()) {
+                Text(
+                    text = "No previous session history recorded yet.",
+                    color = palette.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 280.dp),
+                ) {
+                    items(
+                        items = completed,
+                        key = { it.visitId },
+                    ) { visit ->
+                        val isExpanded = expanded[visit.visitId] ?: false
+                        DeviceStudioVisitCard(
+                            visit = visit,
+                            details = detailsByVisitId[visit.visitId].orEmpty(),
+                            current = false,
+                            palette = palette,
+                            expanded = isExpanded,
+                            onToggle = { expanded[visit.visitId] = !isExpanded },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showClearConfirm) {
+        DeleteConfirmBottomSheet(
+            title = "Clear session history?",
+            message = "Past visit history for $toolTitle will be permanently removed. The active session will continue.",
+            palette = palette,
+            confirmLabel = "Clear History",
+            onConfirm = {
+                showClearConfirm = false
+                DeviceStudioVisitManager.clearHistory(toolKey)
+            },
+            onDismissRequest = { showClearConfirm = false },
+        )
+    }
+}
+
+/**
+ * Top-level session section. Renders a compact [DeviceStudioSessionBar] that keeps
+ * tool viewports 100% clean and opens [DeviceStudioVisitHistorySheet] on demand.
+ */
 @Composable
 fun DeviceStudioVisitHistorySection(
     toolKey: String,
@@ -40,89 +263,38 @@ fun DeviceStudioVisitHistorySection(
     val visits by DeviceStudioVisitManager.visits.collectAsState()
     val toolVisits = remember(visits, toolKey) { visits.filter { it.toolKey == toolKey } }
     val current = toolVisits.firstOrNull { it.status == DeviceStudioVisitStatus.ACTIVE }
-    val completed = toolVisits.filter { it.status == DeviceStudioVisitStatus.COMPLETED }
-        .sortedByDescending { it.startedAtMillis }
-    val expanded = remember { mutableStateMapOf<String, Boolean>() }
-    var showClearConfirm by remember(toolKey) { mutableStateOf(false) }
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(max = 260.dp)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        Text(text = "CURRENT VISIT", color = palette.primary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-        DeviceStudioVisitCard(
-            visit = current,
-            details = current?.let { detailsByVisitId[it.visitId].orEmpty() }.orEmpty(),
-            current = true,
-            palette = palette,
-            expanded = true,
-            onToggle = {},
-        )
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-        ) {
-            Text(
-                text = "PREVIOUS VISITS (${completed.size})",
-                color = palette.onSurfaceVariant,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-            if (completed.isNotEmpty()) {
-                TextButton(onClick = { showClearConfirm = true }) {
-                    Text(text = "Clear history", color = palette.primary, fontSize = 11.sp)
-                }
-            }
-        }
-        if (completed.isEmpty()) {
-            Text(
-                text = "No previous visits",
-                color = palette.onSurfaceVariant,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            )
-        } else {
-            completed.forEach { visit ->
-                val isExpanded = expanded[visit.visitId] ?: false
-                DeviceStudioVisitCard(
-                    visit = visit,
-                    details = detailsByVisitId[visit.visitId].orEmpty(),
-                    current = false,
-                    palette = palette,
-                    expanded = isExpanded,
-                    onToggle = { expanded[visit.visitId] = !isExpanded },
-                )
-            }
-        }
+    val completedCount = remember(toolVisits) {
+        toolVisits.count { it.status == DeviceStudioVisitStatus.COMPLETED }
     }
-    if (showClearConfirm) {
-        DeleteConfirmBottomSheet(
-            title = "Clear previous visits?",
-            message = "Completed visit history for this tool will be removed. The active visit will continue.",
+    var showHistorySheet by remember { mutableStateOf(value = false) }
+
+    DeviceStudioSessionBar(
+        palette = palette,
+        liveVisit = current,
+        historyCount = completedCount,
+        onOpenHistory = { showHistorySheet = true },
+        modifier = modifier,
+    )
+
+    if (showHistorySheet) {
+        DeviceStudioVisitHistorySheet(
+            toolKey = toolKey,
             palette = palette,
-            confirmLabel = "Clear history",
-            onConfirm = {
-                showClearConfirm = false
-                DeviceStudioVisitManager.clearHistory(toolKey)
-            },
-            onDismissRequest = { showClearConfirm = false },
+            detailsByVisitId = detailsByVisitId,
+            onDismissRequest = { showHistorySheet = false },
         )
     }
 }
 
-@Preview(name = "Device Studio Visit History", showBackground = true)
+@Preview(name = "Device Studio Session Bar", showBackground = true)
 @Composable
-private fun DeviceStudioVisitHistoryPreview() {
+private fun DeviceStudioSessionBarPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
-        DeviceStudioVisitHistorySection(
-            toolKey = "profiler",
+        DeviceStudioSessionBar(
             palette = LocalAppTracePalette.current,
-            detailsByVisitId = emptyMap(),
+            liveVisit = null,
+            historyCount = 3,
+            onOpenHistory = {},
         )
     }
 }

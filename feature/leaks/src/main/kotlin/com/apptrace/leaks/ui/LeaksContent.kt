@@ -2,11 +2,9 @@ package com.apptrace.leaks.ui
 
 import android.app.Application
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -43,8 +41,6 @@ import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.inspector.mvi.InspectorIntent
-import com.apptrace.feature.inspector.composable.DeviceStudioVisitHistorySection
-import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
 import com.apptrace.leaks.composable.LeakGroupCard
 import com.apptrace.leaks.composable.LeakReportRow
@@ -69,7 +65,6 @@ fun LeaksScreen(
         leaks = leaks,
         watchingCount = watchingCount,
         palette = palette,
-        onCheckNow = { LeakWatcher.checkNow() },
         onClear = { LeakWatcher.clear() },
         onIntent = onIntent,
     )
@@ -80,31 +75,25 @@ fun LeaksContent(
     leaks: List<LeakReport>,
     watchingCount: Int,
     palette: AppTracePalette,
-    onCheckNow: () -> Unit,
     onClear: () -> Unit,
     onIntent: (intent: InspectorIntent) -> Unit,
 ) {
+    val summaryTitle = when {
+        watchingCount > 0 -> "Watching $watchingCount · ${leaks.size} leaks"
+        leaks.isEmpty() -> "0 leaks detected"
+        else -> "${leaks.size} leaks detected"
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(color = palette.surface),
     ) {
         CommonSummaryBar(
-            title = "Watching $watchingCount · ${leaks.size} leaks",
+            title = summaryTitle,
             titleColor = if (leaks.isNotEmpty()) palette.error else palette.onSurfaceVariant,
             palette = palette,
             trailing = {
-                TextButton(
-                    onClick = onCheckNow,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = "Check Now",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.primary,
-                    )
-                }
                 if (leaks.isNotEmpty()) {
                     TextButton(
                         onClick = onClear,
@@ -123,19 +112,6 @@ fun LeaksContent(
         HorizontalDivider(
             thickness = 1.dp,
             color = palette.outlineVariant.copy(alpha = 0.6f),
-        )
-        val visitHistory by LeakWatcher.history.collectAsState()
-        val activeVisit = DeviceStudioVisitManager.active("leaks")
-        val visitDetails = buildMap<String, List<String>> {
-            activeVisit?.let { visit ->
-                put(visit.visitId, leaks.map(::leakVisitLine))
-            }
-            visitHistory.forEach { visit -> put(visit.visitId, visit.reports.map(::leakVisitLine)) }
-        }
-        DeviceStudioVisitHistorySection(
-            toolKey = "leaks",
-            palette = palette,
-            detailsByVisitId = visitDetails,
         )
 
         if (leaks.isEmpty()) {
@@ -249,9 +225,6 @@ fun LeaksContent(
     }
 }
 
-private fun leakVisitLine(report: LeakReport): String =
-    "${report.className} · ${report.reason} · retained ${report.retainedMillis}ms · ${report.heapUsedMb}MB"
-
 private val previewLeaks = listOf(
     LeakReport(
         id = 1L,
@@ -271,7 +244,6 @@ private fun LeaksContentLightPreview() {
             leaks = previewLeaks,
             watchingCount = 2,
             palette = LocalAppTracePalette.current,
-            onCheckNow = {},
             onClear = {},
             onIntent = {},
         )
@@ -286,7 +258,6 @@ private fun LeaksContentDarkPreview() {
             leaks = emptyList(),
             watchingCount = 1,
             palette = LocalAppTracePalette.current,
-            onCheckNow = {},
             onClear = {},
             onIntent = {},
         )

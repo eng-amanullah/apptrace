@@ -33,6 +33,13 @@ public class AppTraceJavaConsumerTest {
         AppTrace.trackRecomposition("JavaScreen");
         AppTrace.trackRecomposition("JavaScreen", "Tag");
 
+        AppTrace.watchLeak(new Object());
+        AppTrace.watchLeak(new Object(), "JavaLeakTest");
+
+        AppTrace.recordScreen("JavaScreen");
+        AppTrace.recordScreen("JavaScreen", "RESUMED");
+        AppTrace.recordScreen("JavaScreen", "PAUSED", 1500L);
+
         Map<String, String> headers = new HashMap<>();
         headers.put("Content-Type", "application/json");
 

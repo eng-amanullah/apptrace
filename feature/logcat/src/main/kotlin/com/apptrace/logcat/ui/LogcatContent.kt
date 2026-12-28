@@ -4,7 +4,6 @@ import com.apptrace.core.common.extensions.equalsIgnoreCase
 
 import android.os.Process
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,20 +11,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardDoubleArrowDown
-import androidx.compose.material.icons.rounded.KeyboardDoubleArrowUp
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,8 +60,6 @@ import com.apptrace.logcat.composable.LogcatRow
 import com.apptrace.logcat.utils.LogcatBuffer
 import com.apptrace.logcat.utils.LogcatEntry
 import com.apptrace.logcat.utils.LogcatParser
-import com.apptrace.feature.inspector.composable.DeviceStudioVisitHistorySection
-import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import kotlinx.coroutines.launch
 
 @Composable
@@ -135,16 +126,6 @@ fun LogcatContent(
     val groupEnabled = LocalAppTraceSettings.current.groupLogcatItemsEnabled
 
     val latestId = entries.firstOrNull()?.id
-    val visitHistory by LogcatBuffer.history.collectAsState()
-    val activeVisit = DeviceStudioVisitManager.active("logcat")
-    val visitDetails = buildMap<String, List<String>> {
-        activeVisit?.let { visit ->
-            put(visit.visitId, entries.map { "${it.timestamp} ${it.level}/${it.tag}: ${it.message}" })
-        }
-        visitHistory.forEach { visit ->
-            put(visit.visitId, visit.entries.map { "${it.timestamp} ${it.level}/${it.tag}: ${it.message}" })
-        }
-    }
     val tabs = remember {
         levels.map { level -> CommonTabItem(label = level) }
     }
@@ -182,11 +163,6 @@ fun LogcatContent(
         }
 
         HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
-        DeviceStudioVisitHistorySection(
-            toolKey = "logcat",
-            palette = palette,
-            detailsByVisitId = visitDetails,
-        )
 
         HorizontalPager(
             state = pagerState,
@@ -253,13 +229,6 @@ fun LogcatContent(
                     )
                 }
             } else {
-                val scrolledDown by remember(key1 = listState) {
-                    derivedStateOf { listState.firstVisibleItemIndex > 2 }
-                }
-                val canJump by remember(key1 = listState, key2 = scrolledDown) {
-                    derivedStateOf { scrolledDown || listState.canScrollForward }
-                }
-
                 val groupedEntries = remember(key1 = pagedEntries, key2 = groupEnabled) {
                     if (groupEnabled) {
                         pagedEntries.groupBy { it.tag.ifBlank { "Logcat" } }.entries.toList()

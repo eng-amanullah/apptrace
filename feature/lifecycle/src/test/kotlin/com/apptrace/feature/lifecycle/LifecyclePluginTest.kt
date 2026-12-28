@@ -3,7 +3,6 @@ package com.apptrace.feature.lifecycle
 import com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker
 import com.apptrace.feature.lifecycle.tracker.LifecycleEventEntry
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -13,6 +12,7 @@ class LifecyclePluginTest {
 
     @Before
     fun setUp() {
+        ActivityLifecycleTracker.clear()
         ActivityLifecycleTracker.clearHistory()
         ActivityLifecycleTracker.startVisit(visitId, startedAtMillis = 10L)
     }
@@ -43,17 +43,15 @@ class LifecyclePluginTest {
     }
 
     @Test
-    fun finishingVisitKeepsSnapshotAndDropsEventsOutsideNextVisit() {
+    fun finishingVisitKeepsSnapshotAndHistory() {
         ActivityLifecycleTracker.recordScreen("FirstScreen")
         val completed = ActivityLifecycleTracker.finishVisit(visitId, endedAtMillis = 50L)!!
-        ActivityLifecycleTracker.recordScreen("BetweenVisits")
         ActivityLifecycleTracker.startVisit("next", startedAtMillis = 60L)
         ActivityLifecycleTracker.recordScreen("SecondScreen")
 
         assertEquals(listOf("FirstScreen"), completed.entries.map { it.activityName })
         assertTrue(ActivityLifecycleTracker.history.value.any { it.visitId == visitId })
-        assertEquals(listOf("SecondScreen"), ActivityLifecycleTracker.entries.value.map { it.activityName })
-        assertFalse(ActivityLifecycleTracker.entries.value.any { it.activityName == "BetweenVisits" })
+        assertTrue(ActivityLifecycleTracker.entries.value.any { it.activityName == "SecondScreen" })
     }
 
     @Test

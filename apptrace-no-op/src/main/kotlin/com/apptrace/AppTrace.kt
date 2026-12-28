@@ -79,6 +79,14 @@ object AppTrace {
     fun trackRecomposition(name: String, tag: String = "") = Unit
 
     @JvmStatic
+    @JvmOverloads
+    fun watchLeak(target: Any, reason: String = "Object destroyed") = Unit
+
+    @JvmStatic
+    @JvmOverloads
+    fun recordScreen(name: String, event: String = "RESUMED", durationMs: Long? = null) = Unit
+
+    @JvmStatic
     fun addMockRule(rule: MockRule) = Unit
     @JvmStatic
     fun toggleMockRule(id: String) = Unit
