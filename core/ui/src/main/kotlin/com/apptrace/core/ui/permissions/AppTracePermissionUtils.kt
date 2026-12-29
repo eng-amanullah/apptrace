@@ -66,6 +66,11 @@ object AppTracePermissionUtils {
                 result != OverlayPermissionResult.NO_SETTINGS_HANDLER
     }
 
+    /** Opens Android's "Display over other apps" settings screen returning structured result. */
+    fun openOverlaySettingsWithResult(context: Context): OverlayPermissionResult {
+        return OverlayPermissionNavigator.navigateToOverlaySettings(context)
+    }
+
     /** Returns localized manual navigation steps for this device's manufacturer. */
     fun getOverlayManualInstructions(context: Context): String {
         return OverlayManualInstructionProvider.getInstructions(context)

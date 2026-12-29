@@ -1,11 +1,11 @@
 package com.apptrace.core.ui.permissions.overlay
 
+import android.content.Intent
 import android.os.Build
 
 /**
  * Registry of verified OEM and standard Android platform overlay permission routes.
- * Only [OemVerificationStatus.VERIFIED] and [OemVerificationStatus.PARTIALLY_VERIFIED] routes
- * are eligible for automatic primary launching.
+ * Covers Xiaomi/HyperOS, Huawei/EMUI, ColorOS/OxygenOS (oplus), Transsion (Tecno/Infinix), and stock Android.
  */
 object OemNavigationRegistry {
 
@@ -25,20 +25,47 @@ object OemNavigationRegistry {
             status = OemVerificationStatus.VERIFIED,
             referenceInfo = "AOSP Xiaomi SecurityCenter PermissionsEditorActivity",
         ),
-        // Xiaomi MIUI Legacy Permission Editor
+        // Huawei / Honor (EMUI / MagicOS)
         OverlayRouteConfig(
-            routeId = "xiaomi_miui_app_perm_editor",
-            manufacturer = "Xiaomi",
-            supportedBrands = listOf("Xiaomi", "Poco", "Redmi"),
-            osFamily = "MIUI",
+            routeId = "huawei_emui_add_view_monitor",
+            manufacturer = "Huawei",
+            supportedBrands = listOf("Huawei", "Honor"),
+            osFamily = "EMUI / MagicOS",
             minSdk = 23,
             maxSdk = 36,
-            intentAction = "miui.intent.action.APP_PERM_EDITOR",
-            intentPackage = "com.miui.securitycenter",
-            intentComponent = "com.miui.permcenter.permissions.PermissionsEditorActivity",
-            packageExtraKey = "extra_pkgname",
-            status = OemVerificationStatus.VERIFIED,
-            referenceInfo = "MIUI PermissionsEditorActivity fallback",
+            intentAction = Intent.ACTION_MAIN,
+            intentPackage = "com.huawei.systemmanager",
+            intentComponent = "com.huawei.systemmanager.addviewmonitor.AddViewMonitorActivity",
+            status = OemVerificationStatus.PARTIALLY_VERIFIED,
+            referenceInfo = "Huawei SystemManager AddViewMonitorActivity",
+        ),
+        // Newer OPPO / Realme / OnePlus (ColorOS 12+ / OxygenOS 12+ / Realme UI)
+        OverlayRouteConfig(
+            routeId = "oplus_coloros_float_window",
+            manufacturer = "OPPO",
+            supportedBrands = listOf("OPPO", "OnePlus", "Realme"),
+            osFamily = "ColorOS / OxygenOS / Realme UI",
+            minSdk = 23,
+            maxSdk = 36,
+            intentAction = Intent.ACTION_MAIN,
+            intentPackage = "com.oplus.safecenter",
+            intentComponent = "com.oplus.safecenter.permission.floatwindow.FloatWindowListActivity",
+            status = OemVerificationStatus.PARTIALLY_VERIFIED,
+            referenceInfo = "ColorOS SafeCenter FloatWindowListActivity",
+        ),
+        // Tecno / Infinix / Itel (HiOS / XOS / Transsion)
+        OverlayRouteConfig(
+            routeId = "transsion_hios_float_window",
+            manufacturer = "Transsion",
+            supportedBrands = listOf("Tecno", "Infinix", "Itel", "Transsion"),
+            osFamily = "HiOS / XOS",
+            minSdk = 23,
+            maxSdk = 36,
+            intentAction = Intent.ACTION_MAIN,
+            intentPackage = "com.transsion.phonemaster",
+            intentComponent = "com.cyin.himgr.permission.ui.FloatWindowActivity",
+            status = OemVerificationStatus.PARTIALLY_VERIFIED,
+            referenceInfo = "Transsion PhoneMaster FloatWindowActivity",
         ),
         // Standard Android Package Overlay Intent (API 23-29)
         OverlayRouteConfig(
