@@ -152,6 +152,7 @@ dependencyResolutionManagement {
 apptrace = "<latest-version>"
 
 [plugins]
+# Generates alias(libs.plugins.apptrace.compose) or alias(libs.plugins.apptrace.compose.tracker)
 apptrace-compose = { id = "com.apptrace.compose-tracker", version.ref = "apptrace" }
 
 [libraries]
@@ -163,7 +164,9 @@ apptrace-noop = { group = "com.github.eng-amanullah.apptrace", name = "apptrace-
 
 ```kotlin
 plugins {
+    // Apply using Version Catalog alias
     alias(libs.plugins.apptrace.compose)
+    // Or alias(libs.plugins.apptrace.compose.tracker) depending on your TOML key name
 }
 
 dependencies {
@@ -215,7 +218,7 @@ val client = OkHttpClient.Builder()
 
 ## Zero-Host-Code Auto-Instrumentation
 
-Applying `com.apptrace.compose-tracker` **once** in `:app/build.gradle.kts` instruments **debug builds only** (`InstrumentationScope.ALL`, covering `:app` and all `:feature:*` modules) with **zero changes to release APKs**:
+Applying `alias(libs.plugins.apptrace.compose)` or `id("com.apptrace.compose-tracker")` **once** in `:app/build.gradle.kts` instruments **debug builds only** (`InstrumentationScope.ALL`, covering `:app` and all `:feature:*` modules) with **zero changes to release APKs**:
 
 - **Automatic OkHttp capture:** instruments `okhttp3.OkHttpClient$Builder.build()` so every client in the process (host app, Retrofit, Coil, Apollo, third-party SDKs) attaches `AppTrace.okhttpInterceptor()` automatically — with a stack-only duplicate guard so adding it manually never double-logs.
 - **Automatic Analytics event capture:** captures events from **10 popular Android analytics SDKs** below.
