@@ -16,10 +16,12 @@
 
 - [Why AppTrace?](#why-apptrace)
 - [Features](#features)
-- [Getting Started (2 Options)](#getting-started)
-  - [Option 1 (Recommended): Zero Bytes in Release](#option-1-recommended-zero-bytes-in-release)
+- [Getting Started](#getting-started)
+  - [Plugin & Dependency Setup](#plugin--dependency-setup)
+  - [Method 1 (Recommended): Version Catalog (`libs.versions.toml`)](#method-1-recommended-version-catalog-libsversionstoml)
+  - [Method 2: Direct / Legacy Plugin DSL (`id(...) version "..."`)](#method-2-direct--legacy-plugin-dsl-id-version-)
+  - [Option 1: Zero Bytes in Release (Debug-Only)](#option-1-zero-bytes-in-release-debug-only)
   - [Option 2: Direct `AppTrace.*` Calls in `src/main/`](#option-2-direct-apptrace-calls-in-srcmain)
-  - [Version Catalog (`libs.versions.toml`)](#version-catalog-libsversionstoml)
 - [Zero-Host-Code Auto-Instrumentation](#zero-host-code-auto-instrumentation)
   - [Auto-Captured Analytics SDKs](#auto-captured-analytics-sdks)
 - [Device Studio](#device-studio)
@@ -106,19 +108,18 @@
 
 AppTrace **auto-initializes** in debug builds — no `Application.onCreate()` setup required.
 
-### Option 1 (Recommended): Zero Bytes in Release
+### Plugin & Dependency Setup
 
-Add **only** `debugImplementation` + the debug-only Gradle plugin. **Nothing** is added to your release APK — **0 bytes, 0 dependencies, 0 lines of Kotlin in `src/main/`**.
-
-**1. `settings.gradle.kts`:**
+Add JitPack to your project's **`settings.gradle.kts`** under `pluginManagement` and `dependencyResolutionManagement`:
 
 ```kotlin
+// settings.gradle.kts
 pluginManagement {
     repositories {
         google()
         mavenCentral()
         gradlePluginPortal()
-        maven { url = uri("https://jitpack.io") }
+        maven { url = uri("https://jitpack.io") } // Required for com.apptrace.compose-tracker plugin
     }
     resolutionStrategy {
         eachPlugin {
@@ -128,20 +129,69 @@ pluginManagement {
         }
     }
 }
+
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://jitpack.io") } // Required for AppTrace libraries
+    }
+}
+```
+
+---
+
+### Method 1 (Recommended): Version Catalog (`libs.versions.toml`)
+
+**1. `gradle/libs.versions.toml`:**
+
+```toml
+[versions]
+apptrace = "1.0.24" # or active testing version
+
+[plugins]
+apptrace-compose = { id = "com.apptrace.compose-tracker", version.ref = "apptrace" }
+
+[libraries]
+apptrace-debug = { group = "com.github.eng-amanullah.apptrace", name = "apptrace", version.ref = "apptrace" }
+apptrace-noop = { group = "com.github.eng-amanullah.apptrace", name = "apptrace-no-op", version.ref = "apptrace" }
 ```
 
 **2. `app/build.gradle.kts`:**
 
 ```kotlin
 plugins {
-    id("com.apptrace.compose-tracker") version "1.0.18"
+    alias(libs.plugins.apptrace.compose)
 }
 
 dependencies {
-    debugImplementation("com.github.eng-amanullah.apptrace:apptrace:1.0.18")
-    // No releaseImplementation needed!
+    debugImplementation(libs.apptrace.debug)
+    releaseImplementation(libs.apptrace.noop)
 }
 ```
+
+---
+
+### Method 2: Direct / Legacy Plugin DSL (`id(...) version "..."`)
+
+If you don't use a version catalog, apply the plugin directly in **`app/build.gradle.kts`**:
+
+```kotlin
+plugins {
+    id("com.apptrace.compose-tracker") version "1.0.24"
+}
+
+dependencies {
+    debugImplementation("com.github.eng-amanullah.apptrace:apptrace:1.0.24")
+    releaseImplementation("com.github.eng-amanullah.apptrace:apptrace-no-op:1.0.24")
+}
+```
+
+---
+
+### Option 1: Zero Bytes in Release (Debug-Only)
+
+Add **only** `debugImplementation` + the debug-only Gradle plugin. **Nothing** is added to your release APK — **0 bytes, 0 dependencies, 0 lines of Kotlin in `src/main/`**.
 
 > **Rule for Option 1:** Do not call `AppTrace.*` directly inside `src/main/`. Everything (HTTP, 10 analytics SDKs, crashes, ANRs, Logcat, Leaks, Profiler, Screens, Compose, DB/Prefs, JobScheduler/WorkManager, Notification & Bubble) works automatically in debug builds. Put any custom calls inside `src/debug/` — or use Option 2 below.
 
@@ -149,16 +199,7 @@ dependencies {
 
 ### Option 2: Direct `AppTrace.*` Calls in `src/main/`
 
-If you want to call `AppTrace.logEvent(...)`, `AppTrace.addMockRule(...)`, `AppTrace.Overlay { ... }`, etc. inside `src/main/` without `src/debug/` source sets:
-
-```kotlin
-val appTraceVersion = "1.0.18"
-
-dependencies {
-    debugImplementation("com.github.eng-amanullah.apptrace:apptrace:$appTraceVersion")
-    releaseImplementation("com.github.eng-amanullah.apptrace:apptrace-no-op:$appTraceVersion")
-}
-```
+If you want to call `AppTrace.logEvent(...)`, `AppTrace.addMockRule(...)`, `AppTrace.Overlay { ... }`, etc. inside `src/main/` without `src/debug/` source sets, pair `debugImplementation` with `releaseImplementation(apptrace-no-op)` so all calls become empty 1-line no-op stubs in release builds.
 
 And attach the interceptor manually if you aren't using the Gradle plugin:
 
@@ -166,25 +207,6 @@ And attach the interceptor manually if you aren't using the Gradle plugin:
 val client = OkHttpClient.Builder()
     .addInterceptor(AppTrace.okhttpInterceptor())
     .build()
-```
-
-### Version Catalog (`libs.versions.toml`)
-
-```toml
-[versions]
-apptrace = "1.0.18"
-
-[libraries]
-apptrace-debug = { group = "com.github.eng-amanullah.apptrace", name = "apptrace", version.ref = "apptrace" }
-apptrace-noop = { group = "com.github.eng-amanullah.apptrace", name = "apptrace-no-op", version.ref = "apptrace" }
-```
-
-```kotlin
-dependencies {
-    debugImplementation(libs.apptrace.debug)
-    // Optional: only needed for Option 2 (calling AppTrace.* inside src/main/)
-    releaseImplementation(libs.apptrace.noop)
-}
 ```
 
 ---
@@ -216,10 +238,10 @@ Applying `com.apptrace.compose-tracker` **once** in `:app/build.gradle.kts` inst
 
 ## Device Studio
 
-All 5 Device Studio tabs are bundled in `:apptrace` — zero extra dependencies or permissions:
+All Device Studio tabs are bundled in `:apptrace` — zero extra dependencies or permissions:
 
 - **Logcat** — live host-app PID logs with OS/OEM/ART noise filtered out and optional tag grouping.
-- **Leaks** — destroyed Activity retention warnings with optional class grouping.
+- **Leaks** — destroyed Activity retention warnings with automatic GC sweeps and actionable **💡 How to Fix** guidance cards.
 - **Profiler** — live FPS, jank, JVM/native heap, and thread count.
 - **Screens** — slideable **Lifecycle** (automatic Activity, Fragment & Compose `ACT`/`FRG`/`SCR` transitions) + **Compose** (recomposition count, rate & stability) with HTTP-style pill filter chips.
 - **Tools** — Device & Build Info + Copy Report, Deeplink Launcher with history, App Info / Clear Cache / Restart App, File & Cache Browser (`cacheDir` / `filesDir`), Layout Hierarchy Snapshot, Feature Flag Overrides, **Background Jobs** (JobScheduler & WorkManager auto-discovered with tap-to-open detail sheet, metadata properties & timestamped worker logs), and Shareable Full Bug Snapshot (`.md`).
@@ -266,6 +288,8 @@ AppTrace.logEvent(title = "Checkout", subtitle = "Order #1042", meta = "Analytic
 AppTrace.logCrash(throwable)
 AppTrace.logAnr(title = "Main Thread Blocked", blockedMs = 5200L)
 AppTrace.trackRecomposition(name = "ProductCard", tag = "Home")
+AppTrace.watchLeak(target, reason = "View detached")
+AppTrace.recordScreen(name = "HomeScreen", event = "RESUMED")
 
 AppTrace.addMockRule(rule)
 AppTrace.toggleMockRule(rule.id)
@@ -352,7 +376,7 @@ AppTrace is built with the following open-source libraries:
 | [OW2 ASM](https://asm.ow2.io/) | `9.7.1` | Debug-only bytecode instrumentation (`:compose-gradle-plugin`) |
 | [Android Gradle Plugin API](https://developer.android.com/build) | `8.7.3` | Gradle `InstrumentationScope` hook (`compileOnly`) |
 
-**Testing libraries:** [JUnit 4](https://junit.org/junit4/) (`4.13.2`), [OkHttp MockWebServer](https://github.com/square/okhttp/tree/master/mockwebserver) (`4.12.0`), [kotlinx-coroutines-test](https://github.com/Kotlin/kotlinx.coroutines) (`1.9.0`), [AndroidX Test Ext JUnit](https://developer.android.com/jetpack/androidx/releases/test) (`1.2.1`), and [Espresso](https://developer.android.com/training/testing/espresso) (`3.6.1`).
+**Testing libraries:** [JUnit 4](https://junit.org/junit4/), [OkHttp MockWebServer](https://github.com/square/okhttp/tree/master/mockwebserver) (`4.12.0`), [kotlinx-coroutines-test](https://github.com/Kotlin/kotlinx.coroutines) (`1.9.0`), [AndroidX Test Ext JUnit](https://developer.android.com/jetpack/androidx/releases/test) (`1.2.1`), and [Espresso](https://developer.android.com/training/testing/espresso) (`3.6.1`).
 
 ---
 
