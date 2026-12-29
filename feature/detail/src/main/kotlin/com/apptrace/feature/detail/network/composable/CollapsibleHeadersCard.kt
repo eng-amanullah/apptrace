@@ -53,13 +53,13 @@ fun CollapsibleHeadersCard(
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(value = true) }
-    val expandedKeys = rememberSaveable(saver = SaveableBooleanMap.saver) { mutableStateMapOf<String, Boolean>() }
+    val expandedKeys = rememberSaveable(saver = SaveableBooleanMap.saver) { mutableStateMapOf() }
     val overflowingKeys = remember { mutableStateMapOf<String, Boolean>() }
     val overflowingValues = remember { mutableStateMapOf<String, Boolean>() }
     val filtered = remember(key1 = headers, key2 = searchQuery) {
         if (searchQuery.isBlank()) headers.entries.toList()
-        else headers.entries.filter {
-            it.key.containsIgnoreCase(other = searchQuery) || it.value.containsIgnoreCase(other = searchQuery)
+        else headers.entries.filter { (k, v) ->
+            k.containsIgnoreCase(other = searchQuery) || v.containsIgnoreCase(other = searchQuery)
         }
     }
 

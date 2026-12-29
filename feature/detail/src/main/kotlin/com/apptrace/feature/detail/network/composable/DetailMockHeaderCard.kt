@@ -73,7 +73,7 @@ fun DetailMockHeaderCard(
             palette = palette,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(all = 12.dp,),
+                .padding(all = 12.dp),
             onClick = onCreateMock,
         )
     }

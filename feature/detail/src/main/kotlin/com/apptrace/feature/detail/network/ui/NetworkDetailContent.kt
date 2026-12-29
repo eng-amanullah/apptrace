@@ -15,18 +15,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,32 +27,22 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.apptrace.core.common.constants.AppTraceConstants
-import com.apptrace.core.common.extensions.countMatchesIgnoreCase
 import com.apptrace.core.format.AppTraceFormat
-import com.apptrace.core.format.CurlFormatter
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonSearchField
-import com.apptrace.core.ui.common.CommonShareSheet
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
-import com.apptrace.core.ui.components.MockConflictBottomSheet
 import com.apptrace.core.ui.components.findConflictingActiveMocks
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
-import com.apptrace.domain.export.HarFormatter
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.ItemPosition
 import com.apptrace.domain.model.MockRule
@@ -72,18 +53,18 @@ import com.apptrace.feature.detail.network.composable.DetailFetchProgressBar
 import com.apptrace.feature.detail.network.composable.DetailMockSaveBar
 import com.apptrace.feature.detail.network.composable.DetailMockTabContent
 import com.apptrace.feature.detail.network.composable.DetailSearchHeader
+import com.apptrace.feature.detail.network.composable.NetworkDetailBottomSheets
 import com.apptrace.feature.detail.network.composable.NetworkDetailTopBarActions
 import com.apptrace.feature.detail.network.composable.PayloadTabScreen
 import com.apptrace.feature.detail.network.composable.ReplayTabContent
 import com.apptrace.feature.detail.network.composable.overviewTabContent
 import com.apptrace.feature.detail.network.contract.NetworkDetailEvent
 import com.apptrace.feature.detail.network.contract.NetworkDetailState
+import com.apptrace.feature.detail.network.util.NetworkDetailSearchCounter
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.utils.PreviewSampleData
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Pure stateless UI for the Network Detail screen.
@@ -434,55 +415,12 @@ fun NetworkDetailContent(
                     key2 = currentTabIndex,
                     key3 = Pair(trimmedQuery, activeVisibleCharCap),
                 ) {
-                    if (trimmedQuery.isEmpty()) {
-                        value = 0
-                        return@produceState
-                    }
-                    value = null
-                    val compactQuery =
-                        trimmedQuery.replace(regex = Regex(pattern = "\\s*:\\s*"), replacement = ":")
-
-                    value = withContext(context = Dispatchers.Default) {
-                        fun String.countFlexible(): Int {
-                            val exact = countMatchesIgnoreCase(query = trimmedQuery)
-                            if (exact > 0 || compactQuery == trimmedQuery) return exact
-                            return countMatchesIgnoreCase(query = compactQuery)
-                        }
-
-                        fun String?.scoped(): String {
-                            if (this.isNullOrEmpty()) return ""
-                            return if (length > activeVisibleCharCap) {
-                                substring(startIndex = 0, endIndex = activeVisibleCharCap)
-                            } else {
-                                this
-                            }
-                        }
-
-                        when (currentTabIndex) {
-                            1 -> {
-                                var total = 0
-                                log.requestHeaders.forEach { (k, v) ->
-                                    total += k.countFlexible()
-                                    total += v.countFlexible()
-                                }
-                                total += log.requestBody.scoped().countFlexible()
-                                total
-                            }
-
-                            2 -> {
-                                var total = 0
-                                log.responseHeaders.forEach { (k, v) ->
-                                    total += k.countFlexible()
-                                    total += v.countFlexible()
-                                }
-                                total += log.responseBody.scoped().countFlexible()
-                                total += log.error?.countFlexible() ?: 0
-                                total
-                            }
-
-                            else -> log.toShareText().countFlexible()
-                        }
-                    }
+                    value = NetworkDetailSearchCounter.countMatches(
+                        log = log,
+                        currentTabIndex = currentTabIndex,
+                        trimmedQuery = trimmedQuery,
+                        activeVisibleCharCap = activeVisibleCharCap,
+                    )
                 }
                 val resolvedMatchCount = when {
                     currentTabIndex == 1 && requestTreeMatchCount != null -> requestTreeMatchCount
@@ -591,7 +529,7 @@ fun NetworkDetailContent(
                             deeplinks = detectedDeeplinks,
                             palette = palette,
                             onIntent = onIntent,
-                            isLoading = isDeeplinkTabLocked,
+                            isLoading = false,
                             itemPosition = itemPosition,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -707,81 +645,18 @@ fun NetworkDetailContent(
         }
     }
 
-    if (state.showShareSheet) {
-        CommonShareSheet(
-            subtitle = "${log.method} ${log.path}",
-            palette = palette,
-            onDismissRequest = { onEvent(NetworkDetailEvent.DismissShareSheet) },
-            onShareText = {
-                onIntent(
-                    InspectorIntent.ShareText(
-                        subject = "${log.method} ${log.path}",
-                        text = shareText
-                    )
-                )
-            },
-            onShareCurl = {
-                onEvent(NetworkDetailEvent.ShareCurl(log = log, onIntent = onIntent))
-            },
-            onRunCurl = {
-                val command = CurlFormatter.format(
-                    method = replayLog.method,
-                    url = replayLog.url,
-                    headers = replayLog.requestHeaders,
-                    body = replayLog.requestBody,
-                )
-                onEvent(NetworkDetailEvent.DismissShareSheet)
-                onIntent(InspectorIntent.SelectHubTab(index = 3))
-                onIntent(InspectorIntent.SetPendingCurlCommand(command = command))
-                onIntent(InspectorIntent.PopRoute)
-            },
-            onShareFile = {
-                onIntent(
-                    InspectorIntent.ShareFile(
-                        subject = "${log.method} ${log.path}",
-                        fileName = AppTraceFormat.safeFilename(
-                            prefix = log.method,
-                            extension = "txt"
-                        ),
-                        mimeType = "text/plain",
-                        content = shareText,
-                    ),
-                )
-            },
-            onShareHar = {
-                onIntent(
-                    InspectorIntent.ShareFile(
-                        subject = "${log.method} ${log.path} (HAR)",
-                        fileName = AppTraceFormat.safeFilename(
-                            prefix = log.method,
-                            extension = "har"
-                        ),
-                        mimeType = AppTraceConstants.MIME_JSON,
-                        content = HarFormatter.toHar(logs = listOf(log)),
-                    ),
-                )
-            },
-        )
-    }
-
-    pendingMockConflict?.let { (targetRule, conflicts, isSaveAction) ->
-        MockConflictBottomSheet(
-            targetRule = targetRule,
-            conflictingRules = conflicts,
-            palette = palette,
-            onSwitchToTarget = {
-                conflicts.forEach { active ->
-                    onEvent(NetworkDetailEvent.ToggleMock(id = active.id, onIntent = onIntent))
-                }
-                if (isSaveAction) {
-                    onIntent(InspectorIntent.AddMockRule(rule = targetRule))
-                } else {
-                    onEvent(NetworkDetailEvent.ToggleMock(id = targetRule.id, onIntent = onIntent))
-                }
-            },
-            onDismissRequest = { pendingMockConflict = null },
-        )
-    }
+    NetworkDetailBottomSheets(
+        log = log,
+        replayLog = replayLog,
+        showShareSheet = state.showShareSheet,
+        pendingMockConflict = pendingMockConflict,
+        shareText = shareText,
+        palette = palette,
+        onDismissShareSheet = { onEvent(NetworkDetailEvent.DismissShareSheet) },
+        onDismissConflictSheet = { pendingMockConflict = null },
+        onEvent = onEvent,
+        onIntent = onIntent,
+    )
 }
 
 @Preview(
