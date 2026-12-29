@@ -97,11 +97,14 @@ object AppTracePermissionUtils {
     }
 
     internal fun createPrimaryOverlayIntent(context: Context): Intent {
-        // Pass package Uri so Android opens the host app's specific overlay permission page directly
-        return Intent(
-            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            Uri.fromParts("package", context.packageName, null),
-        )
+        // Pass package Uri + extras so Android opens the host app's specific overlay permission page directly
+        return Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
+            data = Uri.fromParts("package", context.packageName, null)
+            putExtra("package", context.packageName)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            }
+        }
     }
 
     internal fun createFallbackOverlayIntents(context: Context): List<Intent> {
