@@ -9,14 +9,15 @@ import com.apptrace.core.ui.island.model.AppTraceCutoutPosition
 
 /**
  * Detects display cutout position, notch dimensions, and screen metrics using public Android APIs.
+ * Supports Android 9+ (API 28+) devices including Xiaomi HyperOS / MIUI, Samsung OneUI, Pixel, and OEM punch holes.
  */
 object AppTraceCutoutDetector {
 
-    /** Returns true if the device running Android 9+ (API 28+) has a physical display cutout or notch. */
+    /** Returns true if the device running Android 9+ (API 28+) supports display cutouts, notches, or floating overlays. */
     fun isSupportedDevice(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
         val cutout = detect(context)
-        return cutout.position != AppTraceCutoutPosition.NO_CUTOUT
+        return cutout.position != AppTraceCutoutPosition.NO_CUTOUT || cutout.statusBarHeightPx > 0
     }
 
     fun detect(context: Context): AppTraceCutoutInfo {
@@ -66,6 +67,18 @@ object AppTraceCutoutDetector {
                     )
                 }
             }
+        }
+
+        // Fallback for Android 9+ devices where Display.getCutout() is null without focused insets
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && statusBarHeightPx > 0) {
+            return AppTraceCutoutInfo(
+                position = AppTraceCutoutPosition.CENTER_PUNCH_HOLE,
+                cutoutWidthPx = (screenWidthPx * 0.22f).toInt(),
+                cutoutHeightPx = statusBarHeightPx,
+                statusBarHeightPx = statusBarHeightPx,
+                screenWidthPx = screenWidthPx,
+                screenHeightPx = screenHeightPx,
+            )
         }
 
         return AppTraceCutoutInfo(
