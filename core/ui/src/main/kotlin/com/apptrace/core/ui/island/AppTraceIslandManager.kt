@@ -1,8 +1,14 @@
 package com.apptrace.core.ui.island
 
 import android.content.Context
+import android.content.Intent
+import android.os.Build
+import com.apptrace.core.ui.island.model.AppTraceCutoutPosition
 import com.apptrace.core.ui.island.model.AppTraceIslandConfig
 import com.apptrace.core.ui.island.model.AppTraceIslandEvent
+import com.apptrace.core.ui.island.model.AppTraceIslandMode
+import com.apptrace.core.ui.island.service.ComposeIslandService
+import com.apptrace.core.ui.island.state.IslandStateHolder
 import com.apptrace.core.ui.island.util.AppTraceCutoutDetector
 import com.apptrace.core.ui.island.util.AppTraceIslandAggregator
 import com.apptrace.core.ui.island.util.AppTraceIslandNotification
@@ -69,18 +75,42 @@ object AppTraceIslandManager {
 
     private fun deliverEvent(context: Context) {
         val event = AppTraceIslandAggregator.activeEvent.value ?: return
+        val count = AppTraceIslandAggregator.activeEventCount.value
         val hasOverlay = AppTracePermissionUtils.canDrawOverlays(context = context)
 
-        if (!hasOverlay) {
+        if (hasOverlay && currentConfig.mode != AppTraceIslandMode.NOTIFICATION_ONLY) {
+            val cutoutInfo = AppTraceCutoutDetector.detect(context)
+            val isLeft = cutoutInfo.position == AppTraceCutoutPosition.LEFT_PUNCH_HOLE
+            val cutoutWidthDp = (cutoutInfo.cutoutWidthPx / context.resources.displayMetrics.density).toInt().coerceAtLeast(16)
+
+            IslandStateHolder.update {
+                it.copy(
+                    isVisible = true,
+                    activeEvent = event,
+                    activeEventCount = count,
+                    cutoutWidthDp = cutoutWidthDp,
+                    isLeftCutout = isLeft,
+                )
+            }
+
+            val intent = Intent(context, ComposeIslandService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                runCatching { context.startForegroundService(intent) }
+            } else {
+                runCatching { context.startService(intent) }
+            }
+        } else {
             AppTraceIslandNotification.postNotification(context = context, event = event)
         }
     }
 
     fun clear(context: Context? = appContext) {
         AppTraceIslandAggregator.clear()
+        IslandStateHolder.clear()
         val targetContext = context ?: appContext
         if (targetContext != null) {
             AppTraceIslandNotification.clearNotification(context = targetContext)
+            runCatching { targetContext.stopService(Intent(targetContext, ComposeIslandService::class.java)) }
         }
     }
 
