@@ -54,6 +54,7 @@ fun PayloadTabScreen(
     autoPaginate: Boolean = false,
     onViewModeChange: ((isTree: Boolean) -> Unit)? = null,
     isHydratingBody: Boolean = false,
+    isLoadingBodies: Boolean = false,
 ) {
     val hasBody = !body.isNullOrBlank() || isHydratingBody
     var headersExpanded by rememberSaveable(label, hasBody) {
@@ -123,21 +124,13 @@ fun PayloadTabScreen(
                 autoPaginate = autoPaginate,
                 onViewModeChange = onViewModeChange,
                 isHydratingBody = isHydratingBody,
+                isLoadingBodies = isLoadingBodies,
                 fillAvailableHeight = !useOuterScroll,
                 modifier = if (!useOuterScroll) {
                     Modifier.weight(weight = 1f)
                 } else {
                     Modifier.fillMaxWidth()
                 },
-            )
-        }
-        if (useOuterScroll) {
-            CommonScrollJumpControls(
-                scrollState = outerScrollState,
-                palette = palette,
-                modifier = Modifier
-                    .align(alignment = Alignment.CenterEnd)
-                    .padding(end = 10.dp),
             )
         }
     }

@@ -2,8 +2,6 @@ package com.apptrace.feature.db.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -25,7 +23,6 @@ fun DatabaseTab(
     LaunchedEffect(key1 = Unit) {
         InspectorActivityHolder.onRefreshDb?.invoke()
     }
-    val uiState by viewModel.state.collectAsState()
     val localDbTables = remember(key1 = state.dbTables) {
         viewModel.localDbTables(tables = state.dbTables)
     }
@@ -38,12 +35,8 @@ fun DatabaseTab(
         preferenceTables = preferenceTables,
         initialTabIndex = state.activeDbTab,
         dbSearch = state.dbSearch,
-        revealedTables = state.revealedTables,
         isLoading = state.isDbLoading,
-        uiState = uiState,
         palette = palette,
-        filterRows = { table, query -> viewModel.filterRows(table = table, searchQuery = query) },
-        isTableMasked = { table, revealed -> viewModel.isTableMasked(table = table, revealedTables = revealed) },
         onRefreshDb = { InspectorActivityHolder.onRefreshDb?.invoke() },
         onTabChanged = { index -> onIntent(InspectorIntent.SelectDbTab(index = index)) },
         onEvent = viewModel::onEvent,

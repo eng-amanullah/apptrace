@@ -1,5 +1,6 @@
 package com.apptrace.feature.detail.network.composable
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,10 +40,11 @@ internal fun MinimalTreeBodyViewer(
     loadMoreTrigger: Int,
     expandAllTrigger: Int,
     autoPaginate: Boolean,
+    enabled: Boolean = true,
     onPaginationChange: ((shown: Int, total: Int) -> Unit)?,
     onMatchCountChange: ((Int?) -> Unit)?,
     onCopyNode: (text: String) -> Unit,
-    modifier: Modifier = Modifier,
+    @SuppressLint("ModifierParameter") modifier: Modifier = Modifier,
 ) {
     val treeListState = rememberLazyListState()
     Column(
@@ -70,20 +72,12 @@ internal fun MinimalTreeBodyViewer(
                 loadMoreTrigger = loadMoreTrigger,
                 expandAllTrigger = expandAllTrigger,
                 autoPaginate = autoPaginate,
+                enabled = enabled,
                 onPaginationChange = onPaginationChange,
                 modifier = Modifier.fillMaxSize(),
                 onMatchCountChange = { count -> onMatchCountChange?.invoke(count) },
                 onCopyNode = onCopyNode,
             )
-            if (fillAvailableHeight) {
-                CommonScrollJumpControls(
-                    listState = treeListState,
-                    palette = palette,
-                    modifier = Modifier
-                        .align(alignment = Alignment.CenterEnd)
-                        .padding(end = 10.dp),
-                )
-            }
         }
     }
 }

@@ -42,8 +42,8 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.inspector.composable.StudioBottomNavItem
 import com.apptrace.feature.inspector.composable.StudioModulesPanel
-import com.apptrace.feature.inspector.composable.StudioMoreToolItem
 import com.apptrace.feature.inspector.composable.StudioMoreToolsSheet
+import com.apptrace.feature.inspector.model.StudioMoreToolItem
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry
 import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager

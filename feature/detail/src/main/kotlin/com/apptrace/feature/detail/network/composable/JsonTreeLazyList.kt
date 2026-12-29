@@ -234,6 +234,7 @@ fun JsonTreeLazyList(
     loadMoreTrigger: Int = 0,
     expandAllTrigger: Int = 0,
     autoPaginate: Boolean = false,
+    enabled: Boolean = true,
     onPaginationChange: ((shown: Int, total: Int) -> Unit)? = null,
     onMatchCountChange: ((count: Int) -> Unit)? = null,
     onCopyNode: ((String) -> Unit)? = null,
@@ -241,14 +242,15 @@ fun JsonTreeLazyList(
     val pageLimits = remember(key1 = element) { mutableStateMapOf<String, Int>() }
     var treeVersion by remember(key1 = element) { mutableIntStateOf(value = 0) }
     var isFlattening by remember(key1 = element) { mutableStateOf(value = false) }
+    val collapsedSnapshot = collapsedNodes.toMap()
     @Suppress("ProduceStateDoesNotAssignValue")
     val rows by produceState<List<JsonTreeRow>>(
         initialValue = emptyList(),
         key1 = element,
-        key2 = treeVersion,
+        key2 = collapsedSnapshot,
+        key3 = treeVersion,
     ) {
         isFlattening = true
-        val collapsedSnapshot = collapsedNodes.toMap()
         val limitsSnapshot = pageLimits.toMap()
         val computed = withContext(context = Dispatchers.Default) {
             ArrayList<JsonTreeRow>(128).also { list ->
@@ -415,7 +417,7 @@ fun JsonTreeLazyList(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .then(
-                                        other = if (!isEmpty) {
+                                        other = if (!isEmpty && enabled) {
                                             Modifier.clickable {
                                                 collapsedNodes[row.path] = !row.isCollapsed
                                                 treeVersion++

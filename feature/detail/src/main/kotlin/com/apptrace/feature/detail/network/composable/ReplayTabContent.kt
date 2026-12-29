@@ -1,33 +1,48 @@
 package com.apptrace.feature.detail.network.composable
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DataObject
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -41,7 +56,6 @@ import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.network.NetworkReplayClient
 import com.apptrace.core.network.NetworkReplayResult
-import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.common.CommonDropdownField
 import com.apptrace.core.ui.components.tryFormatCommonPrettyJson
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -49,13 +63,17 @@ import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.NetworkLog
+import com.apptrace.feature.detail.network.model.EditableHeaderRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * Pure parser converting multi-line `"Header: Value"` text into a header map.
- */
+private val HTTP_METHODS = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
+internal const val MAX_INLINE_REPLAY_BODY_CHARS = 32_768
+
+internal fun isLargeReplayBody(body: String?): Boolean =
+    (body?.length ?: 0) > MAX_INLINE_REPLAY_BODY_CHARS
+
 internal fun parseHeaderLines(raw: String): Map<String, String> = buildMap {
     raw.lineSequence().forEach { line ->
         val sep = line.indexOf(':')
@@ -67,12 +85,6 @@ internal fun parseHeaderLines(raw: String): Map<String, String> = buildMap {
     }
 }
 
-private val HTTP_METHODS = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
-internal const val MAX_INLINE_REPLAY_BODY_CHARS = 32_768
-
-internal fun isLargeReplayBody(body: String?): Boolean =
-    (body?.length ?: 0) > MAX_INLINE_REPLAY_BODY_CHARS
-
 internal fun restoreRedactedReplayHeaders(
     headers: Map<String, String>,
     originalHeaders: Map<String, String>,
@@ -82,16 +94,19 @@ internal fun restoreRedactedReplayHeaders(
     } else {
         originalHeaders.entries
             .firstOrNull { (originalKey, originalValue) ->
-                (originalKey.equals(other = key, ignoreCase = true)) &&
+                (originalKey.equalsIgnoreCase(other = key)) &&
                     (originalValue != AppTraceConstants.REDACTED_PLACEHOLDER)
             }
             ?.value ?: value
     }
 }
 
+private fun String.equalsIgnoreCase(other: String): Boolean =
+    this.equals(other = other, ignoreCase = true)
+
 /**
  * Standalone **Replay** tab for [com.apptrace.feature.detail.network.ui.NetworkDetailContent].
- * Allows developers to edit Method, URL, Headers, and Body and re-send the request live.
+ * Matches Stitch spec with method/URL row, structured header pairs with Add/Remove, JSON format, and sticky Send button.
  */
 @Composable
 internal fun ReplayTabContent(
@@ -109,12 +124,17 @@ internal fun ReplayTabContent(
     }
     var method by remember(key1 = log.id) { mutableStateOf(value = log.method.uppercase()) }
     var url by remember(key1 = log.id) { mutableStateOf(value = log.url) }
-    var headersText by remember(key1 = log.id, key2 = log.requestHeaders) {
-        mutableStateOf(
-            value = log.requestHeaders.entries
-                .joinToString(separator = "\n") { (k, v) -> "$k: $v" },
-        )
+
+    // Structured Header Rows
+    var headerCounter by remember { mutableStateOf(0L) }
+    val editableHeaders = remember(key1 = log.id, key2 = log.requestHeaders) {
+        mutableStateListOf<EditableHeaderRow>().apply {
+            log.requestHeaders.entries.forEach { (k, v) ->
+                add(EditableHeaderRow(id = headerCounter++, key = k, value = v))
+            }
+        }
     }
+
     val isLargeBody = remember(key1 = log.requestBody) { isLargeReplayBody(log.requestBody) }
     var useOriginalLargeBody by remember(key1 = log.id, key2 = isLargeBody) {
         mutableStateOf(value = isLargeBody)
@@ -125,187 +145,337 @@ internal fun ReplayTabContent(
     var isSending by remember { mutableStateOf(value = false) }
     var lastResult by remember { mutableStateOf<NetworkReplayResult?>(value = null) }
 
+    // Calculate whether form values have changed from original log
+    val initialHeadersText = remember(key1 = log.id, key2 = log.requestHeaders) {
+        log.requestHeaders.entries.joinToString(separator = "\n") { (k, v) -> "$k: $v" }
+    }
+    val currentHeadersText = remember(key1 = editableHeaders.toList()) {
+        editableHeaders.joinToString(separator = "\n") { row -> "${row.key}: ${row.value}" }
+    }
+    val isFormChanged = remember(
+        method,
+        url,
+        currentHeadersText,
+        body,
+        useOriginalLargeBody,
+    ) {
+        method != log.method.uppercase() ||
+            url != log.url ||
+            currentHeadersText != initialHeadersText ||
+            body != (if (isLargeBody) "" else log.requestBody.orEmpty()) ||
+            useOriginalLargeBody != isLargeBody
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(space = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(space = 16.dp),
             modifier = Modifier
                 .weight(weight = 1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(state = rememberScrollState())
                 .padding(all = 16.dp),
         ) {
-        Column(verticalArrangement = Arrangement.spacedBy(space = 2.dp)) {
-            Text(
-                text = "Replay & Edit Request",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.onSurface,
-            )
-            Text(
-                text = "Previous status: ${log.statusCode ?: log.error ?: "Pending"}" +
-                    (log.durationMs?.let { " (${it}ms)" } ?: ""),
-                fontSize = 12.sp,
-                color = palette.onSurfaceVariant,
-            )
-        }
-
-        CommonDropdownField(
-            label = "Method",
-            selectedValue = method,
-            options = methodOptions,
-            onOptionSelected = { method = it },
-            palette = palette,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        OutlinedTextField(
-            value = url,
-            onValueChange = { url = it },
-            label = { Text(text = "URL", fontSize = 11.sp) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        OutlinedTextField(
-            value = headersText,
-            onValueChange = { headersText = it },
-            label = { Text(text = "Headers (Key: Value per line)", fontSize = 11.sp) },
-            minLines = 2,
-            maxLines = 6,
-            textStyle = TextStyle(
-                fontFamily = FontFamily.Monospace,
-                fontSize = 12.sp,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        if (isLargeBody && useOriginalLargeBody) {
-            val sizeLabel = remember(key1 = log.requestBody) {
-                AppTraceFormat.bytes(size = (log.requestBody?.length ?: 0).toLong())
+            // Header Context Card
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(space = 2.dp)) {
+                    Text(
+                        text = "Replay & Edit Request",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.onSurface,
+                    )
+                    Text(
+                        text = "Previous: ${log.statusCode ?: log.error ?: "200 OK"}" +
+                            (log.durationMs?.let { " • ${it}ms" } ?: ""),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = palette.success,
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
+                        method = log.method.uppercase()
+                        url = log.url
+                        editableHeaders.clear()
+                        log.requestHeaders.entries.forEach { (k, v) ->
+                            editableHeaders.add(EditableHeaderRow(id = headerCounter++, key = k, value = v))
+                        }
+                        body = if (isLargeBody) "" else log.requestBody.orEmpty()
+                        useOriginalLargeBody = isLargeBody
+                        lastResult = null
+                    },
+                    enabled = isFormChanged,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.RestartAlt,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(end = 4.dp)
+                            .size(size = 14.dp),
+                    )
+                    Text(text = "Reset", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
             }
-            Surface(
-                shape = RoundedCornerShape(size = 10.dp),
-                color = palette.surfaceContainerLow,
-                border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+
+            HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant.copy(alpha = 0.6f))
+
+            // Method & URL Row matching Stitch spec grid
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
+                verticalAlignment = Alignment.Top,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-                    modifier = Modifier.padding(all = 12.dp),
+                    modifier = Modifier
+                        .width(width = 120.dp)
+                        .height(intrinsicSize = IntrinsicSize.Max),
+                ) {
+                    Text(text = "Method", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.onSurfaceVariant)
+                    CommonDropdownField(
+                        label = "",
+                        selectedValue = method,
+                        options = methodOptions,
+                        onOptionSelected = { method = it },
+                        palette = palette,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+                    modifier = Modifier.weight(weight = 1f),
+                ) {
+                    Text(text = "Request URL", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.onSurfaceVariant)
+                    OutlinedTextField(
+                        value = url,
+                        onValueChange = { url = it },
+                        placeholder = { Text("https://example.com/api", fontSize = 12.sp) },
+                        textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                        minLines = 2,
+                        maxLines = 3,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            // Structured Request Headers List Editor matching Stitch spec
+            Column(
+                verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = "Large request body ($sizeLabel) attached",
+                        text = "Headers (${editableHeaders.size})",
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.onSurface,
-                    )
-                    Text(
-                        text = "The full original payload will be sent on replay without loading it into the text editor.",
-                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
                         color = palette.onSurfaceVariant,
                     )
-                    TextButton(onClick = { useOriginalLargeBody = false }) {
+                    TextButton(
+                        onClick = {
+                            editableHeaders.add(EditableHeaderRow(id = headerCounter++, key = "", value = ""))
+                        },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = palette.primary,
+                            modifier = Modifier
+                                .padding(end = 4.dp)
+                                .size(size = 16.dp),
+                        )
                         Text(
-                            text = "Replace with custom body",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            text = "Add header",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
                             color = palette.primary,
                         )
                     }
                 }
-            }
-        } else {
-            val formattedBody = remember(key1 = body) {
-                if (body.length <= 50_000) tryFormatCommonPrettyJson(raw = body) else null
-            }
-            Row(
-                horizontalArrangement = Arrangement.End,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                TextButton(
-                    onClick = { formattedBody?.let { body = it } },
-                    enabled = (formattedBody != null) && (formattedBody != body),
-                ) {
-                    Text(text = "Format", fontSize = 12.sp)
+
+                editableHeaders.forEachIndexed { index, header ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        OutlinedTextField(
+                            value = header.key,
+                            onValueChange = { newKey ->
+                                editableHeaders[index] = header.copy(key = newKey)
+                            },
+                            placeholder = { Text("Header", fontSize = 12.sp) },
+                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                            singleLine = true,
+                            modifier = Modifier.weight(weight = 1f),
+                        )
+                        OutlinedTextField(
+                            value = header.value,
+                            onValueChange = { newVal ->
+                                editableHeaders[index] = header.copy(value = newVal)
+                            },
+                            placeholder = { Text("Value", fontSize = 12.sp) },
+                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                            singleLine = true,
+                            modifier = Modifier.weight(weight = 1f),
+                        )
+                        IconButton(
+                            onClick = { editableHeaders.removeAt(index) },
+                            modifier = Modifier.size(size = 36.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Remove Header",
+                                tint = palette.onSurfaceVariant,
+                                modifier = Modifier.size(size = 18.dp),
+                            )
+                        }
+                    }
                 }
             }
-            OutlinedTextField(
-                value = body,
-                onValueChange = { body = it },
-                label = { Text(text = "Body", fontSize = 11.sp) },
-                minLines = 3,
-                maxLines = 8,
-                textStyle = TextStyle(
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 12.sp,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (isLargeBody) {
-                TextButton(onClick = { useOriginalLargeBody = true }) {
+
+            // Request Body Editor
+            if (isLargeBody && useOriginalLargeBody) {
+                val sizeLabel = remember(key1 = log.requestBody) {
+                    AppTraceFormat.bytes(size = (log.requestBody?.length ?: 0).toLong())
+                }
+                Surface(
+                    shape = RoundedCornerShape(size = 8.dp),
+                    color = palette.surfaceContainerLow,
+                    border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+                        modifier = Modifier.padding(all = 12.dp),
+                    ) {
+                        Text(
+                            text = "Large request body ($sizeLabel) attached",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.onSurface,
+                        )
+                        Text(
+                            text = "The full original payload will be sent on replay without loading it into the text editor.",
+                            fontSize = 11.sp,
+                            color = palette.onSurfaceVariant,
+                        )
+                        TextButton(onClick = { useOriginalLargeBody = false }) {
+                            Text(
+                                text = "Replace with custom body",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.primary,
+                            )
+                        }
+                    }
+                }
+            } else {
+                val formattedBody = remember(key1 = body) {
+                    if (body.length <= 50_000) tryFormatCommonPrettyJson(raw = body) else null
+                }
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(text = "Body", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.onSurfaceVariant)
+                        TextButton(
+                            onClick = { formattedBody?.let { body = it } },
+                            enabled = (formattedBody != null) && (formattedBody != body),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DataObject,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .padding(end = 4.dp)
+                                    .size(size = 14.dp),
+                            )
+                            Text(text = "Format", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    OutlinedTextField(
+                        value = body,
+                        onValueChange = { body = it },
+                        placeholder = { Text("Optional payload (GET requests usually omit body)", fontSize = 12.sp) },
+                        textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                        minLines = 4,
+                        maxLines = 10,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            if (lastResult != null) {
+                val res = lastResult!!
+                val statusColor = if (res.isSuccess) palette.success else palette.error
+                Surface(
+                    shape = RoundedCornerShape(size = 8.dp),
+                    color = statusColor.copy(alpha = 0.08f),
+                    border = BorderStroke(width = 1.dp, color = statusColor.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Text(
-                        text = "Restore original large body",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.primary,
+                        text = res.summary(),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = statusColor,
+                        modifier = Modifier.padding(all = 12.dp),
                     )
                 }
             }
         }
 
-        if (lastResult != null) {
-            val res = lastResult!!
-            val statusColor = if (res.isSuccess) palette.success else palette.error
-            Surface(
-                shape = RoundedCornerShape(size = 10.dp),
-                color = statusColor.copy(alpha = 0.08f),
-                border = BorderStroke(width = 1.dp, color = statusColor.copy(alpha = 0.35f)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = res.summary(),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = statusColor,
-                    modifier = Modifier.padding(all = 12.dp),
-                )
-            }
-        }
-
-        }
-
-        Column(
+        // Sticky Bottom Action Bar matching Stitch spec
+        Surface(
+            color = palette.surface,
+            border = BorderStroke(width = 1.dp, color = palette.outlineVariant.copy(alpha = 0.6f)),
             modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(insets = WindowInsets.navigationBars.union(insets = WindowInsets.ime))
-                .background(color = palette.surface),
+                .windowInsetsPadding(insets = WindowInsets.navigationBars.union(insets = WindowInsets.ime)),
         ) {
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = palette.outlineVariant,
-            )
-            Row(
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(space = 4.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
-                CommonButton(
-                    text = if (isSending) "Sending..." else "Send Replay",
-                    palette = palette,
-                    enabled = !isSending && url.isNotBlank(),
+                Button(
                     onClick = {
-                        if (isSending) return@CommonButton
+                        if (isSending) return@Button
                         focusManager.clearFocus(force = true)
                         keyboardController?.hide()
                         isSending = true
                         scope.launch {
+                            val headerMap = buildMap {
+                                editableHeaders.forEach { row ->
+                                    val k = row.key.trim()
+                                    val v = row.value.trim()
+                                    if (k.isNotEmpty()) put(k, v)
+                                }
+                            }
                             val result = withContext(Dispatchers.IO) {
                                 NetworkReplayClient.replay(
                                     log = replayLog,
                                     overrideUrl = url.trim(),
                                     overrideMethod = method.trim().ifEmpty { log.method },
                                     overrideHeaders = restoreRedactedReplayHeaders(
-                                        headers = parseHeaderLines(headersText),
+                                        headers = headerMap,
                                         originalHeaders = replayLog.requestHeaders,
                                     ),
                                     overrideBody = if (isLargeBody && useOriginalLargeBody) {
@@ -319,8 +489,22 @@ internal fun ReplayTabContent(
                             isSending = false
                         }
                     },
+                    enabled = !isSending && url.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
-                )
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.Send,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .size(size = 18.dp),
+                    )
+                    Text(
+                        text = if (isSending) "Sending..." else "Send Replay",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }

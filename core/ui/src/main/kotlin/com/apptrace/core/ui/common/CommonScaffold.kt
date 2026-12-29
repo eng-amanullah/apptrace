@@ -1,14 +1,19 @@
 package com.apptrace.core.ui.common
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -27,20 +32,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.core.ui.theme.LocalAppTraceSettings
 import com.apptrace.core.ui.theme.SyncSystemBarIcons
 import com.apptrace.domain.model.AppTraceThemeMode
+import com.apptrace.domain.model.ItemPosition
 
 /**
  * Reusable top-level Scaffold matching the AppTrace Minimal (Chucker-style) shell:
  * - Light mode: solid primary (`#004CCD`) header with white text/icons.
  * - Dark mode: surface (`#191B24`) header with `#E1E1EE` text and hairline divider.
  * - Optional [headerBottomContent] slot for seamless underline tab bars or inline drawers.
+ * - Optional [showTopBar] flag (default = `true`) to toggle top app bar visibility.
+ * - Optional [showScrollJumpControls] flag (default = `false`) to automatically overlay jump controls aligned to user's setting.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,6 +66,11 @@ fun CommonScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     headerBottomContent: (@Composable () -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
+    showTopBar: Boolean = true,
+    showScrollJumpControls: Boolean = false,
+    listState: LazyListState? = null,
+    scrollState: ScrollState? = null,
+    fabPadding: Dp = 12.dp,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val headerBg = if (palette.isDark) palette.surface else palette.primary
@@ -71,95 +86,124 @@ fun CommonScaffold(
         modifier = modifier,
         containerColor = palette.surface,
         topBar = {
-            DisableSelection {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(color = headerBg),
-                ) {
-                TopAppBar(
-                    windowInsets = WindowInsets.statusBars,
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = headerBg,
-                        titleContentColor = headerFg,
-                        navigationIconContentColor = headerFg,
-                        actionIconContentColor = headerFg,
-                    ),
-                    navigationIcon = {
-                        if (onBackClick != null) {
-                            IconButton(onClick = onBackClick) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                    contentDescription = stringResource(id = R.string.apptrace_action_back),
-                                    tint = headerFg,
-                                )
-                            }
-                        }
-                    },
-                    title = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
-                        ) {
-                            if (titleLeading != null) {
-                                titleLeading()
-                            }
-                            Column(modifier = Modifier.weight(weight = 1f, fill = false)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-                                ) {
-                                    Text(
-                                        text = title,
-                                        fontWeight = if (onBackClick != null) FontWeight.SemiBold else FontWeight.Bold,
-                                        fontSize = if (onBackClick != null) 14.sp else 20.sp,
-                                        lineHeight = if (onBackClick != null) 18.sp else 24.sp,
-                                        color = headerFg,
-                                        maxLines = if (onBackClick != null) 2 else 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(weight = 1f, fill = false),
-                                    )
-                                    if (titleBadge != null) {
-                                        titleBadge()
-                                    }
-                                }
-                                if (!subtitle.isNullOrBlank()) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
-                                    ) {
-                                        if (subtitleLeading != null) {
-                                            subtitleLeading()
-                                        }
-                                        Text(
-                                            text = subtitle,
-                                            fontSize = 12.sp,
-                                            color = headerSubFg,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
+            if (showTopBar) {
+                DisableSelection {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(color = headerBg),
+                    ) {
+                        TopAppBar(
+                            windowInsets = WindowInsets.statusBars,
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = headerBg,
+                                titleContentColor = headerFg,
+                                navigationIconContentColor = headerFg,
+                                actionIconContentColor = headerFg,
+                            ),
+                            navigationIcon = {
+                                if (onBackClick != null) {
+                                    IconButton(onClick = onBackClick) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                            contentDescription = stringResource(id = R.string.apptrace_action_back),
+                                            tint = headerFg,
                                         )
                                     }
                                 }
-                            }
+                            },
+                            title = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
+                                ) {
+                                    if (titleLeading != null) {
+                                        titleLeading()
+                                    }
+                                    Column(modifier = Modifier.weight(weight = 1f, fill = false)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                        ) {
+                                            Text(
+                                                text = title,
+                                                fontWeight = if (onBackClick != null) FontWeight.SemiBold else FontWeight.Bold,
+                                                fontSize = if (onBackClick != null) 14.sp else 20.sp,
+                                                lineHeight = if (onBackClick != null) 18.sp else 24.sp,
+                                                color = headerFg,
+                                                maxLines = if (onBackClick != null) 2 else 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(weight = 1f, fill = false),
+                                            )
+                                            if (titleBadge != null) {
+                                                titleBadge()
+                                            }
+                                        }
+                                        if (!subtitle.isNullOrBlank()) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
+                                            ) {
+                                                if (subtitleLeading != null) {
+                                                    subtitleLeading()
+                                                }
+                                                Text(
+                                                    text = subtitle,
+                                                    fontSize = 12.sp,
+                                                    color = headerSubFg,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            actions = actions,
+                        )
+                        if (headerBottomContent != null) {
+                            headerBottomContent()
                         }
-                    },
-                    actions = actions,
-                )
-                if (headerBottomContent != null) {
-                    headerBottomContent()
-                }
-                if (palette.isDark) {
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = palette.outlineVariant,
-                    )
-                }
+                        if (palette.isDark) {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = palette.outlineVariant,
+                            )
+                        }
+                    }
                 }
             }
         },
         bottomBar = { DisableSelection { bottomBar() } },
-        content = content,
-    )
+    ) { innerPadding ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            content(innerPadding)
+            if (showScrollJumpControls) {
+                val jumpAlignment = rememberJumpAlignment()
+                val effectivePosition = LocalAppTraceSettings.current.actionItemPosition
+                val topPad = if (effectivePosition == ItemPosition.TOP) fabPadding + innerPadding.calculateTopPadding() else 0.dp
+                val botPad = if (effectivePosition == ItemPosition.BOTTOM) fabPadding + innerPadding.calculateBottomPadding() else 0.dp
+
+                if (listState != null) {
+                    CommonScrollJumpControls(
+                        listState = listState,
+                        palette = palette,
+                        modifier = Modifier
+                            .align(alignment = jumpAlignment)
+                            .padding(top = topPad, bottom = botPad, end = fabPadding),
+                    )
+                } else if (scrollState != null) {
+                    CommonScrollJumpControls(
+                        scrollState = scrollState,
+                        palette = palette,
+                        modifier = Modifier
+                            .align(alignment = jumpAlignment)
+                            .padding(top = topPad, bottom = botPad, end = fabPadding),
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Preview(name = "CommonScaffold — Light", showBackground = true, widthDp = 390, heightDp = 240)

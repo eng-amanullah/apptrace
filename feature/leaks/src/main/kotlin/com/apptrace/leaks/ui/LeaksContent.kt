@@ -84,11 +84,16 @@ fun LeaksContent(
         else -> "${leaks.size} leaks detected"
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(color = palette.surface),
+    com.apptrace.core.ui.common.CommonScaffold(
+        title = "Leaks",
+        palette = palette,
+        showTopBar = false,
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(color = palette.surface),
+        ) {
         CommonSummaryBar(
             title = summaryTitle,
             titleColor = if (leaks.isNotEmpty()) palette.error else palette.onSurfaceVariant,
@@ -136,7 +141,11 @@ fun LeaksContent(
             val groupedLeaks = remember(key1 = leaks, key2 = groupEnabled) {
                 if (groupEnabled) leaks.groupBy { it.className }.entries.toList() else emptyList()
             }
-            CommonScrollJumpBox(listState = listState, palette = palette) {
+            CommonScrollJumpBox(
+                listState = listState,
+                palette = palette,
+                showScrollJumpControls = true,
+            ) {
                 LazyColumn(
                     state = listState,
                     contentPadding = PaddingValues(all = 0.dp),
@@ -222,6 +231,7 @@ fun LeaksContent(
                 }
             }
         }
+    }
     }
 }
 

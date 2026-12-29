@@ -286,6 +286,7 @@ fun DbTableDetailScreen(
         CommonScrollJumpBox(
             listState = listState,
             palette = palette,
+            showScrollJumpControls = true,
             modifier = Modifier
                 .background(color = palette.surface)
                 .padding(paddingValues = innerPadding),

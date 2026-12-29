@@ -17,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -26,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
-import com.apptrace.core.ui.common.CommonScrollJumpControls
 import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.verticalScrollScrollbar
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -55,13 +53,13 @@ internal fun MinimalHeadersSection(
     }
     val expanded = expandedOverride ?: localExpanded
     val expandedKeys = rememberSaveable(label, saver = SaveableBooleanMap.saver) {
-        mutableStateMapOf<String, Boolean>()
+        mutableStateMapOf()
     }
     val filtered = remember(key1 = headers, key2 = searchQuery) {
         if (searchQuery.isBlank()) headers.entries.toList()
         else headers.entries.filter {
             it.key.containsIgnoreCase(other = searchQuery) ||
-                it.value.containsIgnoreCase(other = searchQuery)
+                    it.value.containsIgnoreCase(other = searchQuery)
         }
     }
 
@@ -136,15 +134,6 @@ internal fun MinimalHeadersSection(
                             HorizontalDivider(
                                 thickness = 1.dp,
                                 color = palette.outlineVariant.copy(alpha = 0.6f),
-                            )
-                        }
-                        if (maxExpandedHeight != null) {
-                            CommonScrollJumpControls(
-                                scrollState = headerScrollState,
-                                palette = palette,
-                                modifier = Modifier
-                                    .align(alignment = Alignment.CenterEnd)
-                                    .padding(end = 10.dp),
                             )
                         }
                     }

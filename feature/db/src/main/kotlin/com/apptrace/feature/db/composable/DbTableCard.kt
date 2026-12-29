@@ -89,6 +89,7 @@ fun DbTableCard(
     CommonScrollJumpBox(
         listState = listState,
         palette = palette,
+        showScrollJumpControls = true,
         modifier = modifier,
     ) {
         LazyColumn(

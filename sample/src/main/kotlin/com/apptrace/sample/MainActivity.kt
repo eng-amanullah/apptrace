@@ -287,6 +287,19 @@ class MainActivity : FragmentActivity() {
                         )
                         .build()
 
+                    path.endsWith("/demo/deeplinks") -> Response.Builder()
+                        .request(request = req)
+                        .protocol(protocol = Protocol.HTTP_1_1)
+                        .code(code = 200)
+                        .message(message = "OK")
+                        .header(name = "Content-Type", value = "application/json;charset=UTF-8")
+                        .header(name = "Location", value = "apptrace://sample/details?id=777")
+                        .body(
+                            body = """{"status":"success","redirect_url":"apptrace://sample/checkout?orderId=9901","promo_link":"gpretail://offer/summer_deal","web_link":"https://example.com/products/42"}"""
+                                .toResponseBody(contentType = jsonMediaType),
+                        )
+                        .build()
+
                     else -> Response.Builder()
                         .request(request = req)
                         .protocol(protocol = Protocol.HTTP_1_1)
@@ -310,6 +323,7 @@ class MainActivity : FragmentActivity() {
 
         AppTrace.init(context = this)
         installLeakWatcherIfAvailable()
+        handleIncomingDeeplink(intent = intent)
         val statusInitial = getString(CoreUiR.string.apptrace_sample_status_initial)
         val statusLoggedCrash = getString(CoreUiR.string.apptrace_sample_status_logged_crash)
         val statusLoggedAnr = getString(CoreUiR.string.apptrace_sample_status_logged_anr)
@@ -318,6 +332,12 @@ class MainActivity : FragmentActivity() {
         setContent {
             val scope = rememberCoroutineScope()
             var status by remember { mutableStateOf(value = statusInitial) }
+
+            LaunchedEffect(key1 = intent) {
+                intent?.data?.let { uri ->
+                    status = "Navigated via Deeplink: $uri"
+                }
+            }
 
             fun triggerDemoRequest(label: String, request: Request) {
                 scope.launch {
@@ -758,7 +778,7 @@ class MainActivity : FragmentActivity() {
                                 "Plain Text" to "https://api.example.com/demo/plain",
                                 "Broken JSON" to "https://api.example.com/demo/broken-json",
                                 "Offline Err" to "https://api.example.com/demo/offline",
-                                "Reset Err" to "https://api.example.com/demo/reset",
+                                "Deeplinks API" to "https://api.example.com/demo/deeplinks",
                             )
                             extraScenarios.chunked(size = 2).forEach { pair ->
                                 Row(
@@ -776,6 +796,41 @@ class MainActivity : FragmentActivity() {
                                             Text(text = label)
                                         }
                                     }
+                                }
+                            }
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            Text(
+                                text = "Deeplink Navigation Testing",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val intent = android.content.Intent(
+                                            android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse("apptrace://sample/checkout?orderId=9901"),
+                                        )
+                                        startActivity(intent)
+                                    },
+                                    modifier = Modifier.weight(weight = 1f),
+                                ) {
+                                    Text(text = "AppTrace Scheme")
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        val intent = android.content.Intent(
+                                            android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse("gpretail://offer/summer_deal"),
+                                        )
+                                        startActivity(intent)
+                                    },
+                                    modifier = Modifier.weight(weight = 1f),
+                                ) {
+                                    Text(text = "GPRetail Scheme")
                                 }
                             }
                             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
@@ -1115,6 +1170,17 @@ class MainActivity : FragmentActivity() {
         }
     }
 }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingDeeplink(intent = intent)
+    }
+
+    private fun handleIncomingDeeplink(intent: android.content.Intent) {
+        val uri = intent.data ?: return
+        android.util.Log.d("SampleDeeplink", "Received deeplink intent: $uri")
+    }
 
     private fun seedDemoData() {
         val now = System.currentTimeMillis()

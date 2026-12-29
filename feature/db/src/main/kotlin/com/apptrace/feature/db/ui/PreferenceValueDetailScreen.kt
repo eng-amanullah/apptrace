@@ -67,59 +67,11 @@ import com.apptrace.feature.inspector.mvi.InspectorIntent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
+import com.apptrace.feature.db.model.PrefTreeRow
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-
-private sealed class PrefTreeRow {
-    abstract val stableKey: String
-    abstract val depth: Int
-    abstract val searchText: String
-
-    data class ContainerStart(
-        override val stableKey: String,
-        val path: String,
-        val keyName: String?,
-        val isObject: Boolean,
-        val count: Int,
-        val isLast: Boolean,
-        val isCollapsed: Boolean,
-        override val depth: Int,
-    ) : PrefTreeRow() {
-        override val searchText: String = keyName.orEmpty()
-    }
-
-    data class ContainerEnd(
-        override val stableKey: String,
-        val isObject: Boolean,
-        val isLast: Boolean,
-        override val depth: Int,
-    ) : PrefTreeRow() {
-        override val searchText: String = ""
-    }
-
-    data class Primitive(
-        override val stableKey: String,
-        val keyName: String?,
-        val element: JsonPrimitive,
-        val isLast: Boolean,
-        override val depth: Int,
-    ) : PrefTreeRow() {
-        val formattedValue: String = if (element is JsonNull) {
-            "null"
-        } else if (element.isString) {
-            "\"${element.content}\""
-        } else {
-            element.content
-        }
-        override val searchText: String = if (keyName != null) {
-            "\"$keyName\": $formattedValue"
-        } else {
-            formattedValue
-        }
-    }
-}
 
 private fun flattenPrefJson(
     element: JsonElement,
@@ -539,6 +491,7 @@ fun PreferenceValueDetailScreen(
                 CommonScrollJumpBox(
                     listState = listState,
                     palette = palette,
+                    showScrollJumpControls = true,
                     modifier = Modifier.weight(weight = 1f),
                 ) {
                     SelectionContainer(modifier = Modifier.fillMaxSize()) {

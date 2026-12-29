@@ -7,7 +7,7 @@ import org.objectweb.asm.Opcodes
 
 /**
  * ASM [ClassVisitor] that instruments `okhttp3.OkHttpClient$Builder.build()` in debug builds
- * so every [okhttp3.OkHttpClient] created by the host app (or libraries like Retrofit, Coil,
+ * so every [okhttp3.OkHttp Client] created by the host app (or libraries like Retrofit, Coil,
  * or Apollo) automatically attaches `AppTrace.INSTANCE.okhttpInterceptor()` with zero host code.
  *
  * Skips insertion if any interceptor from `com.apptrace.` is already present on the builder,

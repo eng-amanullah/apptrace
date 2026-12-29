@@ -293,6 +293,7 @@ object AppTrace {
                     redactSensitiveHeaders = state.settings.redactSensitiveHeaders,
                     redactedHeaders = config.redactedHeaders,
                     palette = palette,
+                    itemPosition = state.settings.actionItemPosition,
                     loadBodies = { log -> container.logRepository.loadBodies(log = log) },
                     onIntent = onIntent,
                 )

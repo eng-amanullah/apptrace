@@ -40,7 +40,9 @@ import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.core.ui.theme.LocalAppTraceSettings
 import com.apptrace.domain.model.AppTraceThemeMode
+import com.apptrace.domain.model.ItemPosition
 import kotlinx.coroutines.launch
 
 /**
@@ -301,6 +303,17 @@ fun CommonScrollJumpControls(
     }
 }
 
+/** Returns dynamic [Alignment] for scroll jump controls based on user settings or explicit [itemPosition]. */
+@Composable
+fun rememberJumpAlignment(itemPosition: ItemPosition? = null): Alignment {
+    val effective = itemPosition ?: LocalAppTraceSettings.current.actionItemPosition
+    return when (effective) {
+        ItemPosition.TOP -> Alignment.TopEnd
+        ItemPosition.CENTER -> Alignment.CenterEnd
+        ItemPosition.BOTTOM -> Alignment.BottomEnd
+    }
+}
+
 /**
  * Wraps any scrollable `LazyColumn` / `LazyList` content with a right-edge scrollbar
  * and a dual Jump-to-Top / Jump-to-Bottom pill control when the list is scrollable.
@@ -311,6 +324,8 @@ fun CommonScrollJumpBox(
     palette: AppTracePalette,
     modifier: Modifier = Modifier,
     fabPadding: Dp = 12.dp,
+    itemPosition: ItemPosition? = null,
+    showScrollJumpControls: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     Box(
@@ -323,13 +338,69 @@ fun CommonScrollJumpBox(
             ),
     ) {
         content()
-        CommonScrollJumpControls(
-            listState = listState,
-            palette = palette,
-            modifier = Modifier
-                .align(alignment = Alignment.CenterEnd)
-                .padding(end = fabPadding),
-        )
+        if (showScrollJumpControls) {
+            val effectivePosition = itemPosition ?: LocalAppTraceSettings.current.actionItemPosition
+            val jumpAlignment = when (effectivePosition) {
+                ItemPosition.TOP -> Alignment.TopEnd
+                ItemPosition.CENTER -> Alignment.CenterEnd
+                ItemPosition.BOTTOM -> Alignment.BottomEnd
+            }
+            CommonScrollJumpControls(
+                listState = listState,
+                palette = palette,
+                modifier = Modifier
+                    .align(alignment = jumpAlignment)
+                    .padding(
+                        top = if (effectivePosition == ItemPosition.TOP) fabPadding else 0.dp,
+                        bottom = if (effectivePosition == ItemPosition.BOTTOM) fabPadding else 0.dp,
+                        end = fabPadding,
+                    ),
+            )
+        }
+    }
+}
+
+/**
+ * Overload of [CommonScrollJumpBox] for `verticalScroll` containers backed by [ScrollState].
+ */
+@Composable
+fun CommonScrollJumpBox(
+    scrollState: ScrollState,
+    palette: AppTracePalette,
+    modifier: Modifier = Modifier,
+    fabPadding: Dp = 12.dp,
+    itemPosition: ItemPosition? = null,
+    showScrollJumpControls: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScrollScrollbar(
+                state = scrollState,
+                color = palette.primary,
+            ),
+    ) {
+        content()
+        if (showScrollJumpControls) {
+            val effectivePosition = itemPosition ?: LocalAppTraceSettings.current.actionItemPosition
+            val jumpAlignment = when (effectivePosition) {
+                ItemPosition.TOP -> Alignment.TopEnd
+                ItemPosition.CENTER -> Alignment.CenterEnd
+                ItemPosition.BOTTOM -> Alignment.BottomEnd
+            }
+            CommonScrollJumpControls(
+                scrollState = scrollState,
+                palette = palette,
+                modifier = Modifier
+                    .align(alignment = jumpAlignment)
+                    .padding(
+                        top = if (effectivePosition == ItemPosition.TOP) fabPadding else 0.dp,
+                        bottom = if (effectivePosition == ItemPosition.BOTTOM) fabPadding else 0.dp,
+                        end = fabPadding,
+                    ),
+            )
+        }
     }
 }
 

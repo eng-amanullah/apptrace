@@ -123,11 +123,16 @@ fun RecompositionContent(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(color = palette.surface),
+    com.apptrace.core.ui.common.CommonScaffold(
+        title = "Recompositions",
+        palette = palette,
+        showTopBar = false,
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(color = palette.surface),
+        ) {
         RecompositionFilterRow(
             filters = filters,
             activeFilter = activeFilter,
@@ -193,7 +198,11 @@ fun RecompositionContent(
                         emptyList()
                     }
                 }
-                CommonScrollJumpBox(listState = listState, palette = palette) {
+                CommonScrollJumpBox(
+                    listState = listState,
+                    palette = palette,
+                    showScrollJumpControls = true,
+                ) {
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(all = 0.dp),
@@ -285,6 +294,7 @@ fun RecompositionContent(
             },
             onDismissRequest = { selectedEntry = null },
         )
+    }
     }
 }
 

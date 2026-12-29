@@ -12,6 +12,13 @@ enum class BubbleDockPosition {
 }
 
 @Serializable
+enum class ItemPosition(val label: String) {
+    TOP(label = "Top"),
+    CENTER(label = "Center"),
+    BOTTOM(label = "Bottom"),
+}
+
+@Serializable
 enum class AppTraceThemeMode {
     SYSTEM,
     LIGHT,
@@ -83,5 +90,6 @@ data class AppTraceSettings(
     val groupLogcatItemsEnabled: Boolean = false,
     val groupCurlItemsEnabled: Boolean = false,
     val bubbleDockPosition: BubbleDockPosition = BubbleDockPosition.BOTTOM_RIGHT,
+    val actionItemPosition: ItemPosition = ItemPosition.CENTER,
     val networkSimulationMode: NetworkSimulationMode = NetworkSimulationMode.NONE,
 )

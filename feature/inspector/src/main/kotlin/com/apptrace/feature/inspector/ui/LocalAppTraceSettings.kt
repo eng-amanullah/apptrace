@@ -1,10 +1,4 @@
 package com.apptrace.feature.inspector.ui
 
-import androidx.compose.runtime.compositionLocalOf
-import com.apptrace.domain.model.AppTraceSettings
-
-/**
- * Provides live [AppTraceSettings] to Device Studio plugins (e.g. Lifecycle, Compose)
- * without coupling plugin signatures directly to `InspectorStore`.
- */
-val LocalAppTraceSettings = compositionLocalOf { AppTraceSettings() }
+/** Re-export for backward compatibility across inspector plugins. */
+val LocalAppTraceSettings = com.apptrace.core.ui.theme.LocalAppTraceSettings

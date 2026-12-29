@@ -30,17 +30,7 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
-
-/**
- * Lightweight UI item rendered inside [StudioMoreToolsSheet].
- */
-internal data class StudioMoreToolItem(
-    val key: String,
-    val label: String,
-    val description: String,
-    val icon: ImageVector,
-    val selected: Boolean,
-)
+import com.apptrace.feature.inspector.model.StudioMoreToolItem
 
 /**
  * Bottom sheet displaying overflow Device Studio tools so the bottom navigation bar

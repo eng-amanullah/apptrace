@@ -16,7 +16,7 @@ import org.objectweb.asm.Opcodes
 class RecompositionClassVisitor(
     api: Int,
     nextVisitor: ClassVisitor,
-    private val internalClassName: String,
+    internalClassName: String,
 ) : ClassVisitor(api, nextVisitor) {
 
     private val tag: String = internalClassName

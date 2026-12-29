@@ -44,4 +44,5 @@ sealed interface InspectorIntent : MviIntent {
         val mimeType: String,
         val content: String,
     ) : InspectorIntent
+    data class OpenDeeplink(val url: String) : InspectorIntent
 }

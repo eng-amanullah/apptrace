@@ -36,6 +36,8 @@ internal fun CurlSavedTab(
     palette: AppTracePalette,
     onOpen: (StoredCurlRequest) -> Unit,
     onDeleteSelected: (Set<Long>) -> Unit,
+    onLoad: ((StoredCurlRequest) -> Unit)? = null,
+    onCopy: ((String) -> Unit)? = null,
 ) {
     var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -80,8 +82,6 @@ internal fun CurlSavedTab(
                 val onItemClick: (StoredCurlRequest) -> Unit = { item ->
                     if (selectedIds.isNotEmpty()) {
                         selectedIds = selectedIds.toggle(item.id)
-                    } else {
-                        onOpen(item)
                     }
                 }
                 val onItemLongClick: (StoredCurlRequest) -> Unit = { item ->
@@ -109,6 +109,9 @@ internal fun CurlSavedTab(
                             isSelected = item.id in selectedIds,
                             onClick = { onItemClick(item) },
                             onLongClick = { onItemLongClick(item) },
+                            onLoad = onLoad,
+                            onDelete = { target -> onDeleteSelected(setOf(target.id)) },
+                            onCopy = onCopy,
                         )
                     }
                 }

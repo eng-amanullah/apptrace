@@ -184,46 +184,63 @@ fun InspectorHubScreen(
                         content = effect.content,
                     )
                 }
+
+                is InspectorEffect.OpenDeeplink -> {
+                    runCatching {
+                        val uri = android.net.Uri.parse(effect.url)
+                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, uri).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(intent)
+                    }.onFailure {
+                        AppTraceMessageBus.show(
+                            text = "Unable to launch deeplink: ${effect.url}",
+                            isLong = true,
+                        )
+                    }
+                }
             }
         }
     }
 
     ProvideAppTraceLanguage(language = state.settings.language) {
         AppTraceTheme(themeMode = state.settings.themeMode) {
-            val palette = LocalAppTracePalette.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.apptrace.core.ui.theme.LocalAppTraceSettings provides effectiveState.settings,
+            ) {
+                val palette = LocalAppTracePalette.current
 
-            Box(modifier = androidx.compose.ui.Modifier.fillMaxSize()) {
-                val currentRoute = effectiveState.currentRoute
-                if (currentRoute != null) {
-                    routeStateHolder.SaveableStateProvider(
-                        key = currentRoute.saveableStateKey(),
-                    ) {
-                        routes.Render(
-                            route = currentRoute,
-                            state = effectiveState,
-                            palette = palette,
-                            onIntent = dispatch,
-                        )
+                Box(modifier = androidx.compose.ui.Modifier.fillMaxSize()) {
+                    val currentRoute = effectiveState.currentRoute
+                    if (currentRoute != null) {
+                        routeStateHolder.SaveableStateProvider(
+                            key = currentRoute.saveableStateKey(),
+                        ) {
+                            routes.Render(
+                                route = currentRoute,
+                                state = effectiveState,
+                                palette = palette,
+                                onIntent = dispatch,
+                            )
+                        }
+                    } else {
+                        routeStateHolder.SaveableStateProvider(key = "inspector-hub") {
+                            InspectorHubContent(
+                                state = effectiveState,
+                                hubState = hubState,
+                                title = title,
+                                showSettingsTab = showSettingsTab,
+                                palette = palette,
+                                feedTab = feedTab,
+                                mocksTab = mocksTab,
+                                dbTab = dbTab,
+                                curlTab = curlTab,
+                                settingsTab = settingsTab,
+                                onEvent = viewModel::onEvent,
+                                onIntent = dispatch,
+                            )
+                        }
                     }
-                } else {
-                    routeStateHolder.SaveableStateProvider(key = "inspector-hub") {
-                        InspectorHubContent(
-                            state = effectiveState,
-                            hubState = hubState,
-                            title = title,
-                            showSettingsTab = showSettingsTab,
-                            palette = palette,
-                            feedTab = feedTab,
-                            mocksTab = mocksTab,
-                            dbTab = dbTab,
-                            curlTab = curlTab,
-                            settingsTab = settingsTab,
-                            onEvent = viewModel::onEvent,
-                            onIntent = dispatch,
-                        )
-                    }
+                    AppTraceMessageHost(palette = palette)
                 }
-                AppTraceMessageHost(palette = palette)
             }
         }
     }

@@ -27,6 +27,7 @@ fun NetworkDetailScreen(
     redactSensitiveHeaders: Boolean = false,
     redactedHeaders: Set<String> = AppTraceConstants.DEFAULT_REDACTED_HEADERS,
     palette: AppTracePalette,
+    itemPosition: com.apptrace.domain.model.ItemPosition = com.apptrace.domain.model.ItemPosition.CENTER,
     loadBodies: (suspend (NetworkLog) -> NetworkLog)? = null,
     onIntent: (intent: InspectorIntent) -> Unit,
     viewModel: NetworkDetailViewModel = viewModel(),
@@ -105,6 +106,7 @@ fun NetworkDetailScreen(
         shareText = shareText,
         isLoadingBodies = isLoadingBodies,
         palette = palette,
+        itemPosition = itemPosition,
         onTabChanged = { index ->
             onIntent(InspectorIntent.SelectNetworkDetailTab(logId = resolvedLog.id, tabIndex = index))
         },

@@ -121,8 +121,13 @@ fun LifecycleEventsContent(
         }
     }
 
-    Column(
-        modifier = Modifier
+    com.apptrace.core.ui.common.CommonScaffold(
+        title = "Lifecycle",
+        palette = palette,
+        showTopBar = false,
+    ) {
+        Column(
+            modifier = Modifier
             .fillMaxSize()
             .background(color = palette.surface),
     ) {
@@ -165,7 +170,11 @@ fun LifecycleEventsContent(
                         emptyList()
                     }
                 }
-                CommonScrollJumpBox(listState = listState, palette = palette) {
+                CommonScrollJumpBox(
+                    listState = listState,
+                    palette = palette,
+                    showScrollJumpControls = true,
+                ) {
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(all = 0.dp),
@@ -260,6 +269,7 @@ fun LifecycleEventsContent(
             },
             onDismissRequest = { selectedEntry = null },
         )
+    }
     }
 }
 

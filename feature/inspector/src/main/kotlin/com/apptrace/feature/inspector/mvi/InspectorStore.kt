@@ -238,6 +238,10 @@ class InspectorStore(
                     content = intent.content,
                 ),
             )
+
+            is InspectorIntent.OpenDeeplink -> emitEffect(
+                effect = InspectorEffect.OpenDeeplink(url = intent.url),
+            )
         }
     }
 }

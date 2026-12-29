@@ -31,14 +31,14 @@ import com.apptrace.core.network.CurlParser
 import com.apptrace.core.network.NetworkReplayClient
 import com.apptrace.core.network.NetworkReplayResult
 import com.apptrace.core.ui.common.CommonButton
+import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.domain.model.NetworkLog
-import com.apptrace.feature.curl.navigation.CurlSavedRequestRoute
-import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.curl.data.CurlRequestStore
 import com.apptrace.feature.curl.data.StoredCurlRequest
+import com.apptrace.feature.inspector.mvi.InspectorIntent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -122,113 +122,126 @@ fun CurlScreen(
     )
     val selectedTabIndex = pagerState.currentPage.coerceIn(0, 1)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(color = palette.background),
+    CommonScaffold(
+        title = "cURL",
+        palette = palette,
+        showTopBar = false,
     ) {
-        CommonTabBar(
-            tabs = tabItems,
-            selectedIndex = selectedTabIndex,
-            palette = palette,
-            onTabSelected = { index ->
-                scope.launch {
-                    pagerState.animateScrollToPage(page = index)
-                }
-            },
-        )
-
-        HorizontalPager(
-            state = pagerState,
-            beyondViewportPageCount = 1,
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .weight(weight = 1f),
-        ) { page ->
-            if (page == 1) {
-                CurlSavedTab(
-                    history = history,
-                    groupByEndpoint = groupSavedCurls,
-                    palette = palette,
-                    onOpen = { item ->
-                        onIntent(
-                            InspectorIntent.PushRoute(
-                                route = CurlSavedRequestRoute(
-                                    id = item.id,
-                                    command = item.command,
-                                    state = item.state,
-                                    updatedAtMillis = item.updatedAtMillis,
-                                ),
-                            ),
-                        )
-                    },
-                    onDeleteSelected = { ids ->
-                        scope.launch {
-                            withContext(Dispatchers.IO) {
-                                ids.forEach(store::delete)
-                            }
-                            history = withContext(Dispatchers.IO) { store.list() }
-                        }
-                    },
-                )
-            } else {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(space = 12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(weight = 1f)
-                            .verticalScroll(state = rememberScrollState())
-                            .padding(all = 16.dp),
-                    ) {
-                        OutlinedTextField(
-                            value = curlInput,
-                            onValueChange = { curlInput = it },
-                            label = { Text(text = "Paste cURL command", fontSize = 11.sp) },
-                            placeholder = {
-                                Text(
-                                    text = "curl -X POST https://api.example.com/items -H \"Content-Type: application/json\" -d '{\"a\":1}'",
-                                    fontSize = 11.sp,
-                                )
-                            },
-                            minLines = 8,
-                            maxLines = 18,
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        if (parsedCurl != null) {
-                            Text(
-                                text = "${parsedCurl.method} ${parsedCurl.url} • ${parsedCurl.headers.size} header(s)",
-                                fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
-                                color = palette.success,
-                            )
-                        } else if (curlInput.isNotBlank()) {
-                            Text(
-                                text = "Could not find a valid http/https URL in cURL",
-                                fontSize = 11.sp,
-                                color = palette.error,
-                            )
-                        }
-                        lastResult?.let { result ->
-                            Text(
-                                text = result.summary(),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (result.isSuccess) palette.success else palette.error,
-                            )
-                        }
+                .fillMaxSize()
+                .background(color = palette.background),
+        ) {
+            CommonTabBar(
+                tabs = tabItems,
+                selectedIndex = selectedTabIndex,
+                palette = palette,
+                onTabSelected = { index ->
+                    scope.launch {
+                        pagerState.animateScrollToPage(page = index)
                     }
+                },
+            )
 
-                    CommonButton(
-                        text = if (isSending) "Sending..." else "Send cURL",
+            HorizontalPager(
+                state = pagerState,
+                beyondViewportPageCount = 1,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(weight = 1f),
+            ) { page ->
+                if (page == 1) {
+                    CurlSavedTab(
+                        history = history,
+                        groupByEndpoint = groupSavedCurls,
                         palette = palette,
-                        enabled = !isSending && parsedCurl != null,
-                        onClick = { sendCurl(curlInput) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                        onOpen = { item ->
+                            curlInput = item.command
+                            scope.launch { pagerState.animateScrollToPage(page = 0) }
+                        },
+                        onLoad = { item ->
+                            curlInput = item.command
+                            scope.launch { pagerState.animateScrollToPage(page = 0) }
+                        },
+                        onCopy = { command ->
+                            onIntent(
+                                InspectorIntent.CopyText(
+                                    label = "cURL Command",
+                                    text = command
+                                )
+                            )
+                        },
+                        onDeleteSelected = { ids ->
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    ids.forEach(store::delete)
+                                }
+                                history = withContext(Dispatchers.IO) { store.list() }
+                            }
+                        },
                     )
+                } else {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(space = 12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(weight = 1f)
+                                .verticalScroll(state = rememberScrollState())
+                                .padding(all = 16.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = curlInput,
+                                onValueChange = { curlInput = it },
+                                label = { Text(text = "Paste cURL command", fontSize = 11.sp) },
+                                placeholder = {
+                                    Text(
+                                        text = "curl -X POST https://api.example.com/items -H \"Content-Type: application/json\" -d '{\"a\":1}'",
+                                        fontSize = 11.sp,
+                                    )
+                                },
+                                minLines = 8,
+                                maxLines = 18,
+                                textStyle = TextStyle(
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 12.sp
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            if (parsedCurl != null) {
+                                Text(
+                                    text = "${parsedCurl.method} ${parsedCurl.url} • ${parsedCurl.headers.size} header(s)",
+                                    fontSize = 11.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = palette.success,
+                                )
+                            } else if (curlInput.isNotBlank()) {
+                                Text(
+                                    text = "Could not find a valid http/https URL in cURL",
+                                    fontSize = 11.sp,
+                                    color = palette.error,
+                                )
+                            }
+                            lastResult?.let { result ->
+                                Text(
+                                    text = result.summary(),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (result.isSuccess) palette.success else palette.error,
+                                )
+                            }
+                        }
+
+                        CommonButton(
+                            text = if (isSending) "Sending..." else "Send cURL",
+                            palette = palette,
+                            enabled = !isSending && parsedCurl != null,
+                            onClick = { sendCurl(curlInput) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                        )
+                    }
                 }
             }
         }

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -64,11 +63,16 @@ import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.export.HarFormatter
 import com.apptrace.domain.model.AppTraceThemeMode
+import com.apptrace.domain.model.ItemPosition
 import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.NetworkLog
+import com.apptrace.feature.detail.network.composable.DeeplinkExtractor
+import com.apptrace.feature.detail.network.composable.DeeplinksTabContent
 import com.apptrace.feature.detail.network.composable.DetailFetchProgressBar
 import com.apptrace.feature.detail.network.composable.DetailMockSaveBar
 import com.apptrace.feature.detail.network.composable.DetailMockTabContent
+import com.apptrace.feature.detail.network.composable.DetailSearchHeader
+import com.apptrace.feature.detail.network.composable.NetworkDetailTopBarActions
 import com.apptrace.feature.detail.network.composable.PayloadTabScreen
 import com.apptrace.feature.detail.network.composable.ReplayTabContent
 import com.apptrace.feature.detail.network.composable.overviewTabContent
@@ -96,11 +100,15 @@ fun NetworkDetailContent(
     shareText: String,
     isLoadingBodies: Boolean = false,
     palette: AppTracePalette,
+    itemPosition: ItemPosition = ItemPosition.CENTER,
     onTabChanged: (index: Int) -> Unit = {},
     onEvent: (event: NetworkDetailEvent) -> Unit,
     onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     val canShare = true
+    val detectedDeeplinks = remember(key1 = log.id, key2 = log.responseBody) {
+        DeeplinkExtractor.extractDeeplinks(log = log)
+    }
     val tabs = listOf(
         stringResource(id = R.string.apptrace_detail_tab_overview),
         stringResource(id = R.string.apptrace_detail_tab_request),
@@ -109,6 +117,11 @@ fun NetworkDetailContent(
             "${stringResource(id = R.string.apptrace_detail_tab_mock)} (${endpointMocks.size})"
         } else {
             stringResource(id = R.string.apptrace_detail_tab_mock)
+        },
+        if (detectedDeeplinks.isNotEmpty()) {
+            "Deeplinks (${detectedDeeplinks.size})"
+        } else {
+            "Deeplinks"
         },
         "Replay",
     )
@@ -129,6 +142,9 @@ fun NetworkDetailContent(
     val isMockTabLocked = (isLoadingBodies && log.responseBody == null) ||
             responsePayloadLoading ||
             isResponsePaginating
+    val isDeeplinkTabLocked = (isLoadingBodies && log.responseBody == null) ||
+            responsePayloadLoading ||
+            isResponsePaginating
     val reqBodyKey = log.requestBody?.length ?: -1
     var requestPayloadLoading by remember(key1 = log.id, key2 = reqBodyKey) {
         mutableStateOf(value = false)
@@ -145,13 +161,14 @@ fun NetworkDetailContent(
     val isReplayTabLocked = (isLoadingBodies && log.requestBody == null) ||
             requestPayloadLoading ||
             isRequestPaginating
-    val enabledTabIndices = remember(key1 = isMockTabLocked, key2 = isReplayTabLocked) {
+    val enabledTabIndices = remember(key1 = isMockTabLocked, key2 = isDeeplinkTabLocked, key3 = isReplayTabLocked) {
         buildList {
             add(0)
             add(1)
             add(2)
             if (!isMockTabLocked) add(3)
-            if (!isReplayTabLocked) add(4)
+            if (!isDeeplinkTabLocked) add(4)
+            if (!isReplayTabLocked) add(5)
         }
     }
     val initialPagerPage = enabledTabIndices.indexOf(initialTabIndex).takeIf { it >= 0 } ?: 0
@@ -297,45 +314,15 @@ fun NetworkDetailContent(
         },
         onBackClick = { onIntent(InspectorIntent.PopRoute) },
         actions = {
-            val actionTint = if (isTabLocked) headerIconTint.copy(alpha = 0.4f) else headerIconTint
-            IconButton(
-                onClick = { onEvent(NetworkDetailEvent.ToggleSearch) },
-                enabled = !isTabLocked,
-                modifier = Modifier.size(size = 40.dp),
-            ) {
-                Icon(
-                    imageVector = if (state.showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
-                    contentDescription = stringResource(id = R.string.apptrace_action_search),
-                    tint = actionTint,
-                    modifier = Modifier.size(size = 20.dp),
-                )
-            }
-            IconButton(
-                onClick = { onEvent(NetworkDetailEvent.CopyCurl(log = log, onIntent = onIntent)) },
-                enabled = !isTabLocked,
-                modifier = Modifier.size(size = 40.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.ContentCopy,
-                    contentDescription = stringResource(id = R.string.apptrace_action_copy_curl),
-                    tint = actionTint,
-                    modifier = Modifier.size(size = 20.dp),
-                )
-            }
-            IconButton(
-                onClick = { onEvent(NetworkDetailEvent.OpenShareSheet) },
-                enabled = !isTabLocked && canShare,
-                modifier = Modifier.size(size = 40.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Share,
-                    contentDescription = stringResource(id = R.string.apptrace_action_share),
-                    tint = if (!isTabLocked && canShare) headerIconTint else headerIconTint.copy(
-                        alpha = 0.4f
-                    ),
-                    modifier = Modifier.size(size = 20.dp),
-                )
-            }
+            NetworkDetailTopBarActions(
+                showSearch = state.showSearch,
+                isTabLocked = isTabLocked,
+                canShare = canShare,
+                headerIconTint = headerIconTint,
+                onToggleSearch = { onEvent(NetworkDetailEvent.ToggleSearch) },
+                onCopyCurl = { onEvent(NetworkDetailEvent.CopyCurl(log = log, onIntent = onIntent)) },
+                onOpenShare = { onEvent(NetworkDetailEvent.OpenShareSheet) },
+            )
         },
         headerBottomContent = {
             AnimatedVisibility(visible = state.showSearch) {
@@ -358,7 +345,7 @@ fun NetworkDetailContent(
                         label = label,
                         enabled = when (idx) {
                             3 -> !isMockTabLocked
-                            4 -> !isReplayTabLocked
+                            5 -> !isReplayTabLocked
                             else -> true
                         },
                     )
@@ -433,11 +420,13 @@ fun NetworkDetailContent(
         ) {
             if (state.showSearch) {
                 val trimmedQuery = effectiveSearchQuery.trim()
+
                 val activeVisibleCharCap = when (currentTabIndex) {
                     1 -> requestRawVisibleChars
                     2 -> responseRawVisibleChars
                     else -> Int.MAX_VALUE
                 }
+
                 @Suppress("ProduceStateDoesNotAssignValue")
                 val matchCount by produceState(
                     initialValue = if (trimmedQuery.isEmpty()) 0 else null,
@@ -451,7 +440,8 @@ fun NetworkDetailContent(
                     }
                     value = null
                     val compactQuery =
-                        trimmedQuery.replace(Regex(pattern = "\\s*:\\s*"), replacement = ":")
+                        trimmedQuery.replace(regex = Regex(pattern = "\\s*:\\s*"), replacement = ":")
+
                     value = withContext(context = Dispatchers.Default) {
                         fun String.countFlexible(): Int {
                             val exact = countMatchesIgnoreCase(query = trimmedQuery)
@@ -467,6 +457,7 @@ fun NetworkDetailContent(
                                 this
                             }
                         }
+
                         when (currentTabIndex) {
                             1 -> {
                                 var total = 0
@@ -503,92 +494,26 @@ fun NetworkDetailContent(
                     else -> matchCount ?: 0
                 }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(color = palette.surface),
-                ) {
-                    if (state.searchQuery.isNotBlank()) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
-                        ) {
-                            Text(
-                                text = when {
-                                    matchCount == null || state.searchQuery.trim() != trimmedQuery -> "Searching…"
-                                    resolvedMatchCount > 0 -> "${
-                                        activeMatchIndex.coerceAtMost(
-                                            resolvedMatchCount - 1
-                                        ) + 1
-                                    } / $resolvedMatchCount matches"
-
-                                    else -> "0 matches"
-                                },
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = if (resolvedMatchCount > 0) palette.primary else palette.onSurfaceVariant,
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        if (resolvedMatchCount > 0) {
-                                            activeMatchIndex =
-                                                (activeMatchIndex - 1 + resolvedMatchCount) % resolvedMatchCount
-                                            matchNavNonce++
-                                        }
-                                    },
-                                    enabled = resolvedMatchCount > 0,
-                                    modifier = Modifier.size(size = 32.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.KeyboardArrowUp,
-                                        contentDescription = "Previous match",
-                                        tint = if (resolvedMatchCount > 0) {
-                                            palette.onSurface
-                                        } else {
-                                            palette.onSurfaceVariant.copy(alpha = 0.4f)
-                                        },
-                                        modifier = Modifier.size(size = 20.dp),
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        if (resolvedMatchCount > 0) {
-                                            activeMatchIndex =
-                                                (activeMatchIndex + 1) % resolvedMatchCount
-                                            matchNavNonce++
-                                        }
-                                    },
-                                    enabled = resolvedMatchCount > 0,
-                                    modifier = Modifier.size(size = 32.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.KeyboardArrowDown,
-                                        contentDescription = "Next match",
-                                        tint = if (resolvedMatchCount > 0) {
-                                            palette.onSurface
-                                        } else {
-                                            palette.onSurfaceVariant.copy(alpha = 0.4f)
-                                        },
-                                        modifier = Modifier.size(size = 20.dp),
-                                    )
-                                }
-                            }
+                DetailSearchHeader(
+                    searchQuery = state.searchQuery,
+                    trimmedQuery = trimmedQuery,
+                    matchCount = matchCount,
+                    resolvedMatchCount = resolvedMatchCount,
+                    activeMatchIndex = activeMatchIndex,
+                    palette = palette,
+                    onPreviousMatch = {
+                        if (resolvedMatchCount > 0) {
+                            activeMatchIndex = (activeMatchIndex - 1 + resolvedMatchCount) % resolvedMatchCount
+                            matchNavNonce++
                         }
-                    }
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = palette.outlineVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
+                    },
+                    onNextMatch = {
+                        if (resolvedMatchCount > 0) {
+                            activeMatchIndex = (activeMatchIndex + 1) % resolvedMatchCount
+                            matchNavNonce++
+                        }
+                    },
+                )
             }
 
             HorizontalPager(
@@ -597,9 +522,11 @@ fun NetworkDetailContent(
                 beyondViewportPageCount = (pagerState.pageCount - 1).coerceAtLeast(minimumValue = 0),
                 modifier = Modifier.weight(weight = 1f),
             ) { pagerPage ->
-                val page = enabledTabIndices.getOrElse(pagerPage) { 0 }
+                val page = enabledTabIndices.getOrElse(index = pagerPage) { 0 }
+
                 if (page == 1 || page == 2) {
                     val isRequest = page == 1
+
                     PayloadTabScreen(
                         label = if (isRequest) "Request" else "Response",
                         headers = if (isRequest) log.requestHeaders else log.responseHeaders,
@@ -612,6 +539,7 @@ fun NetworkDetailContent(
                             scope.launch { pagerState.scrollToPage(page = idx) }
                         },
                         isHydratingBody = isLoadingBodies && (if (isRequest) log.requestBody == null else log.responseBody == null),
+                        isLoadingBodies = isLoadingBodies,
                         rawVisibleCharCount = if (isRequest) requestRawVisibleChars else responseRawVisibleChars,
                         onRawPaginationChange = { shown, total ->
                             if (isRequest) {
@@ -657,8 +585,37 @@ fun NetworkDetailContent(
                     return@HorizontalPager
                 }
 
+                if (page == 4) {
+                    if (!isDeeplinkTabLocked) {
+                        DeeplinksTabContent(
+                            deeplinks = detectedDeeplinks,
+                            palette = palette,
+                            onIntent = onIntent,
+                            isLoading = isDeeplinkTabLocked,
+                            itemPosition = itemPosition,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    return@HorizontalPager
+                }
+
+                if (page == 5) {
+                    if (!isReplayTabLocked) {
+                        ReplayTabContent(
+                            log = log,
+                            replayLog = replayLog,
+                            palette = palette,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    return@HorizontalPager
+                }
+
                 val pageListState = rememberLazyListState()
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                ) {
                     LazyColumn(
                         state = pageListState,
                         contentPadding = PaddingValues(all = 16.dp),
@@ -739,19 +696,6 @@ fun NetworkDetailContent(
                                                     )
                                                 )
                                             },
-                                        )
-                                    }
-                                }
-                            }
-
-                            4 -> {
-                                if (!isReplayTabLocked) {
-                                    item(key = "detail_replay_tab") {
-                                        ReplayTabContent(
-                                            log = log,
-                                            replayLog = replayLog,
-                                            palette = palette,
-                                            modifier = Modifier.fillParentMaxHeight(),
                                         )
                                     }
                                 }

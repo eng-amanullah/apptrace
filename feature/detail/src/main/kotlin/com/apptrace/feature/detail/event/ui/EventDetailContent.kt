@@ -251,7 +251,11 @@ fun EventDetailContent(
                 // SUMMARY TAB
                 "summary" -> {
                     val summaryListState = rememberLazyListState()
-                    CommonScrollJumpBox(listState = summaryListState, palette = palette) {
+                    CommonScrollJumpBox(
+                        listState = summaryListState,
+                        palette = palette,
+                        showScrollJumpControls = true,
+                    ) {
                         LazyColumn(
                             state = summaryListState,
                             contentPadding = PaddingValues(all = 16.dp),
@@ -439,7 +443,11 @@ fun EventDetailContent(
                 "stack" -> {
                     val displayedLines = if (appFramesOnly) appStackLines else allStackLines
                     val stackListState = rememberLazyListState()
-                    CommonScrollJumpBox(listState = stackListState, palette = palette) {
+                    CommonScrollJumpBox(
+                        listState = stackListState,
+                        palette = palette,
+                        showScrollJumpControls = true,
+                    ) {
                         LazyColumn(
                             state = stackListState,
                             contentPadding = PaddingValues(all = 16.dp),
@@ -643,7 +651,11 @@ fun EventDetailContent(
                     val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
 
                     val threadsListState = rememberLazyListState()
-                    CommonScrollJumpBox(listState = threadsListState, palette = palette) {
+                    CommonScrollJumpBox(
+                        listState = threadsListState,
+                        palette = palette,
+                        showScrollJumpControls = true,
+                    ) {
                         LazyColumn(
                             state = threadsListState,
                             contentPadding = PaddingValues(all = 0.dp),

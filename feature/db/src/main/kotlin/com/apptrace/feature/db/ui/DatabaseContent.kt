@@ -41,8 +41,9 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonCardListShimmer
 import com.apptrace.core.ui.common.CommonEmptyState
-import com.apptrace.core.ui.common.CommonScrollJumpBox
+import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonSummaryBar
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
@@ -53,10 +54,8 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
 import com.apptrace.feature.db.contract.DatabaseEvent
-import com.apptrace.feature.db.contract.DatabaseState
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.navigation.DbTableDetailRoute
-import com.apptrace.core.ui.common.CommonCardListShimmer
 import kotlinx.coroutines.launch
 
 /**
@@ -69,12 +68,8 @@ fun DatabaseContent(
     preferenceTables: List<DbTable>,
     initialTabIndex: Int = 0,
     dbSearch: String,
-    revealedTables: Set<String>,
     isLoading: Boolean = false,
-    uiState: DatabaseState,
     palette: AppTracePalette,
-    filterRows: (DbTable, String) -> List<Map<String, String?>>,
-    isTableMasked: (DbTable, Set<String>) -> Boolean,
     onRefreshDb: () -> Unit,
     onTabChanged: (index: Int) -> Unit = {},
     onEvent: (event: DatabaseEvent) -> Unit,
@@ -93,107 +88,120 @@ fun DatabaseContent(
         stringResource(id = R.string.apptrace_db_tab_preference, preferenceTables.size),
     )
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(color = palette.surface),
+    CommonScaffold(
+        title = "Database",
+        palette = palette,
+        showTopBar = false,
     ) {
-        CommonTabBar(
-            tabs = tabs.map { label -> CommonTabItem(label = label) },
-            selectedIndex = categoryPagerState.currentPage,
-            palette = palette,
-            onTabSelected = { index ->
-                scope.launch { categoryPagerState.scrollToPage(page = index) }
-            },
-        )
-
-        HorizontalPager(
-            state = categoryPagerState,
-            beyondViewportPageCount = (categoryPagerState.pageCount - 1).coerceAtLeast(minimumValue = 0),
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .weight(weight = 1f),
-        ) { pageIndex ->
-            val isPrefs = pageIndex == 1
-            val tables = if (isPrefs) preferenceTables else localDbTables
-            val visibleTables = remember(tables, dbSearch) {
-                val query = dbSearch.trim()
-                if (query.isEmpty()) {
-                    tables
-                } else {
-                    tables.filter { table ->
-                        table.name.containsIgnoreCase(query) ||
-                            table.effectiveColumns.any { it.containsIgnoreCase(query) } ||
-                            table.rows.any { row ->
-                                row.any { (key, value) ->
-                                    key.containsIgnoreCase(query) || value?.containsIgnoreCase(query) == true
-                                }
-                            }
-                    }
-                }
-            }
+                .fillMaxSize()
+                .background(color = palette.surface),
+        ) {
+            CommonTabBar(
+                tabs = tabs.map { label -> CommonTabItem(label = label) },
+                selectedIndex = categoryPagerState.currentPage,
+                palette = palette,
+                onTabSelected = { index ->
+                    scope.launch { categoryPagerState.scrollToPage(page = index) }
+                },
+            )
 
-            if (tables.isEmpty() && isLoading) {
-                CommonCardListShimmer(palette = palette)
-            } else if (visibleTables.isEmpty()) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(color = palette.surface),
-                ) {
-                    CommonEmptyState(
-                        icon = Icons.Rounded.Storage,
-                        title = if (dbSearch.isNotBlank()) {
-                            stringResource(id = R.string.apptrace_no_matching_actions)
-                        } else if (isPrefs) {
-                            stringResource(id = R.string.apptrace_db_no_preferences)
-                        } else {
-                            stringResource(id = R.string.apptrace_no_db_tables)
-                        },
-                        subtitle = if (dbSearch.isNotBlank()) {
-                            "Try clearing your search filter."
-                        } else if (isPrefs) {
-                            stringResource(id = R.string.apptrace_db_no_preferences_subtitle)
-                        } else {
-                            stringResource(id = R.string.apptrace_db_no_tables_subtitle)
-                        },
-                        palette = palette,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    TextButton(onClick = onRefreshDb) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .padding(end = 6.dp)
-                                .size(size = 16.dp),
+            HorizontalPager(
+                state = categoryPagerState,
+                beyondViewportPageCount = (categoryPagerState.pageCount - 1).coerceAtLeast(
+                    minimumValue = 0
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(weight = 1f),
+            ) { pageIndex ->
+                val isPrefs = pageIndex == 1
+                val tables = if (isPrefs) preferenceTables else localDbTables
+                val visibleTables = remember(tables, dbSearch) {
+                    val query = dbSearch.trim()
+                    if (query.isEmpty()) {
+                        tables
+                    } else {
+                        tables.filter { table ->
+                            table.name.containsIgnoreCase(query) ||
+                                    table.effectiveColumns.any { it.containsIgnoreCase(query) } ||
+                                    table.rows.any { row ->
+                                        row.any { (key, value) ->
+                                            key.containsIgnoreCase(query) || value?.containsIgnoreCase(
+                                                query
+                                            ) == true
+                                        }
+                                    }
+                        }
+                    }
+                }
+
+                if (tables.isEmpty() && isLoading) {
+                    CommonCardListShimmer(palette = palette)
+                } else if (visibleTables.isEmpty()) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(color = palette.surface),
+                    ) {
+                        CommonEmptyState(
+                            icon = Icons.Rounded.Storage,
+                            title = if (dbSearch.isNotBlank()) {
+                                stringResource(id = R.string.apptrace_no_matching_actions)
+                            } else if (isPrefs) {
+                                stringResource(id = R.string.apptrace_db_no_preferences)
+                            } else {
+                                stringResource(id = R.string.apptrace_no_db_tables)
+                            },
+                            subtitle = if (dbSearch.isNotBlank()) {
+                                "Try clearing your search filter."
+                            } else if (isPrefs) {
+                                stringResource(id = R.string.apptrace_db_no_preferences_subtitle)
+                            } else {
+                                stringResource(id = R.string.apptrace_db_no_tables_subtitle)
+                            },
+                            palette = palette,
+                            modifier = Modifier.fillMaxWidth(),
                         )
-                        Text(text = stringResource(id = R.string.apptrace_refresh))
+                        TextButton(onClick = onRefreshDb) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .padding(end = 6.dp)
+                                    .size(size = 16.dp),
+                            )
+                            Text(text = stringResource(id = R.string.apptrace_refresh))
+                        }
                     }
-                }
-            } else {
-                val totalRows = visibleTables.sumOf { it.rows.size }
-                val listState = rememberLazyListState()
-                var visibleCount by remember(key1 = pageIndex, key2 = visibleTables.size) {
-                    mutableIntStateOf(value = AppTraceConstants.DEFAULT_PAGE_SIZE)
-                }
-                val pagedTables = remember(key1 = tables, key2 = visibleCount) {
-                    visibleTables.take(n = visibleCount)
-                }
-                val shouldLoadMore by remember(key1 = listState, key2 = pagedTables.size, key3 = visibleTables.size) {
-                    derivedStateOf {
-                        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                        pagedTables.size < visibleTables.size && lastVisible >= pagedTables.size - 3
+                } else {
+                    val totalRows = visibleTables.sumOf { it.rows.size }
+                    val listState = rememberLazyListState()
+                    var visibleCount by remember(key1 = pageIndex, key2 = visibleTables.size) {
+                        mutableIntStateOf(value = AppTraceConstants.DEFAULT_PAGE_SIZE)
                     }
-                }
-                LaunchedEffect(key1 = shouldLoadMore) {
-                    if (shouldLoadMore) {
-                        visibleCount += AppTraceConstants.DEFAULT_PAGE_SIZE
+                    val pagedTables = remember(key1 = tables, key2 = visibleCount) {
+                        visibleTables.take(n = visibleCount)
                     }
-                }
-                CommonScrollJumpBox(listState = listState, palette = palette) {
+                    val shouldLoadMore by remember(
+                        key1 = listState,
+                        key2 = pagedTables.size,
+                        key3 = visibleTables.size
+                    ) {
+                        derivedStateOf {
+                            val lastVisible =
+                                listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                            pagedTables.size < visibleTables.size && lastVisible >= pagedTables.size - 3
+                        }
+                    }
+                    LaunchedEffect(key1 = shouldLoadMore) {
+                        if (shouldLoadMore) {
+                            visibleCount += AppTraceConstants.DEFAULT_PAGE_SIZE
+                        }
+                    }
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(all = 0.dp),
@@ -201,88 +209,88 @@ fun DatabaseContent(
                             .fillMaxSize()
                             .background(color = palette.surface),
                     ) {
-                    item(key = "db_summary_$pageIndex") {
-                        CommonSummaryBar(
-                            title = if (isPrefs) "SharedPreferences / DataStore" else "Local Database",
-                            subtitle = "${visibleTables.size} ${if (isPrefs) "stores" else "tables"} · $totalRows rows",
-                            titleColor = palette.onSurface,
-                            useMonospaceTitle = true,
-                            verticalPadding = 12.dp,
-                            palette = palette,
-                            trailing = {
-                                Text(
-                                    text = if (isPrefs) "Prefs" else "SQLite",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = palette.primary,
-                                )
-                            },
-                        )
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = palette.outlineVariant.copy(alpha = 0.6f),
-                        )
-                    }
-
-                    itemsIndexed(
-                        items = pagedTables,
-                        key = { _, table -> "${pageIndex}_${table.name}" },
-                    ) { index, table ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onEvent(
-                                        DatabaseEvent.SelectTable(
-                                            isPreferenceTab = isPrefs,
-                                            index = index,
-                                        ),
+                        item(key = "db_summary_$pageIndex") {
+                            CommonSummaryBar(
+                                title = if (isPrefs) "SharedPreferences / DataStore" else "Local Database",
+                                subtitle = "${visibleTables.size} ${if (isPrefs) "stores" else "tables"} · $totalRows rows",
+                                titleColor = palette.onSurface,
+                                useMonospaceTitle = true,
+                                verticalPadding = 12.dp,
+                                palette = palette,
+                                trailing = {
+                                    Text(
+                                        text = if (isPrefs) "Prefs" else "SQLite",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = palette.primary,
                                     )
-                                    onIntent(
-                                        InspectorIntent.PushRoute(
-                                            route = DbTableDetailRoute(
-                                                table = table,
-                                                isPreference = isPrefs,
-                                            ),
-                                        ),
-                                    )
-                                }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                        ) {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-                                modifier = Modifier
-                                    .weight(weight = 1f)
-                                    .padding(end = 12.dp),
-                            ) {
-                                Text(
-                                    text = table.name,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = palette.onSurface,
-                                )
-                                Text(
-                                    text = table.effectiveColumns.joinToString(separator = ", "),
-                                    fontSize = 12.sp,
-                                    color = palette.onSurfaceVariant,
-                                )
-                            }
-                            Text(
-                                text = "${table.rows.size} rows",
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
-                                color = palette.primary,
+                                },
+                            )
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = palette.outlineVariant.copy(alpha = 0.6f),
                             )
                         }
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = palette.outlineVariant.copy(alpha = 0.6f),
-                        )
+
+                        itemsIndexed(
+                            items = pagedTables,
+                            key = { _, table -> "${pageIndex}_${table.name}" },
+                        ) { index, table ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        onEvent(
+                                            DatabaseEvent.SelectTable(
+                                                isPreferenceTab = isPrefs,
+                                                index = index,
+                                            ),
+                                        )
+                                        onIntent(
+                                            InspectorIntent.PushRoute(
+                                                route = DbTableDetailRoute(
+                                                    table = table,
+                                                    isPreference = isPrefs,
+                                                ),
+                                            ),
+                                        )
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                            ) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+                                    modifier = Modifier
+                                        .weight(weight = 1f)
+                                        .padding(end = 12.dp),
+                                ) {
+                                    Text(
+                                        text = table.name,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = palette.onSurface,
+                                    )
+                                    Text(
+                                        text = table.effectiveColumns.joinToString(separator = ", "),
+                                        fontSize = 12.sp,
+                                        color = palette.onSurfaceVariant,
+                                    )
+                                }
+                                Text(
+                                    text = "${table.rows.size} rows",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 12.sp,
+                                    color = palette.primary,
+                                )
+                            }
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = palette.outlineVariant.copy(alpha = 0.6f),
+                            )
+                        }
                     }
-                }
                 }
             }
         }
@@ -294,14 +302,26 @@ private val previewLocalTables = listOf(
         name = "user_sessions",
         type = DbStoreType.ROOM,
         columns = listOf("userId", "tokenExpiry", "partnerType"),
-        rows = listOf(mapOf("userId" to "BD2000", "tokenExpiry" to "179801", "partnerType" to "RET")),
+        rows = listOf(
+            mapOf(
+                "userId" to "BD2000",
+                "tokenExpiry" to "179801",
+                "partnerType" to "RET"
+            )
+        ),
         updatedAtMillis = 0L,
     ),
     DbTable(
         name = "feature_flags",
         type = DbStoreType.ROOM,
         columns = listOf("flagKey", "enabled", "environment"),
-        rows = listOf(mapOf("flagKey" to "mock_v2", "enabled" to "true", "environment" to "stage")),
+        rows = listOf(
+            mapOf(
+                "flagKey" to "mock_v2",
+                "enabled" to "true",
+                "environment" to "stage"
+            )
+        ),
         updatedAtMillis = 0L,
     ),
 )
@@ -324,11 +344,7 @@ private fun DatabaseContentLightPreview() {
             localDbTables = previewLocalTables,
             preferenceTables = previewPrefTables,
             dbSearch = "",
-            revealedTables = emptySet(),
-            uiState = DatabaseState(),
             palette = LocalAppTracePalette.current,
-            filterRows = { table, _ -> table.rows },
-            isTableMasked = { _, _ -> false },
             onRefreshDb = {},
             onEvent = {},
             onIntent = {},
@@ -344,11 +360,7 @@ private fun DatabaseContentDarkPreview() {
             localDbTables = previewLocalTables,
             preferenceTables = previewPrefTables,
             dbSearch = "",
-            revealedTables = emptySet(),
-            uiState = DatabaseState(),
             palette = LocalAppTracePalette.current,
-            filterRows = { table, _ -> table.rows },
-            isTableMasked = { _, _ -> false },
             onRefreshDb = {},
             onEvent = {},
             onIntent = {},

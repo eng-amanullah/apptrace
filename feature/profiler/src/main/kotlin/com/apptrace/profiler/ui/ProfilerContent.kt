@@ -7,27 +7,29 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.common.CommonScaffold
+import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
-import com.apptrace.profiler.composable.ProfilerMetricCard
 import com.apptrace.profiler.ProfilerCollector
+import com.apptrace.profiler.composable.ProfilerMetricCard
 import kotlinx.coroutines.delay
-
 
 @Composable
 fun ProfilerScreen(palette: AppTracePalette) {
@@ -94,66 +96,81 @@ fun ProfilerContent(
     totalFrames: Long = 0L,
     onResetJank: () -> Unit,
 ) {
-    LazyColumn(
-        contentPadding = PaddingValues(all = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(space = 12.dp),
-        modifier = Modifier.fillMaxSize(),
+    val listState = rememberLazyListState()
+
+    CommonScaffold(
+        title = "Profiler",
+        palette = palette,
+        showTopBar = false,
     ) {
-        item(key = "profiler_metrics") {
-            Column(verticalArrangement = Arrangement.spacedBy(space = 12.dp)) {
-                ProfilerMetricCard(
-                    label = "Frame Count",
-                    value = totalFrames.toString(),
-                    subtitle = "Frames collected during this active session",
-                    valueColor = palette.onSurface,
-                    palette = palette,
-                )
-                ProfilerMetricCard(
-                    label = "Frame Rate",
-                    value = "$fps FPS",
-                    subtitle = "$droppedFrames slow frames (>20 ms) this session",
-                    valueColor = when {
-                        fps >= 50 -> palette.success
-                        fps >= 30 -> palette.warning
-                        else -> palette.error
-                    },
-                    palette = palette,
-                )
-                ProfilerMetricCard(
-                    label = "JVM Heap Memory",
-                    value = "$jvmUsedMb MB / $jvmMaxMb MB",
-                    subtitle = "Managed Kotlin/Java allocations",
-                    valueColor = palette.primary,
-                    palette = palette,
-                )
-                ProfilerMetricCard(
-                    label = "Native Heap Memory",
-                    value = "$nativeHeapMb MB",
-                    subtitle = "Bitmaps, graphics, and NDK allocations",
-                    valueColor = palette.onSurface,
-                    palette = palette,
-                )
-                ProfilerMetricCard(
-                    label = "Active Threads",
-                    value = "$threadCount threads",
-                    subtitle = "Live threads inside this app process",
-                    valueColor = palette.onSurface,
-                    palette = palette,
-                )
-                HorizontalDivider(
-                    thickness = 1.dp,
-                    color = palette.outlineVariant.copy(alpha = 0.6f),
-                )
-                TextButton(
-                    onClick = onResetJank,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = "Reset Jank Counter",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.primary,
-                    )
+        CommonScrollJumpBox(
+            listState = listState,
+            palette = palette,
+            showScrollJumpControls = true,
+        ) {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(all = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(space = 12.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(key = "profiler_metrics") {
+                    Column(verticalArrangement = Arrangement.spacedBy(space = 12.dp)) {
+                        ProfilerMetricCard(
+                            label = "Frame Count",
+                            value = totalFrames.toString(),
+                            subtitle = "Frames collected during this active session",
+                            valueColor = palette.onSurface,
+                            palette = palette,
+                        )
+                        ProfilerMetricCard(
+                            label = "Frame Rate",
+                            value = "$fps FPS",
+                            subtitle = "$droppedFrames slow frames (>20 ms) this session",
+                            valueColor = when {
+                                fps >= 50 -> palette.success
+                                fps >= 30 -> palette.warning
+                                else -> palette.error
+                            },
+                            palette = palette,
+                        )
+                        ProfilerMetricCard(
+                            label = "JVM Heap Memory",
+                            value = "$jvmUsedMb MB / $jvmMaxMb MB",
+                            subtitle = "Managed Kotlin/Java allocations",
+                            valueColor = palette.primary,
+                            palette = palette,
+                        )
+                        ProfilerMetricCard(
+                            label = "Native Heap Memory",
+                            value = "$nativeHeapMb MB",
+                            subtitle = "Bitmaps, graphics, and NDK allocations",
+                            valueColor = palette.onSurface,
+                            palette = palette,
+                        )
+                        ProfilerMetricCard(
+                            label = "Active Threads",
+                            value = "$threadCount threads",
+                            subtitle = "Live threads inside this app process",
+                            valueColor = palette.onSurface,
+                            palette = palette,
+                        )
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = palette.outlineVariant.copy(alpha = 0.6f),
+                        )
+                        TextButton(
+                            onClick = onResetJank,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = "Reset Jank Counter",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.primary,
+                            )
+                        }
+                    }
                 }
             }
         }

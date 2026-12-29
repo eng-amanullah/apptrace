@@ -83,7 +83,6 @@ fun CommonExpandableGroupCard(
                         fontWeight = FontWeight.Bold,
                         color = accentColor,
                         textAlign = TextAlign.Center,
-                        maxLines = 1,
                         modifier = Modifier
                             .width(width = 52.dp)
                             .clip(shape = RoundedCornerShape(size = 6.dp))
@@ -109,7 +108,6 @@ fun CommonExpandableGroupCard(
                             text = subtitle,
                             fontSize = 12.sp,
                             color = palette.onSurfaceVariant,
-                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -133,7 +131,7 @@ fun CommonExpandableGroupCard(
                 )
             }
 
-            AnimatedVisibility(visible = isExpanded) {
+            if (isExpanded) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     HorizontalDivider(
                         thickness = 1.dp,

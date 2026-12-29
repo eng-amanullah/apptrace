@@ -17,14 +17,7 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
-
-/**
- * Reusable permission rationale item displayed inside [PermissionRequestBottomSheet].
- */
-internal data class PermissionRationaleItem(
-    val title: String,
-    val description: String,
-)
+import com.apptrace.feature.settings.model.PermissionRationaleItem
 
 /**
  * Bottom sheet explaining which permission(s) are required and why before triggering

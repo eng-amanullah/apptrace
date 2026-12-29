@@ -54,6 +54,7 @@ internal fun MinimalBodySection(
     autoPaginate: Boolean = false,
     onViewModeChange: ((isTree: Boolean) -> Unit)? = null,
     isHydratingBody: Boolean = false,
+    isLoadingBodies: Boolean = false,
     fillAvailableHeight: Boolean = false,
     @SuppressLint("ModifierParameter") modifier: Modifier = Modifier,
 ) {
@@ -128,6 +129,35 @@ internal fun MinimalBodySection(
     val collapsedNodes = rememberSaveable(bodyKey, saver = SaveableBooleanMap.saver) {
         mutableStateMapOf<String, Boolean>()
     }
+    val areAllExpanded = remember(key1 = parsedJson, key2 = collapsedNodes.toMap()) {
+        if (parsedJson != null) {
+            com.apptrace.core.ui.components.isAllJsonContainersExpanded(element = parsedJson, collapsedNodes = collapsedNodes)
+        } else {
+            false
+        }
+    }
+
+    val initialTreePaginating = remember(key1 = parsedJson) {
+        when (parsedJson) {
+            is JsonObject -> parsedJson.size > 50
+            is JsonArray -> parsedJson.size > 50
+            else -> false
+        }
+    }
+    val initialRawPaginating = remember(key1 = rawBody, key2 = rawVisibleCharCount) {
+        (rawBody?.length ?: 0) > rawVisibleCharCount
+    }
+
+    var isTreePaginating by remember(key1 = label, key2 = bodyKey, key3 = parsedJson) {
+        mutableStateOf(value = initialTreePaginating)
+    }
+    var isRawPaginating by remember(key1 = label, key2 = bodyKey) {
+        mutableStateOf(value = initialRawPaginating)
+    }
+
+    val isPaginating = if (viewTree && parsedJson != null) isTreePaginating else isRawPaginating
+    val isFetchingOrParsing = isHydratingBody || isLoadingBodies || jsonState.isLoading || isPaginating
+    val isFullyLoaded = !isFetchingOrParsing && !rawBody.isNullOrBlank() && parsedJson != null
 
     Column(
         verticalArrangement = Arrangement.spacedBy(space = 10.dp),
@@ -138,8 +168,15 @@ internal fun MinimalBodySection(
         MinimalBodyHeaderRow(
             summaryMeta = summaryMeta,
             showSelectHint = parsedJson != null || (jsonState.isLoading && isLikelyJson),
-            showCopyAction = rawBody.isNotBlank(),
-            copyEnabled = !jsonState.isLoading,
+            showCopyAction = !rawBody.isNullOrBlank() || isHydratingBody,
+            copyEnabled = isFullyLoaded,
+            showExpandCollapseAction = isLikelyJson || parsedJson != null || isHydratingBody,
+            areAllExpanded = areAllExpanded,
+            onToggleExpandCollapse = {
+                if (parsedJson != null && isFullyLoaded) {
+                    com.apptrace.core.ui.components.toggleAllJsonContainersExpansion(element = parsedJson, collapsedNodes = collapsedNodes)
+                }
+            },
             palette = palette,
             onCopyAll = { onCopy(displayText) },
         )
@@ -165,7 +202,11 @@ internal fun MinimalBodySection(
                 loadMoreTrigger = treeLoadMoreTrigger,
                 expandAllTrigger = treeExpandAllTrigger,
                 autoPaginate = autoPaginate,
-                onPaginationChange = onTreePaginationChange,
+                enabled = isFullyLoaded,
+                onPaginationChange = { shown, total ->
+                    isTreePaginating = total > 0 && shown < total
+                    onTreePaginationChange?.invoke(shown, total)
+                },
                 onMatchCountChange = onTreeMatchCountChange,
                 onCopyNode = onCopy,
                 modifier = if (fillAvailableHeight) Modifier.weight(weight = 1f) else Modifier,
@@ -184,7 +225,10 @@ internal fun MinimalBodySection(
                 matchNavNonce = matchNavNonce,
                 fillAvailableHeight = fillAvailableHeight,
                 palette = palette,
-                onRawPaginationChange = onRawPaginationChange,
+                onRawPaginationChange = { shown, total ->
+                    isRawPaginating = total > 0 && shown < total
+                    onRawPaginationChange?.invoke(shown, total)
+                },
                 modifier = if (fillAvailableHeight) Modifier.weight(weight = 1f) else Modifier,
             )
         }

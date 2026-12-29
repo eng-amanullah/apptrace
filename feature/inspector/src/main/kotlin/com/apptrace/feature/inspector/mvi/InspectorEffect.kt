@@ -12,4 +12,5 @@ sealed interface InspectorEffect : MviEffect {
         val mimeType: String,
         val content: String,
     ) : InspectorEffect
+    data class OpenDeeplink(val url: String) : InspectorEffect
 }

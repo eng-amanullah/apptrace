@@ -232,6 +232,33 @@ fun collectCommonJsonContainerPaths(
     }
 }
 
+/** Returns true when all container nodes inside [element] are expanded. */
+fun isAllJsonContainersExpanded(
+    element: JsonElement,
+    collapsedNodes: Map<String, Boolean>,
+): Boolean {
+    val paths = mutableListOf<String>()
+    collectCommonJsonContainerPaths(element = element, path = "$", out = paths)
+    if (paths.isEmpty()) return true
+    return paths.all { path -> collapsedNodes[path] != true }
+}
+
+/** Toggles all container nodes inside [element] between 100% expanded and 100% collapsed. */
+fun toggleAllJsonContainersExpansion(
+    element: JsonElement,
+    collapsedNodes: MutableMap<String, Boolean>,
+) {
+    val paths = mutableListOf<String>()
+    collectCommonJsonContainerPaths(element = element, path = "$", out = paths)
+    if (paths.isEmpty()) return
+    val currentlyAllExpanded = paths.all { path -> collapsedNodes[path] != true }
+    val targetState = currentlyAllExpanded
+    collapsedNodes.clear()
+    paths.forEach { path ->
+        collapsedNodes[path] = targetState
+    }
+}
+
 /**
  * Shared **Tree / Raw** (or **Tree / Edit**) segmented toggle matching the Details → Response tab.
  */
@@ -434,7 +461,7 @@ private fun CommonJsonTreeNode(
                 else -> palette.warning
             }
             Text(
-                text = "$prefix${element.toString()}",
+                text = "$prefix$element",
                 fontFamily = FontFamily.Monospace,
                 fontSize = 12.sp,
                 color = valueColor,

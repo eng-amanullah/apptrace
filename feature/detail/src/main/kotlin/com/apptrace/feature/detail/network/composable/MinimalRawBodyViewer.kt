@@ -221,15 +221,6 @@ internal fun MinimalRawBodyViewer(
                     )
                 }
             }
-            if (fillAvailableHeight) {
-                CommonScrollJumpControls(
-                    listState = rawListState,
-                    palette = palette,
-                    modifier = Modifier
-                        .align(alignment = Alignment.CenterEnd)
-                        .padding(end = 10.dp),
-                )
-            }
         }
     }
 }

@@ -100,12 +100,6 @@ class AppTraceNotificationService(
                 }
                 ACTION_BUBBLE_COLLAPSED -> {
                     isBubbleExpanded = false
-                    if (
-                        !isRefreshingBubbleForResize &&
-                        settingsRepository.settings.value.floatingBubbleEnabled
-                    ) {
-                        showBubble(autoExpand = false)
-                    }
                 }
             }
         }
@@ -820,7 +814,7 @@ class AppTraceNotificationService(
                 line1Color = (if (isError) colors.issueHex else colors.primaryHex).toColorInt()
                 line2 = formatBubblePeekSubtitle(durationMs = latestLog.durationMs)
             }
-            else -> return fallbackTitle to "Tap to inspect"
+            else -> return (if (fallbackTitle.isNotBlank()) fallbackTitle else "AppTrace Device Studio") to "Tap to inspect network & events"
         }
 
         val styledTitle = SpannableStringBuilder(line1).apply {

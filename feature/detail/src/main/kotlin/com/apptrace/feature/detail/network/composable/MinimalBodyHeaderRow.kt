@@ -2,16 +2,17 @@ package com.apptrace.feature.detail.network.composable
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.UnfoldLess
+import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,7 +29,7 @@ import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
  * Summary row shown above a Request or Response payload body with byte size /
- * key count metadata, an optional selection hint, and a Copy All button.
+ * key count metadata, an optional selection hint, Expand/Collapse icon button, and Copy All icon button.
  */
 @Composable
 internal fun MinimalBodyHeaderRow(
@@ -39,6 +40,9 @@ internal fun MinimalBodyHeaderRow(
     palette: AppTracePalette,
     onCopyAll: () -> Unit,
     modifier: Modifier = Modifier,
+    showExpandCollapseAction: Boolean = false,
+    areAllExpanded: Boolean = false,
+    onToggleExpandCollapse: () -> Unit = {},
 ) {
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -63,24 +67,38 @@ internal fun MinimalBodyHeaderRow(
             }
         }
 
-        if (showCopyAction) {
-            TextButton(
-                onClick = onCopyAll,
-                enabled = copyEnabled,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.ContentCopy,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(end = 4.dp)
-                        .size(size = 16.dp),
-                )
-                Text(
-                    text = stringResource(id = R.string.apptrace_payload_copy_all),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(space = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showExpandCollapseAction) {
+                IconButton(
+                    onClick = onToggleExpandCollapse,
+                    enabled = copyEnabled,
+                    modifier = Modifier.size(size = 36.dp),
+                ) {
+                    Icon(
+                        imageVector = if (areAllExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
+                        contentDescription = if (areAllExpanded) "Collapse All" else "Expand All",
+                        tint = if (copyEnabled) palette.primary else palette.onSurfaceVariant.copy(alpha = 0.4f),
+                        modifier = Modifier.size(size = 20.dp),
+                    )
+                }
+            }
+
+            if (showCopyAction) {
+                IconButton(
+                    onClick = onCopyAll,
+                    enabled = copyEnabled,
+                    modifier = Modifier.size(size = 36.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ContentCopy,
+                        contentDescription = stringResource(id = R.string.apptrace_payload_copy_all),
+                        tint = if (copyEnabled) palette.primary else palette.onSurfaceVariant.copy(alpha = 0.4f),
+                        modifier = Modifier.size(size = 18.dp),
+                    )
+                }
             }
         }
     }
@@ -95,6 +113,8 @@ private fun MinimalBodyHeaderRowLightPreview() {
             showSelectHint = true,
             showCopyAction = true,
             copyEnabled = true,
+            showExpandCollapseAction = true,
+            areAllExpanded = false,
             palette = LocalAppTracePalette.current,
             onCopyAll = {},
         )
@@ -110,6 +130,8 @@ private fun MinimalBodyHeaderRowDarkPreview() {
             showSelectHint = true,
             showCopyAction = true,
             copyEnabled = false,
+            showExpandCollapseAction = true,
+            areAllExpanded = true,
             palette = LocalAppTracePalette.current,
             onCopyAll = {},
         )
