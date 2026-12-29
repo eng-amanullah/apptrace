@@ -18,9 +18,14 @@ import kotlinx.coroutines.flow.StateFlow
 object AppTraceIslandManager {
 
     private var currentConfig = AppTraceIslandConfig()
+    private var appContext: Context? = null
 
     val activeEvent: StateFlow<AppTraceIslandEvent?> get() = AppTraceIslandAggregator.activeEvent
     val activeEventCount: StateFlow<Int> get() = AppTraceIslandAggregator.activeEventCount
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
 
     fun configure(config: AppTraceIslandConfig) {
         currentConfig = config
@@ -28,22 +33,35 @@ object AppTraceIslandManager {
     }
 
     /** Returns true if the device running Android 9+ (API 28+) has a display cutout or notch. */
-    fun isSupported(context: Context): Boolean {
-        return AppTraceCutoutDetector.isSupportedDevice(context)
+    fun isSupported(context: Context? = appContext): Boolean {
+        val targetContext = context ?: appContext ?: return false
+        return AppTraceCutoutDetector.isSupportedDevice(targetContext)
     }
 
     /** Returns true if Dynamic Island is enabled AND supported on this device. */
-    fun isEnabled(context: Context): Boolean {
+    fun isEnabled(context: Context? = appContext): Boolean {
         return currentConfig.enabled && isSupported(context)
     }
 
+    fun onNetworkLogCaptured(log: NetworkLog) {
+        val ctx = appContext ?: return
+        onNetworkLogCaptured(ctx, log)
+    }
+
     fun onNetworkLogCaptured(context: Context, log: NetworkLog) {
+        appContext = context.applicationContext
         if (!isEnabled(context)) return
         AppTraceIslandAggregator.processNetworkLog(log = log)
         deliverEvent(context)
     }
 
+    fun onTraceEventCaptured(event: TraceEvent) {
+        val ctx = appContext ?: return
+        onTraceEventCaptured(ctx, event)
+    }
+
     fun onTraceEventCaptured(context: Context, event: TraceEvent) {
+        appContext = context.applicationContext
         if (!isEnabled(context)) return
         AppTraceIslandAggregator.processTraceEvent(event = event)
         deliverEvent(context)
@@ -58,10 +76,14 @@ object AppTraceIslandManager {
         }
     }
 
-    fun clear(context: Context) {
+    fun clear(context: Context? = appContext) {
         AppTraceIslandAggregator.clear()
-        AppTraceIslandNotification.clearNotification(context = context)
+        val targetContext = context ?: appContext
+        if (targetContext != null) {
+            AppTraceIslandNotification.clearNotification(context = targetContext)
+        }
     }
 
-    fun getCutoutInfo(context: Context) = AppTraceCutoutDetector.detect(context = context)
+    fun getCutoutInfo(context: Context? = appContext) =
+        (context ?: appContext)?.let { AppTraceCutoutDetector.detect(context = it) }
 }

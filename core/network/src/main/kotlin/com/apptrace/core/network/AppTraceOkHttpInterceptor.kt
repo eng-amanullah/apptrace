@@ -41,6 +41,7 @@ class AppTraceOkHttpInterceptor(
     private val isPausedProvider: () -> Boolean,
     private val simulationModeProvider: () -> NetworkSimulationMode = { NetworkSimulationMode.NONE },
     private val redactHeadersProvider: () -> Boolean = { true },
+    private val onLogCaptured: ((NetworkLog) -> Unit)? = null,
 ) : Interceptor {
 
     @Throws(IOException::class)
@@ -183,20 +184,20 @@ class AppTraceOkHttpInterceptor(
         } catch (ioe: IOException) {
             if (shouldCapture) {
                 val responseTime = System.currentTimeMillis()
-                logRepository.add(
-                    NetworkLog(
-                        id = UUID.randomUUID().toString(),
-                        method = method,
-                        url = url,
-                        requestTimeMillis = requestTime,
-                        responseTimeMillis = responseTime,
-                        durationMs = (responseTime - requestTime).coerceAtLeast(minimumValue = 0L),
-                        requestHeaders = reqHeaders,
-                        requestBody = reqBodyStr,
-                        requestSizeBytes = reqSize,
-                        error = friendlyNetworkError(error = ioe),
-                    ),
+                val errLog = NetworkLog(
+                    id = UUID.randomUUID().toString(),
+                    method = method,
+                    url = url,
+                    requestTimeMillis = requestTime,
+                    responseTimeMillis = responseTime,
+                    durationMs = (responseTime - requestTime).coerceAtLeast(minimumValue = 0L),
+                    requestHeaders = reqHeaders,
+                    requestBody = reqBodyStr,
+                    requestSizeBytes = reqSize,
+                    error = friendlyNetworkError(error = ioe),
                 )
+                logRepository.add(errLog)
+                onLogCaptured?.invoke(errLog)
             }
             throw ioe
         }
@@ -213,34 +214,34 @@ class AppTraceOkHttpInterceptor(
                 ?: resBodyRaw?.toByteArray(charset = StandardCharsets.UTF_8)?.size?.toLong()
                 ?: 0L
 
-            logRepository.add(
-                NetworkLog(
-                    id = UUID.randomUUID().toString(),
-                    method = method,
-                    url = url,
-                    requestTimeMillis = requestTime,
-                    responseTimeMillis = responseTime,
-                    durationMs = (responseTime - requestTime).coerceAtLeast(minimumValue = 0L),
-                    statusCode = response.code,
-                    statusMessage = response.message,
-                    requestHeaders = reqHeaders,
-                    responseHeaders = captureHeaders(response.headers.toSingleMap()),
-                    requestBody = reqBodyStr,
-                    responseBody = config.sanitizeBody(body = resBodyRaw),
-                    requestSizeBytes = reqSize,
-                    responseSizeBytes = resSize,
-                    protocol = response.protocol.toString(),
-                    tlsVersion = response.handshake?.tlsVersion?.javaName,
-                    cipherSuite = response.handshake?.cipherSuite?.javaName,
-                    contentType = response.header(name = AppTraceConstants.HEADER_CONTENT_TYPE),
-                    isCached = response.cacheResponse != null && response.networkResponse == null,
-                    cachedFromMillis = if (response.cacheResponse != null && response.networkResponse == null) {
-                        response.cacheResponse?.receivedResponseAtMillis?.takeIf { it > 0L }
-                    } else {
-                        null
-                    },
-                ),
+            val capturedLog = NetworkLog(
+                id = UUID.randomUUID().toString(),
+                method = method,
+                url = url,
+                requestTimeMillis = requestTime,
+                responseTimeMillis = responseTime,
+                durationMs = (responseTime - requestTime).coerceAtLeast(minimumValue = 0L),
+                statusCode = response.code,
+                statusMessage = response.message,
+                requestHeaders = reqHeaders,
+                responseHeaders = captureHeaders(response.headers.toSingleMap()),
+                requestBody = reqBodyStr,
+                responseBody = config.sanitizeBody(body = resBodyRaw),
+                requestSizeBytes = reqSize,
+                responseSizeBytes = resSize,
+                protocol = response.protocol.toString(),
+                tlsVersion = response.handshake?.tlsVersion?.javaName,
+                cipherSuite = response.handshake?.cipherSuite?.javaName,
+                contentType = response.header(name = AppTraceConstants.HEADER_CONTENT_TYPE),
+                isCached = response.cacheResponse != null && response.networkResponse == null,
+                cachedFromMillis = if (response.cacheResponse != null && response.networkResponse == null) {
+                    response.cacheResponse?.receivedResponseAtMillis?.takeIf { it > 0L }
+                } else {
+                    null
+                },
             )
+            logRepository.add(capturedLog)
+            onLogCaptured?.invoke(capturedLog)
         }
 
         return response

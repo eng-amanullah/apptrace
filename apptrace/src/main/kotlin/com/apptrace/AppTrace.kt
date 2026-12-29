@@ -24,6 +24,7 @@ import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.ui.R as CoreUiR
 import com.apptrace.core.network.AppTraceOkHttpInterceptor
 import com.apptrace.core.network.NetworkReplayClient
+import com.apptrace.core.ui.island.AppTraceIslandManager
 import com.apptrace.core.ui.permissions.AppTracePermissionUtils
 import com.apptrace.core.common.utils.DomainUtils
 import com.apptrace.core.common.utils.UrlUtils
@@ -228,6 +229,7 @@ object AppTrace {
         container.logRepository.maxLogs = config.maxLogs
         container.eventRepository.maxEvents = config.maxLogs
         container.alertFeedbackService = AndroidAlertFeedbackService(appContext)
+        AppTraceIslandManager.init(context = appContext)
         dbScanner = AndroidLocalDbScanner(
             context = appContext,
             maxRowsPerTable = config.dbMaxRowsPerTable,
@@ -593,6 +595,10 @@ object AppTrace {
         // Store raw headers in encrypted local storage so Settings → Redact Sensitive Headers
         // toggles masking live across both previous and new requests.
         redactHeadersProvider = { false },
+        onLogCaptured = { log ->
+            val context = application ?: return@AppTraceOkHttpInterceptor
+            AppTraceIslandManager.onNetworkLogCaptured(context = context, log = log)
+        },
     )
 
     private val isLoggingEvent = ThreadLocal<Boolean>()
@@ -623,17 +629,17 @@ object AppTrace {
             val sanitizedSubtitle = config.sanitizeAnalyticsPayload(payload = subtitle).orEmpty()
             val sanitizedDetails = config.sanitizeAnalyticsPayload(payload = details)
 
-            container.eventRepository.add(
-                TraceEvent(
-                    id = UUID.randomUUID().toString(),
-                    type = TraceEventType.EVENT,
-                    title = cleanTitle,
-                    subtitle = sanitizedSubtitle,
-                    meta = meta,
-                    timestampMillis = System.currentTimeMillis(),
-                    details = sanitizedDetails,
-                ),
+            val traceEvent = TraceEvent(
+                id = UUID.randomUUID().toString(),
+                type = TraceEventType.EVENT,
+                title = cleanTitle,
+                subtitle = sanitizedSubtitle,
+                meta = meta,
+                timestampMillis = System.currentTimeMillis(),
+                details = sanitizedDetails,
             )
+            container.eventRepository.add(traceEvent)
+            application?.let { AppTraceIslandManager.onTraceEventCaptured(it, traceEvent) }
         } catch (_: Throwable) {
             // Never let event logging crash host app
         } finally {
@@ -647,18 +653,18 @@ object AppTrace {
         val rawStack = runCatching { throwable.stackTraceToString() }.getOrDefault("")
         val boundedStack = if (rawStack.length > 10_000) "${rawStack.take(10_000)}\n… [truncated stacktrace]" else rawStack
         val message = throwable.message?.take(2_000)
-        container.eventRepository.add(
-            TraceEvent(
-                id = UUID.randomUUID().toString(),
-                type = TraceEventType.CRASH,
-                title = throwable.toString().take(500),
-                subtitle = config.sanitizeAnalyticsPayload(payload = subtitle).orEmpty(),
-                meta = meta,
-                timestampMillis = System.currentTimeMillis(),
-                details = message,
-                stackTrace = boundedStack,
-            ),
+        val crashEvent = TraceEvent(
+            id = UUID.randomUUID().toString(),
+            type = TraceEventType.CRASH,
+            title = throwable.toString().take(500),
+            subtitle = config.sanitizeAnalyticsPayload(payload = subtitle).orEmpty(),
+            meta = meta,
+            timestampMillis = System.currentTimeMillis(),
+            details = message,
+            stackTrace = boundedStack,
         )
+        container.eventRepository.add(crashEvent)
+        application?.let { AppTraceIslandManager.onTraceEventCaptured(it, crashEvent) }
         triggerAlertVibration()
     }
 
@@ -670,18 +676,18 @@ object AppTrace {
         stackTrace: String? = null
     ) {
         if (!config.enabled || container.paused.get()) return
-        container.eventRepository.add(
-            TraceEvent(
-                id = UUID.randomUUID().toString(),
-                type = TraceEventType.ANR,
-                title = title,
-                subtitle = subtitle,
-                meta = "Main Thread Watchdog",
-                timestampMillis = System.currentTimeMillis(),
-                blockedMs = blockedMs,
-                stackTrace = stackTrace,
-            ),
+        val anrEvent = TraceEvent(
+            id = UUID.randomUUID().toString(),
+            type = TraceEventType.ANR,
+            title = title,
+            subtitle = subtitle,
+            meta = "Main Thread Watchdog",
+            timestampMillis = System.currentTimeMillis(),
+            blockedMs = blockedMs,
+            stackTrace = stackTrace,
         )
+        container.eventRepository.add(anrEvent)
+        application?.let { AppTraceIslandManager.onTraceEventCaptured(it, anrEvent) }
         triggerAlertVibration()
     }
 
