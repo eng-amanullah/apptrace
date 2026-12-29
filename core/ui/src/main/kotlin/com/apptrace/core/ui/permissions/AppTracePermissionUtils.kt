@@ -97,31 +97,45 @@ object AppTracePermissionUtils {
     }
 
     internal fun createPrimaryOverlayIntent(context: Context): Intent {
-        // Direct app-specific overlay permission intent for API 23-29
-        if (Build.VERSION.SDK_INT in Build.VERSION_CODES.M..Build.VERSION_CODES.Q) {
-            return Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.fromParts("package", context.packageName, null),
-            )
+        // Xiaomi / Poco / Redmi specific permission editor
+        if (
+            Build.MANUFACTURER.contains("Xiaomi", ignoreCase = true) ||
+            Build.MANUFACTURER.contains("Poco", ignoreCase = true) ||
+            Build.MANUFACTURER.contains("Redmi", ignoreCase = true)
+        ) {
+            val miuiIntent = Intent("miui.intent.action.APP_PERM_EDITOR").apply {
+                setClassName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.permissions.PermissionsEditorActivity",
+                )
+                putExtra("extra_pkgname", context.packageName)
+            }
+            if (context.packageManager.resolveActivity(miuiIntent, PackageManager.MATCH_DEFAULT_ONLY) != null) {
+                return miuiIntent
+            }
         }
-        // On Android 11+ (API 30+) and HyperOS/MIUI, ACTION_MANAGE_OVERLAY_PERMISSION is redirected by OS to the list of all apps.
-        // Launching ACTION_APPLICATION_DETAILS_SETTINGS takes the user directly to the host app's App Info page in Settings.
-        return appDetailsIntent(context)
+
+        // Direct app-specific overlay permission intent
+        return Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.fromParts("package", context.packageName, null),
+        ).apply {
+            putExtra("package", context.packageName)
+            putExtra("extra_pkgname", context.packageName)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            }
+        }
     }
 
     internal fun createFallbackOverlayIntents(context: Context): List<Intent> {
         val list = mutableListOf<Intent>()
-        // MIUI / Xiaomi / HyperOS specific permission editor
-        if (Build.MANUFACTURER.contains("Xiaomi", ignoreCase = true)) {
-            list.add(
-                Intent("miui.intent.action.APP_PERM_EDITOR").apply {
-                    setClassName(
-                        "com.miui.securitycenter",
-                        "com.miui.permcenter.permissions.PermissionsEditorActivity",
-                    )
-                    putExtra("extra_pkgname", context.packageName)
-                },
-            )
+        // Alternative MIUI permission activity
+        if (
+            Build.MANUFACTURER.contains("Xiaomi", ignoreCase = true) ||
+            Build.MANUFACTURER.contains("Poco", ignoreCase = true) ||
+            Build.MANUFACTURER.contains("Redmi", ignoreCase = true)
+        ) {
             list.add(
                 Intent("miui.intent.action.APP_PERM_EDITOR").apply {
                     setClassName(
@@ -142,6 +156,8 @@ object AppTracePermissionUtils {
                 }
             },
         )
+        // Host app's App Info page fallback
+        list.add(appDetailsIntent(context))
         // General overlay list fallback
         list.add(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
         // System settings
