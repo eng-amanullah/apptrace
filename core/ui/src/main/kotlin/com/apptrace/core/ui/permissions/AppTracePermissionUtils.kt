@@ -108,11 +108,26 @@ object AppTracePermissionUtils {
     }
 
     internal fun createFallbackOverlayIntents(context: Context): List<Intent> {
-        return listOf(
-            appDetailsIntent(context), // Host app's App Info page directly
-            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION), // General overlay list fallback
-            Intent(Settings.ACTION_SETTINGS),
-        )
+        val list = mutableListOf<Intent>()
+        // MIUI / Xiaomi / HyperOS specific permission editor
+        if (Build.MANUFACTURER.contains("Xiaomi", ignoreCase = true)) {
+            list.add(
+                Intent("miui.intent.action.APP_PERM_EDITOR").apply {
+                    setClassName(
+                        "com.miui.securitycenter",
+                        "com.miui.permcenter.permissions.PermissionsEditorActivity",
+                    )
+                    putExtra("extra_pkgname", context.packageName)
+                },
+            )
+        }
+        // Host app's App Info page directly
+        list.add(appDetailsIntent(context))
+        // General overlay list fallback
+        list.add(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+        // System settings
+        list.add(Intent(Settings.ACTION_SETTINGS))
+        return list
     }
 
     private fun launchWithFallbacks(context: Context, primaryIntent: Intent): Boolean {
