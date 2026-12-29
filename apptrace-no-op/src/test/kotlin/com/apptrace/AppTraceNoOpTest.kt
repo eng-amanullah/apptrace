@@ -105,7 +105,6 @@ class AppTraceNoOpTest {
             "method recordScreen(String,String,Long): void",
             "method recordScreen(String,String): void",
             "method recordScreen(String): void",
-            "method getBestPractices(): BestPracticesAnalyzer",
             "method addMockRule(MockRule): void",
             "method toggleMockRule(String): void",
             "method removeMockRule(String): void",

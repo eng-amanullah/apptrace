@@ -337,7 +337,7 @@ class MainActivity : FragmentActivity() {
 
             AppTrace.Overlay(context = this) {
                 MaterialTheme {
-                    val tabTitles = listOf("API & Mocks", "DB & Prefs", "Events & Leaks", "Screens & Jobs", "Analyzer & Admin")
+                    val tabTitles = listOf("API & Mocks", "DB & Prefs", "Events & Leaks", "Screens & Jobs", "Admin Tools")
                     val pagerState = rememberPagerState(initialPage = 0, pageCount = { tabTitles.size })
 
                     Scaffold(
@@ -1055,38 +1055,10 @@ class MainActivity : FragmentActivity() {
                                     }
                                     else -> {
                                         Text(
-                                            text = "Best Practices Analyzer & Admin Tools",
+                                            text = "SDK Admin Tools",
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.SemiBold,
                                         )
-                                        OutlinedButton(
-                                            onClick = {
-                                                scope.launch {
-                                                    val profile = AppTrace.bestPractices.getProfiles().first()
-                                                    val sampleSources = mapOf(
-                                                        "MainActivity.kt" to "class MainActivity { val apiKey = \"secret_123456\" }",
-                                                    )
-                                                    val result = withContext(Dispatchers.Default) {
-                                                        AppTrace.bestPractices.runAnalysis(profile = profile, sourceFiles = sampleSources)
-                                                    }
-                                                    status = "Best Practices Scan: ${result.totalFindingsCount} findings, Score: ${result.stabilityReport.overallStabilityScore}/100"
-                                                }
-                                            },
-                                            modifier = Modifier.fillMaxWidth(),
-                                        ) {
-                                            Text(text = "Run Best Practices Scan (AppTrace.bestPractices)")
-                                        }
-                                        OutlinedButton(
-                                            onClick = {
-                                                val pack = AppTrace.bestPractices.importCustomRulePack(
-                                                    """{"packId":"sample-pack","name":"Sample Pack","rules":[{"id":"SAMP-01","name":"Sample Rule","patternRegex":"TODO","explanation":"TODO match","recommendation":"Fix TODO"}]}""",
-                                                )
-                                                status = "Imported custom rule pack: ${pack.name} (${pack.rules.size} rules)"
-                                            },
-                                            modifier = Modifier.fillMaxWidth(),
-                                        ) {
-                                            Text(text = "Import Custom Rule Pack (JSON)")
-                                        }
                                         Row(
                                             horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
                                             modifier = Modifier.fillMaxWidth(),

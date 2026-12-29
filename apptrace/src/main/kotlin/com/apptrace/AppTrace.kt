@@ -737,10 +737,6 @@ object AppTrace {
         )
     }
 
-    val bestPractices: com.apptrace.domain.bestpractices.BestPracticesAnalyzer by lazy {
-        com.apptrace.data.bestpractices.AppTraceBestPracticesAnalyzer()
-    }
-
     fun addMockRule(rule: MockRule) = container.mockRuleRepository.add(rule)
     fun toggleMockRule(id: String) = container.mockRuleRepository.toggle(id)
     fun removeMockRule(id: String) = container.mockRuleRepository.remove(id)

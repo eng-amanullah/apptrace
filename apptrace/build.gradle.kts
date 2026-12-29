@@ -51,7 +51,6 @@ dependencies {
     implementation(project(":feature:tools"))
     implementation(project(":feature:recomposition"))
     implementation(project(":feature:lifecycle"))
-    implementation(project(":feature:bestpractices"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.activity.compose)
