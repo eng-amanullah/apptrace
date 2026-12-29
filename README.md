@@ -388,6 +388,15 @@ AppTrace is built with the following open-source libraries:
 
 ---
 
+## Author & Maintainer
+
+Maintained and developed by **Aman Ullah** ([@eng-amanullah](https://github.com/eng-amanullah)).
+
+- GitHub: [github.com/eng-amanullah](https://github.com/eng-amanullah)
+- Flutter Package: [pub.dev/packages/apptrace_flutter](https://pub.dev/packages/apptrace_flutter)
+
+---
+
 ## Build & Verify
 
 ```bash
