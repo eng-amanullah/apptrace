@@ -1,5 +1,6 @@
 package com.apptrace.feature.detail.network.composable
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,7 +37,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -108,6 +111,7 @@ private fun String.equalsIgnoreCase(other: String): Boolean =
  * Standalone **Replay** tab for [com.apptrace.feature.detail.network.ui.NetworkDetailContent].
  * Matches Stitch spec with method/URL row, structured header pairs with Add/Remove, JSON format, and sticky Send button.
  */
+@SuppressLint("AutoboxingStateCreation")
 @Composable
 internal fun ReplayTabContent(
     log: NetworkLog,
@@ -126,7 +130,7 @@ internal fun ReplayTabContent(
     var url by remember(key1 = log.id) { mutableStateOf(value = log.url) }
 
     // Structured Header Rows
-    var headerCounter by remember { mutableStateOf(0L) }
+    var headerCounter by remember { mutableLongStateOf(value = 0L) }
     val editableHeaders = remember(key1 = log.id, key2 = log.requestHeaders) {
         mutableStateListOf<EditableHeaderRow>().apply {
             log.requestHeaders.entries.forEach { (k, v) ->
@@ -164,6 +168,17 @@ internal fun ReplayTabContent(
             currentHeadersText != initialHeadersText ||
             body != (if (isLargeBody) "" else log.requestBody.orEmpty()) ||
             useOriginalLargeBody != isLargeBody
+    }
+
+    LaunchedEffect(key1 = log.id, key2 = log.requestBody) {
+        val hydrated = log.requestBody?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        if (body.isBlank()) {
+            body = if (hydrated.length <= 50_000) {
+                tryFormatCommonPrettyJson(raw = hydrated) ?: hydrated
+            } else {
+                hydrated
+            }
+        }
     }
 
     Column(modifier = modifier.fillMaxSize()) {

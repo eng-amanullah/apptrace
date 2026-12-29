@@ -189,6 +189,8 @@
     <string name="apptrace_perm_overlay_why_body">অন্য অ্যাপের ওপর প্রদর্শনের অনুমতি দিলে আপনার অ্যাপের যেকোনো স্ক্রিনে অ্যাপট্রেস বাবল সবসময় খোলা থাকবে।</string>
     <string name="apptrace_perm_overlay_how_title">কিভাবে চালু করবেন</string>
     <string name="apptrace_perm_overlay_how_body">১. নিচে সেটিংস খুলুন বাটনে ট্যাপ করুন\n২. তালিকা থেকে এই অ্যাপটি খুঁজুন\n৩. অন্য অ্যাপের ওপর প্রদর্শন চালু করুন\n৪. অ্যাপট্রেস-এ ফিরে এসে বাবল চালু করুন</string>
+    <string name="apptrace_perm_overlay_guidance_android11">অ্যাপ তালিকা থেকে %1$s সিলেক্ট করুন এবং অন্য অ্যাপের ওপর প্রদর্শন চালু করুন।</string>
+    <string name="apptrace_perm_overlay_unavailable">এই ডিভাইসে ওভারলে পারমিশন সেটিংস খোলা সম্ভব হচ্ছে না।</string>
     <string name="apptrace_action_export">এক্সপোর্ট</string>
     <string name="apptrace_action_pause_resume">বিরতি বা চালু</string>
     <string name="apptrace_export_session_title">সেশন এক্সপোর্ট</string>

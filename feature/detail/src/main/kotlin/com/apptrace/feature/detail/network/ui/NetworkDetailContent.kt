@@ -123,9 +123,6 @@ fun NetworkDetailContent(
     val isMockTabLocked = (isLoadingBodies && log.responseBody == null) ||
             responsePayloadLoading ||
             isResponsePaginating
-    val isDeeplinkTabLocked = (isLoadingBodies && log.responseBody == null) ||
-            responsePayloadLoading ||
-            isResponsePaginating
     val reqBodyKey = log.requestBody?.length ?: -1
     var requestPayloadLoading by remember(key1 = log.id, key2 = reqBodyKey) {
         mutableStateOf(value = false)
@@ -136,28 +133,13 @@ fun NetworkDetailContent(
     var requestRawPagination by remember(key1 = log.id, key2 = reqBodyKey) {
         mutableStateOf(value = 0 to 0)
     }
-    val isRequestPaginating =
-        (requestTreePagination.second > 0 && requestTreePagination.first < requestTreePagination.second) ||
-                (requestRawPagination.second > 0 && requestRawPagination.first < requestRawPagination.second)
-    val isReplayTabLocked = (isLoadingBodies && log.requestBody == null) ||
-            requestPayloadLoading ||
-            isRequestPaginating
-    val enabledTabIndices = remember(key1 = isMockTabLocked, key2 = isDeeplinkTabLocked, key3 = isReplayTabLocked) {
-        buildList {
-            add(0)
-            add(1)
-            add(2)
-            if (!isMockTabLocked) add(3)
-            if (!isDeeplinkTabLocked) add(4)
-            if (!isReplayTabLocked) add(5)
-        }
-    }
-    val initialPagerPage = enabledTabIndices.indexOf(initialTabIndex).takeIf { it >= 0 } ?: 0
+    val enabledTabIndices = remember { listOf(0, 1, 2, 3, 4, 5) }
+    val initialPagerPage = initialTabIndex.coerceIn(0, 5)
     val pagerState = rememberPagerState(
         initialPage = initialPagerPage,
         pageCount = { enabledTabIndices.size },
     )
-    val currentTabIndex = enabledTabIndices.getOrElse(pagerState.currentPage) { 0 }
+    val currentTabIndex = pagerState.currentPage
     var lastShownTabIndex by remember(key1 = log.id) { mutableIntStateOf(value = currentTabIndex) }
     // When a newly unlocked tab (e.g. Mock) is inserted before Replay, keep the user on the same logical tab.
     LaunchedEffect(key1 = enabledTabIndices) {
@@ -321,22 +303,11 @@ fun NetworkDetailContent(
             }
 
             CommonTabBar(
-                tabs = tabs.mapIndexed { idx, label ->
-                    CommonTabItem(
-                        label = label,
-                        enabled = when (idx) {
-                            3 -> !isMockTabLocked
-                            5 -> !isReplayTabLocked
-                            else -> true
-                        },
-                    )
-                },
+                tabs = tabs.map { label -> CommonTabItem(label = label, enabled = true) },
                 selectedIndex = currentTabIndex,
                 palette = palette,
                 onTabSelected = { idx ->
-                    val targetPage = enabledTabIndices.indexOf(idx)
-                    if (targetPage < 0) return@CommonTabBar
-                    scope.launch { pagerState.scrollToPage(page = targetPage) }
+                    scope.launch { pagerState.scrollToPage(page = idx) }
                 },
             )
         },
@@ -524,28 +495,24 @@ fun NetworkDetailContent(
                 }
 
                 if (page == 4) {
-                    if (!isDeeplinkTabLocked) {
-                        DeeplinksTabContent(
-                            deeplinks = detectedDeeplinks,
-                            palette = palette,
-                            onIntent = onIntent,
-                            isLoading = false,
-                            itemPosition = itemPosition,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
+                    DeeplinksTabContent(
+                        deeplinks = detectedDeeplinks,
+                        palette = palette,
+                        onIntent = onIntent,
+                        isLoading = isLoadingBodies && (log.responseBody == null),
+                        itemPosition = itemPosition,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                     return@HorizontalPager
                 }
 
                 if (page == 5) {
-                    if (!isReplayTabLocked) {
-                        ReplayTabContent(
-                            log = log,
-                            replayLog = replayLog,
-                            palette = palette,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
+                    ReplayTabContent(
+                        log = log,
+                        replayLog = replayLog,
+                        palette = palette,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                     return@HorizontalPager
                 }
 

@@ -189,6 +189,8 @@
     <string name="apptrace_perm_overlay_why_body">Display over other apps lets AppTrace keep its floating bubble accessible while you test any screen in your app.</string>
     <string name="apptrace_perm_overlay_how_title">How to enable</string>
     <string name="apptrace_perm_overlay_how_body">1. Tap Open Settings below\n2. Find this app in the list\n3. Turn on Allow display over other apps\n4. Return to AppTrace and enable the bubble</string>
+    <string name="apptrace_perm_overlay_guidance_android11">Select %1$s from the app list and enable Allow display over other apps.</string>
+    <string name="apptrace_perm_overlay_unavailable">Unable to open overlay permission settings on this device.</string>
     <string name="apptrace_action_export">Export</string>
     <string name="apptrace_action_pause_resume">Pause or resume</string>
     <string name="apptrace_export_session_title">Export Session</string>
