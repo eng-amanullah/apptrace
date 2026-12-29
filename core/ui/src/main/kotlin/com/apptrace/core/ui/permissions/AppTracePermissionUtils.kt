@@ -58,8 +58,8 @@ object AppTracePermissionUtils {
     }
 
     /**
-     * Opens Android's "Display over other apps" settings screen safely with fallback intents,
-     * debouncing, API-level awareness, and dynamic guidance instructions for Android 11+.
+     * Opens Android's "Display over other apps" settings screen safely for the host app
+     * with fallback intents, debouncing, and guidance instructions for Android 11+.
      *
      * @return true if a settings activity was successfully launched, false if permission was already granted or launch failed.
      */
@@ -76,8 +76,7 @@ object AppTracePermissionUtils {
 
         val appName = context.applicationInfo.loadLabel(context.packageManager).toString()
 
-        // Android 11+ (API 30+) ignores package Uri in ACTION_MANAGE_OVERLAY_PERMISSION
-        // and navigates to the general list screen. Show dynamic guidance toast before opening.
+        // Show guidance toast with host app name in case the OS lands on general list or app details
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val guidanceText = context.getString(
                 R.string.apptrace_perm_overlay_guidance_android11,
@@ -98,22 +97,17 @@ object AppTracePermissionUtils {
     }
 
     internal fun createPrimaryOverlayIntent(context: Context): Intent {
-        return if (Build.VERSION.SDK_INT in Build.VERSION_CODES.M..Build.VERSION_CODES.Q) {
-            // Android 6–10 (API 23–29): Direct app-specific package URI navigation supported
-            Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.fromParts("package", context.packageName, null),
-            )
-        } else {
-            // Android 11+ (API 30+): Open general overlay permission list screen
-            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
-        }
+        // Pass package Uri so Android opens the host app's specific overlay permission page directly
+        return Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.fromParts("package", context.packageName, null),
+        )
     }
 
     internal fun createFallbackOverlayIntents(context: Context): List<Intent> {
         return listOf(
-            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
-            appDetailsIntent(context),
+            appDetailsIntent(context), // Host app's App Info page directly
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION), // General overlay list fallback
             Intent(Settings.ACTION_SETTINGS),
         )
     }
