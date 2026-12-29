@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.extensions.labelResId
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -126,7 +127,7 @@ fun SettingsContent(
         }
     }
 
-    com.apptrace.core.ui.common.CommonScrollJumpBox(
+    CommonScrollJumpBox(
         listState = listState,
         palette = palette,
     ) {
