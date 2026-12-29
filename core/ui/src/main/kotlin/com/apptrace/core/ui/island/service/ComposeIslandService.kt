@@ -126,7 +126,9 @@ class ComposeIslandService : Service(),
             .setOngoing(true)
             .build()
 
-        startForeground(NOTIFICATION_ID, notification)
+        runCatching {
+            startForeground(NOTIFICATION_ID, notification)
+        }
     }
 
     override fun onDestroy() {
