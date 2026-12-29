@@ -2,12 +2,15 @@ package com.apptrace.data.bestpractices
 
 import com.apptrace.data.bestpractices.rules.BestPracticesRuleRegistry
 import com.apptrace.domain.bestpractices.AnalysisProfile
+import com.apptrace.domain.bestpractices.ArchitectureHealthReport
+import com.apptrace.domain.bestpractices.ArchitecturePattern
 import com.apptrace.domain.bestpractices.BestPracticeCategory
 import com.apptrace.domain.bestpractices.BestPracticeFinding
 import com.apptrace.domain.bestpractices.BestPracticesAnalysisResult
 import com.apptrace.domain.bestpractices.CustomRulePack
 import com.apptrace.domain.bestpractices.FileRecommendation
 import com.apptrace.domain.bestpractices.MaintainabilityAssessmentReport
+import com.apptrace.domain.bestpractices.PatternComplianceCheck
 import com.apptrace.domain.bestpractices.RecommendationAction
 import com.apptrace.domain.bestpractices.RuleConfidence
 import com.apptrace.domain.bestpractices.RuleSeverity
@@ -103,7 +106,7 @@ object BestPracticesEngine {
             }
         }
 
-        onProgress?.invoke(0.85f, "Evaluating Stability, Variability & Maintainability...")
+        onProgress?.invoke(0.85f, "Evaluating Stability, Variability, Architecture & Maintainability...")
 
         // 4. Stability Assessment
         val stabilityReport = evaluateStability(filteredSources, allFindings)
@@ -113,6 +116,9 @@ object BestPracticesEngine {
 
         // 6. Maintainability Assessment
         val maintainabilityReport = evaluateMaintainability(filteredSources, allFindings)
+
+        // 7. Architecture Topology & Compliance Evaluation
+        val architectureReport = evaluateArchitecture(filteredSources, allFindings)
 
         onProgress?.invoke(1.0f, "Analysis Complete")
 
@@ -130,6 +136,122 @@ object BestPracticesEngine {
             stabilityReport = stabilityReport,
             variabilityReport = variabilityReport,
             maintainabilityReport = maintainabilityReport,
+            architectureReport = architectureReport,
+        )
+    }
+
+    private fun evaluateArchitecture(sources: Map<String, String>, findings: List<BestPracticeFinding>): ArchitectureHealthReport {
+        val allContent = sources.values.joinToString("\n")
+        val hasMvi = allContent.contains("Intent") || allContent.contains("Mvi") || allContent.contains("Reducer") || allContent.contains("Store")
+        val hasMvvm = allContent.contains("ViewModel") || allContent.contains("LiveData") || allContent.contains("StateFlow")
+        val hasMvp = allContent.contains("Presenter") || allContent.contains("ViewContract")
+        val hasCleanArch = sources.keys.any { it.contains("/domain/") || it.contains("/data/") } || allContent.contains("UseCase")
+
+        val detectedPatterns = mutableListOf<ArchitecturePattern>()
+        if (hasMvi) detectedPatterns.add(ArchitecturePattern.MVI)
+        if (hasCleanArch) detectedPatterns.add(ArchitecturePattern.CLEAN_ARCHITECTURE)
+        if (hasMvvm) detectedPatterns.add(ArchitecturePattern.MVVM)
+        if (hasMvp) detectedPatterns.add(ArchitecturePattern.MVP)
+        if (detectedPatterns.isEmpty()) detectedPatterns.add(ArchitecturePattern.MONOLITHIC)
+
+        val primaryPattern = when {
+            hasMvi -> ArchitecturePattern.MVI
+            hasCleanArch -> ArchitecturePattern.CLEAN_ARCHITECTURE
+            hasMvvm -> ArchitecturePattern.MVVM
+            hasMvp -> ArchitecturePattern.MVP
+            else -> ArchitecturePattern.MONOLITHIC
+        }
+
+        // 1. MVI Compliance Check
+        val mviMatched = mutableListOf<String>()
+        val mviMissing = mutableListOf<String>()
+        val mviViolations = mutableListOf<String>()
+        if (allContent.contains("Intent") || allContent.contains("Action")) mviMatched.add("Unidirectional Intent/Action Dispatching") else mviMissing.add("Single Intent/Action Contract")
+        if (allContent.contains("StateFlow") || allContent.contains("ViewState")) mviMatched.add("Immutable StateFlow ViewState") else mviMissing.add("Single Immutable ViewState Object")
+        val mutableStateExposures = findings.filter { it.ruleId == "KOTLIN-002" }
+        if (mutableStateExposures.isNotEmpty()) mviViolations.add("${mutableStateExposures.size} Public Mutable State Exposures break MVI immutability")
+
+        val mviScore = (100 - mviMissing.size * 25 - mviViolations.size * 15).coerceIn(0, 100)
+        val mviCheck = PatternComplianceCheck(
+            pattern = ArchitecturePattern.MVI,
+            isCompliant = mviScore >= 75,
+            complianceScore = mviScore,
+            matchedElements = mviMatched,
+            missingElements = mviMissing,
+            violations = mviViolations,
+        )
+
+        // 2. MVVM Compliance Check
+        val mvvmMatched = mutableListOf<String>()
+        val mvvmMissing = mutableListOf<String>()
+        val mvvmViolations = mutableListOf<String>()
+        if (allContent.contains("ViewModel")) mvvmMatched.add("ViewModel State Hoisting") else mvvmMissing.add("ViewModel State Holder")
+        if (allContent.contains("StateFlow") || allContent.contains("LiveData")) mvvmMatched.add("Observable State Exposure") else mvvmMissing.add("Observable State Flow")
+        val vmLeaks = findings.filter { it.ruleId == "ANDROID-002" }
+        if (vmLeaks.isNotEmpty()) mvvmViolations.add("${vmLeaks.size} ViewModels hold Context/View references risking memory leaks")
+
+        val mvvmScore = (100 - mvvmMissing.size * 25 - mvvmViolations.size * 15).coerceIn(0, 100)
+        val mvvmCheck = PatternComplianceCheck(
+            pattern = ArchitecturePattern.MVVM,
+            isCompliant = mvvmScore >= 75,
+            complianceScore = mvvmScore,
+            matchedElements = mvvmMatched,
+            missingElements = mvvmMissing,
+            violations = mvvmViolations,
+        )
+
+        // 3. MVP Compliance Check
+        val mvpMatched = mutableListOf<String>()
+        val mvpMissing = mutableListOf<String>()
+        val mvpViolations = mutableListOf<String>()
+        if (allContent.contains("Presenter")) mvpMatched.add("Presenter Abstraction") else mvpMissing.add("Presenter Contract Interface")
+        if (allContent.contains("View")) mvpMatched.add("View Interface Contract") else mvpMissing.add("View Interface Contract")
+        val mvpScore = (100 - mvpMissing.size * 35 - mvpViolations.size * 20).coerceIn(0, 100)
+        val mvpCheck = PatternComplianceCheck(
+            pattern = ArchitecturePattern.MVP,
+            isCompliant = mvpScore >= 75,
+            complianceScore = mvpScore,
+            matchedElements = mvpMatched,
+            missingElements = mvpMissing,
+            violations = mvpViolations,
+        )
+
+        val complianceMap = mapOf(
+            ArchitecturePattern.MVI to mviCheck,
+            ArchitecturePattern.MVVM to mvvmCheck,
+            ArchitecturePattern.MVP to mvpCheck,
+        )
+
+        val needed = listOf(
+            "Clean Domain Interfaces & Boundary UseCases",
+            "Read-Only StateFlow Exposure (.asStateFlow())",
+            "Exception Safety & Observability",
+            "Safe Call Operator Handling",
+        )
+
+        val redundant = mutableListOf<String>()
+        if (findings.any { it.ruleId == "SOLID-001" }) redundant.add("Oversized God Classes with mixed responsibilities")
+        if (findings.any { it.ruleId == "SEC-001" }) redundant.add("Hardcoded Secret Strings in source code")
+        if (findings.any { it.ruleId == "ERR-001" }) redundant.add("Swallowed / Empty Catch Blocks hiding errors")
+        if (redundant.isEmpty()) redundant.add("No redundant code blocks or dead pass-through layers detected.")
+
+        val criticalFixes = findings.filter { it.severity == RuleSeverity.CRITICAL || it.severity == RuleSeverity.HIGH }
+            .map { "${it.ruleId}: ${it.title} in ${it.filePath}:${it.startLine ?: 1}" }
+
+        val summaryText = "Primary Pattern: ${primaryPattern.label}. Codebase includes ${detectedPatterns.joinToString { it.label }}. Evaluated MVI, MVVM, and MVP compliance."
+
+        return ArchitectureHealthReport(
+            primaryPattern = primaryPattern,
+            detectedPatterns = detectedPatterns,
+            patternComplianceMap = complianceMap,
+            detectedModules = sources.keys.map { path ->
+                val moduleName = if (path.contains('/')) path.substringBefore('/') else "root"
+                mapOf("module" to moduleName, "file" to path)
+            },
+            neededComponents = needed,
+            redundantComponents = redundant,
+            criticalFixesNeeded = criticalFixes,
+            summary = summaryText,
         )
     }
 

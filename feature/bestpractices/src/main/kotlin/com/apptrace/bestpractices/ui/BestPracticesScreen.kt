@@ -145,10 +145,11 @@ fun BestPracticesContent(
     onRemoveCustomPack: (String) -> Unit,
     onIntent: (intent: InspectorIntent) -> Unit,
 ) {
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 6 })
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 7 })
     val scope = rememberCoroutineScope()
     val tabs = listOf(
         CommonTabItem(label = "Dashboard"),
+        CommonTabItem(label = "Architecture"),
         CommonTabItem(label = "Catalog"),
         CommonTabItem(label = "Profiles"),
         CommonTabItem(label = "Findings"),
@@ -195,13 +196,17 @@ fun BestPracticesContent(
                             scope.launch { pagerState.animateScrollToPage(page = tabIdx) }
                         },
                     )
-                    1 -> BestPracticesCatalogTab(
+                    1 -> BestPracticesArchitectureTab(
+                        result = analysisResult,
+                        palette = palette,
+                    )
+                    2 -> BestPracticesCatalogTab(
                         catalog = analyzer.getCatalog(),
                         searchQuery = searchQuery,
                         palette = palette,
                         onIntent = onIntent,
                     )
-                    2 -> BestPracticesProfilesTab(
+                    3 -> BestPracticesProfilesTab(
                         profiles = profiles,
                         activeProfile = activeProfile,
                         customPacks = customPacks,
@@ -211,13 +216,13 @@ fun BestPracticesContent(
                         onToggleCustomPack = onToggleCustomPack,
                         onRemoveCustomPack = onRemoveCustomPack,
                     )
-                    3 -> BestPracticesFindingsTab(
+                    4 -> BestPracticesFindingsTab(
                         findings = analysisResult?.findings.orEmpty(),
                         searchQuery = searchQuery,
                         palette = palette,
                         onIntent = onIntent,
                     )
-                    4 -> BestPracticesRecommendationsTab(
+                    5 -> BestPracticesRecommendationsTab(
                         recommendations = analysisResult?.recommendations.orEmpty(),
                         searchQuery = searchQuery,
                         palette = palette,

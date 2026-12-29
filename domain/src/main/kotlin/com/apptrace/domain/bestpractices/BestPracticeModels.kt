@@ -17,9 +17,39 @@ enum class BestPracticeCategory(val label: String, val description: String) {
     MAINTAINABILITY_STABILITY("Stability & Maintainability", "Dependency stability, state ownership, local Git churn, coupling & cohesion."),
 }
 
-/**
- * Technical capability required to detect a rule violation.
- */
+/** Supported architecture patterns. */
+enum class ArchitecturePattern(val label: String, val description: String) {
+    MVI("Model-View-Intent (MVI)", "Unidirectional data flow with intent/action streams and immutable view state."),
+    MVVM("Model-View-ViewModel (MVVM)", "ViewModel state hoisting with StateFlow/LiveData and UI view binding."),
+    MVP("Model-View-Presenter (MVP)", "Presenter contract interface separating UI logic from Activity/Fragment view."),
+    CLEAN_ARCHITECTURE("Clean Architecture", "Separation of Domain, Data, and Presentation layers with dependency inversion."),
+    LAYERED("Layered Architecture", "Separation of UI, Service, and Persistence layers."),
+    MONOLITHIC("Monolithic Architecture", "Combined UI and business logic in single activity/class."),
+}
+
+/** Pattern compliance evaluation record. */
+data class PatternComplianceCheck(
+    val pattern: ArchitecturePattern,
+    val isCompliant: Boolean,
+    val complianceScore: Int,
+    val matchedElements: List<String> = emptyList(),
+    val missingElements: List<String> = emptyList(),
+    val violations: List<String> = emptyList(),
+)
+
+/** Comprehensive Architecture & Topology Health Report. */
+data class ArchitectureHealthReport(
+    val primaryPattern: ArchitecturePattern,
+    val detectedPatterns: List<ArchitecturePattern>,
+    val patternComplianceMap: Map<ArchitecturePattern, PatternComplianceCheck>,
+    val detectedModules: List<Map<String, String>> = emptyList(),
+    val neededComponents: List<String> = emptyList(),
+    val redundantComponents: List<String> = emptyList(),
+    val criticalFixesNeeded: List<String> = emptyList(),
+    val summary: String,
+)
+
+/** Technical capability required to detect a rule violation. */
 enum class DetectionMethod(val label: String) {
     STATIC("Static AST / Pattern Scanning"),
     SEMANTIC("Semantic Symbol & Type Resolution"),
@@ -187,4 +217,10 @@ data class BestPracticesAnalysisResult(
     val stabilityReport: StabilityAssessmentReport,
     val variabilityReport: VariabilityAssessmentReport,
     val maintainabilityReport: MaintainabilityAssessmentReport,
+    val architectureReport: ArchitectureHealthReport = ArchitectureHealthReport(
+        primaryPattern = ArchitecturePattern.CLEAN_ARCHITECTURE,
+        detectedPatterns = listOf(ArchitecturePattern.CLEAN_ARCHITECTURE, ArchitecturePattern.MVI),
+        patternComplianceMap = emptyMap(),
+        summary = "Codebase Architecture Analysis",
+    ),
 )
