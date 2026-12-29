@@ -145,16 +145,19 @@ dependencyResolutionManagement {
 
 ### Method 1 (Recommended): Version Catalog (`libs.versions.toml`)
 
+> ⚠️ **Important:** Place plugin declarations under the **`[plugins]`** section and library declarations under **`[libraries]`**. Putting `{ id = ... }` under `[libraries]` causes Gradle to fail with *"Invalid catalog definition... expected group/name but found key id"*.
+
 **1. `gradle/libs.versions.toml`:**
 
 ```toml
 [versions]
 apptrace = "<latest-version>"
 
+# MUST be under [plugins] section (uses 'id')
 [plugins]
-# Generates alias(libs.plugins.apptrace.compose) or alias(libs.plugins.apptrace.compose.tracker)
 apptrace-compose = { id = "com.apptrace.compose-tracker", version.ref = "apptrace" }
 
+# MUST be under [libraries] section (uses 'group' and 'name')
 [libraries]
 apptrace-debug = { group = "com.github.eng-amanullah.apptrace", name = "apptrace", version.ref = "apptrace" }
 apptrace-noop = { group = "com.github.eng-amanullah.apptrace", name = "apptrace-no-op", version.ref = "apptrace" }
