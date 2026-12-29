@@ -2,9 +2,10 @@ package com.apptrace.core.ui.island.model
 
 /**
  * Configuration settings for the AppTrace Dynamic Island developer debugging interface.
+ * Enabled by default for supported devices.
  */
 data class AppTraceIslandConfig(
-    val enabled: Boolean = false,
+    val enabled: Boolean = true,
     val mode: AppTraceIslandMode = AppTraceIslandMode.AUTO,
     val showNetworkEvents: Boolean = true,
     val showErrorEventsOnly: Boolean = false,

@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Public SDK Controller for the AppTrace Dynamic Island developer debugging interface.
- * Lazy-initialized, lightweight, and offline-first.
+ * Enabled by default for supported devices with display cutouts on Android 9+ (API 28+).
  */
 object AppTraceIslandManager {
 
@@ -27,16 +27,24 @@ object AppTraceIslandManager {
         AppTraceIslandAggregator.updateConfig(newConfig = config)
     }
 
-    fun isEnabled(): Boolean = currentConfig.enabled
+    /** Returns true if the device running Android 9+ (API 28+) has a display cutout or notch. */
+    fun isSupported(context: Context): Boolean {
+        return AppTraceCutoutDetector.isSupportedDevice(context)
+    }
+
+    /** Returns true if Dynamic Island is enabled AND supported on this device. */
+    fun isEnabled(context: Context): Boolean {
+        return currentConfig.enabled && isSupported(context)
+    }
 
     fun onNetworkLogCaptured(context: Context, log: NetworkLog) {
-        if (!currentConfig.enabled) return
+        if (!isEnabled(context)) return
         AppTraceIslandAggregator.processNetworkLog(log = log)
         deliverEvent(context)
     }
 
     fun onTraceEventCaptured(context: Context, event: TraceEvent) {
-        if (!currentConfig.enabled) return
+        if (!isEnabled(context)) return
         AppTraceIslandAggregator.processTraceEvent(event = event)
         deliverEvent(context)
     }

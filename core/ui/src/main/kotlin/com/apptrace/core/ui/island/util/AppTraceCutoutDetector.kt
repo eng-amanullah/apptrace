@@ -12,6 +12,13 @@ import com.apptrace.core.ui.island.model.AppTraceCutoutPosition
  */
 object AppTraceCutoutDetector {
 
+    /** Returns true if the device running Android 9+ (API 28+) has a physical display cutout or notch. */
+    fun isSupportedDevice(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
+        val cutout = detect(context)
+        return cutout.position != AppTraceCutoutPosition.NO_CUTOUT
+    }
+
     fun detect(context: Context): AppTraceCutoutInfo {
         val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
         val metrics = DisplayMetrics()
@@ -26,7 +33,7 @@ object AppTraceCutoutDetector {
             if (resourceId > 0) context.resources.getDimensionPixelSize(resourceId) else 0
         }.getOrDefault(0)
 
-        // Android 9+ (API 28+) DisplayCutout inspection
+        // Android 10+ (API 29+) DisplayCutout inspection
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val windowInsets = windowManager?.defaultDisplay?.cutout
             if (windowInsets != null) {

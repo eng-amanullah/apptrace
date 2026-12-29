@@ -67,7 +67,7 @@ internal fun AppTraceIslandCompactIndicator(
             )
 
             Text(
-                text = activeEvent?.title?.take(22) ?: "AppTrace Live",
+                text = activeEvent?.title?.take(n = 22) ?: "AppTrace Live",
                 fontFamily = FontFamily.Monospace,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
