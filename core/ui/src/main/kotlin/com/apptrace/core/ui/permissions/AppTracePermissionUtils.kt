@@ -97,14 +97,16 @@ object AppTracePermissionUtils {
     }
 
     internal fun createPrimaryOverlayIntent(context: Context): Intent {
-        // Pass package Uri + extras so Android opens the host app's specific overlay permission page directly
-        return Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
-            data = Uri.fromParts("package", context.packageName, null)
-            putExtra("package", context.packageName)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            }
+        // Direct app-specific overlay permission intent for API 23-29
+        if (Build.VERSION.SDK_INT in Build.VERSION_CODES.M..Build.VERSION_CODES.Q) {
+            return Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.fromParts("package", context.packageName, null),
+            )
         }
+        // On Android 11+ (API 30+) and HyperOS/MIUI, ACTION_MANAGE_OVERLAY_PERMISSION is redirected by OS to the list of all apps.
+        // Launching ACTION_APPLICATION_DETAILS_SETTINGS takes the user directly to the host app's App Info page in Settings.
+        return appDetailsIntent(context)
     }
 
     internal fun createFallbackOverlayIntents(context: Context): List<Intent> {
@@ -120,9 +122,26 @@ object AppTracePermissionUtils {
                     putExtra("extra_pkgname", context.packageName)
                 },
             )
+            list.add(
+                Intent("miui.intent.action.APP_PERM_EDITOR").apply {
+                    setClassName(
+                        "com.miui.securitycenter",
+                        "com.miui.permcenter.permissions.AppPermissionsEditorActivity",
+                    )
+                    putExtra("extra_pkgname", context.packageName)
+                },
+            )
         }
-        // Host app's App Info page directly
-        list.add(appDetailsIntent(context))
+        // Direct package overlay intent fallback
+        list.add(
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
+                data = Uri.fromParts("package", context.packageName, null)
+                putExtra("package", context.packageName)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                }
+            },
+        )
         // General overlay list fallback
         list.add(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
         // System settings
