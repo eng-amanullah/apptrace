@@ -108,6 +108,8 @@
 
 AppTrace **auto-initializes** in debug builds — no `Application.onCreate()` setup required.
 
+> **Latest Version:** Check the badge above or see [GitHub Releases](https://github.com/eng-amanullah/apptrace-android/releases) / [JitPack](https://jitpack.io/#eng-amanullah/apptrace) for the latest version tag.
+
 ### Plugin & Dependency Setup
 
 Add JitPack to your project's **`settings.gradle.kts`** under `pluginManagement` and `dependencyResolutionManagement`:
@@ -147,7 +149,7 @@ dependencyResolutionManagement {
 
 ```toml
 [versions]
-apptrace = "1.0.24" # or active testing version
+apptrace = "<latest-version>"
 
 [plugins]
 apptrace-compose = { id = "com.apptrace.compose-tracker", version.ref = "apptrace" }
@@ -178,12 +180,12 @@ If you don't use a version catalog, apply the plugin directly in **`app/build.gr
 
 ```kotlin
 plugins {
-    id("com.apptrace.compose-tracker") version "1.0.24"
+    id("com.apptrace.compose-tracker") version "<latest-version>"
 }
 
 dependencies {
-    debugImplementation("com.github.eng-amanullah.apptrace:apptrace:1.0.24")
-    releaseImplementation("com.github.eng-amanullah.apptrace:apptrace-no-op:1.0.24")
+    debugImplementation("com.github.eng-amanullah.apptrace:apptrace:<latest-version>")
+    releaseImplementation("com.github.eng-amanullah.apptrace:apptrace-no-op:<latest-version>")
 }
 ```
 
