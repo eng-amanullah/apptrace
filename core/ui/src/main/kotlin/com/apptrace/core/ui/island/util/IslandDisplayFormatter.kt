@@ -38,7 +38,7 @@ internal object IslandDisplayFormatter {
             AppTraceIslandCategory.ANR -> "ANR"
             AppTraceIslandCategory.PERFORMANCE -> "PERF"
             AppTraceIslandCategory.DATABASE -> "DB"
-            AppTraceIslandCategory.ANALYTICS -> "EVT"
+            AppTraceIslandCategory.ANALYTICS -> "EVENT"
         }
 
         val rightLabel = when {
@@ -121,7 +121,7 @@ internal object IslandDisplayFormatter {
             event.category == AppTraceIslandCategory.ANR -> "ANR"
             event.category == AppTraceIslandCategory.PERFORMANCE -> "PERF"
             event.category == AppTraceIslandCategory.DATABASE -> "DB"
-            else -> "EVT"
+            else -> "EVENT"
         }
     }
 

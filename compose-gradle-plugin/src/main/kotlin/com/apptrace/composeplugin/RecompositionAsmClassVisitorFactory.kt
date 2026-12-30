@@ -28,7 +28,10 @@ abstract class RecompositionAsmClassVisitorFactory :
                 nextVisitor = nextClassVisitor,
             )
         }
-        val analyticsTarget = AnalyticsAutoInjectClassVisitor.ALL_TARGETS[className]
+        val analyticsTarget = AnalyticsAutoInjectClassVisitor.findTarget(
+            className = className,
+            superClasses = classContext.currentClassData.superClasses,
+        )
         if (analyticsTarget != null) {
             return AnalyticsAutoInjectClassVisitor(
                 api = instrumentationContext.apiVersion.get(),
@@ -46,7 +49,10 @@ abstract class RecompositionAsmClassVisitorFactory :
     override fun isInstrumentable(classData: ClassData): Boolean {
         val name = classData.className
         if (name == OkHttpAutoInjectClassVisitor.BUILDER_CLASS_NAME ||
-            name in AnalyticsAutoInjectClassVisitor.ALL_TARGETS
+            AnalyticsAutoInjectClassVisitor.findTarget(
+                className = name,
+                superClasses = classData.superClasses,
+            ) != null
         ) {
             return true
         }

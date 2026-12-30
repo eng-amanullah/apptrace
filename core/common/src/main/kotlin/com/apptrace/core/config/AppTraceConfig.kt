@@ -27,8 +27,8 @@ data class AppTraceConfig(
     val persistCapturedData: Boolean = true,
     /** Auto-request POST_NOTIFICATIONS on first resumed host activity (Android 13+). Defaults to false for privacy. */
     val autoRequestNotificationPermission: Boolean = false,
-    /** Auto-capture analytics SDK events (Firebase, Mixpanel, etc.). Defaults to false for privacy. */
-    val analyticsAutoCaptureEnabled: Boolean = false,
+    /** Auto-capture analytics SDK events (Firebase, Mixpanel, etc.) in debug builds. Set false to opt out. */
+    val analyticsAutoCaptureEnabled: Boolean = true,
     /**
      * Optional set of analytics integration labels or IDs to capture (e.g. "Firebase Analytics", "mixpanel").
      * Leave empty to capture all supported integrations when [analyticsAutoCaptureEnabled] is true.

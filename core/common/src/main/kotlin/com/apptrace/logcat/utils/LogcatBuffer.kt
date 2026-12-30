@@ -76,13 +76,23 @@ object LogcatBuffer {
             if (activeVisitId == null) return
             if (readerJob?.isActive == true && activePid == pid) return
             stop()
+            val expectedVisitId = activeVisitId
             activePid = pid
             readerJob = scope.launch {
-                runCatching {
-                    val proc = ProcessBuilder(
+                var proc: Process? = null
+                try {
+                    proc = ProcessBuilder(
                         "logcat", "-v", "threadtime", "-T", "500", "--pid=$pid",
                     ).redirectErrorStream(true).start()
-                    synchronized(lock) { process = proc }
+                    val shouldAttach = synchronized(lock) {
+                        if (!isActive || activeVisitId != expectedVisitId || activePid != pid) {
+                            false
+                        } else {
+                            process = proc
+                            true
+                        }
+                    }
+                    if (!shouldAttach) return@launch
                     BufferedReader(InputStreamReader(proc.inputStream)).use { reader ->
                         while (isActive) {
                             val line = reader.readLine() ?: break
@@ -95,9 +105,22 @@ object LogcatBuffer {
                             appendParsed(parsed)
                         }
                     }
+                } catch (_: Throwable) {
+                    // Logcat process unavailable or cancelled; keep inspector stable.
+                } finally {
+                    runCatching { proc?.destroy() }
+                    synchronized(lock) {
+                        if (process === proc) {
+                            process = null
+                        }
+                    }
                 }
             }
         }
+    }
+
+    internal fun isRunningFor(pid: Int): Boolean = synchronized(lock) {
+        readerJob?.isActive == true && activePid == pid
     }
 
     internal fun appendParsed(entry: LogcatEntry): Boolean = synchronized(lock) {

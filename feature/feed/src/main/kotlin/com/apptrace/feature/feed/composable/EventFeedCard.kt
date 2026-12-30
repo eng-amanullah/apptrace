@@ -148,7 +148,7 @@ fun EventFeedCard(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
-                    modifier = Modifier.width(width = 56.dp),
+                    modifier = Modifier.width(width = 62.dp),
                 ) {
                     if (!isSeen) {
                         Box(
@@ -225,7 +225,7 @@ fun EventFeedCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
                 modifier = Modifier
-                    .width(width = 58.dp)
+                    .width(width = 62.dp)
                     .padding(top = 2.dp),
             ) {
                 if (!isSeen) {
@@ -397,6 +397,7 @@ private fun EventTypeBadge(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
+                softWrap = false,
                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
             )
         }

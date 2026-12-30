@@ -22,28 +22,55 @@ class AppTraceAnalyticsPrivacyTest {
     }
 
     @Test
-    fun analyticsAutoCaptureIsDisabledByDefault() {
-        // AppTraceConfig() defaults to analyticsAutoCaptureEnabled = false
+    fun analyticsAutoCaptureIsEnabledByDefault() {
+        assertTrue(
+            "AppTraceConfig should enable analytics auto-capture by default for zero-config debug tracing",
+            AppTraceConfig().analyticsAutoCaptureEnabled,
+        )
+
         AppTrace.container.eventRepository.clear()
         AppTrace.logEvent(
-            title = "user_signup",
-            subtitle = """{"email":"test@example.com"}""",
-            meta = AnalyticsIntegrations.FIREBASE,
+            title = "checkout_tap",
+            subtitle = """{"plan":"pro"}""",
+            meta = AnalyticsIntegrations.MIXPANEL,
         )
 
-        assertTrue(
-            "Auto-captured analytics events must be ignored when analyticsAutoCaptureEnabled is false",
-            AppTrace.container.eventRepository.events.value.isEmpty(),
-        )
+        val events = AppTrace.container.eventRepository.events.value
+        assertEquals(1, events.size)
+        assertEquals("checkout_tap", events.first().title)
+        assertEquals(AnalyticsIntegrations.MIXPANEL, events.first().meta)
+    }
 
-        // Custom non-analytics events should still be logged
-        AppTrace.logEvent(
-            title = "custom_event",
-            subtitle = "info",
-            meta = "CustomApp",
-        )
-        assertEquals(1, AppTrace.container.eventRepository.events.value.size)
-        assertEquals("custom_event", AppTrace.container.eventRepository.events.value.first().title)
+    @Test
+    fun analyticsAutoCaptureCanBeDisabledViaConfig() {
+        val field = AppTrace::class.java.getDeclaredField("config").apply { isAccessible = true }
+        val previous = field.get(AppTrace)
+        try {
+            field.set(AppTrace, AppTraceConfig(analyticsAutoCaptureEnabled = false))
+            AppTrace.container.eventRepository.clear()
+
+            AppTrace.logEvent(
+                title = "user_signup",
+                subtitle = """{"email":"test@example.com"}""",
+                meta = AnalyticsIntegrations.FIREBASE,
+            )
+
+            assertTrue(
+                "Auto-captured analytics events must be ignored when analyticsAutoCaptureEnabled is false",
+                AppTrace.container.eventRepository.events.value.isEmpty(),
+            )
+
+            // Custom non-analytics events should still be logged
+            AppTrace.logEvent(
+                title = "custom_event",
+                subtitle = "info",
+                meta = "CustomApp",
+            )
+            assertEquals(1, AppTrace.container.eventRepository.events.value.size)
+            assertEquals("custom_event", AppTrace.container.eventRepository.events.value.first().title)
+        } finally {
+            field.set(AppTrace, previous)
+        }
     }
 
     @Test

@@ -1,16 +1,15 @@
 package com.apptrace.logcat
 
+import android.os.Process
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import com.apptrace.feature.inspector.mvi.InspectorIntent
-import com.apptrace.logcat.ui.LogcatContent
+import com.apptrace.logcat.ui.LogcatScreen
 import com.apptrace.logcat.utils.LogcatBuffer
 
 /**
@@ -32,8 +31,7 @@ class LogcatPlugin : DeviceStudioPlugin {
         palette: AppTracePalette,
         onIntent: (intent: InspectorIntent) -> Unit,
     ) {
-        val entries by LogcatBuffer.entries.collectAsState()
-        LogcatContent(entries = entries, palette = palette, onIntent = onIntent)
+        LogcatScreen(palette = palette, onIntent = onIntent)
     }
 
     @Composable
@@ -43,10 +41,9 @@ class LogcatPlugin : DeviceStudioPlugin {
         clearTrigger: Int,
         onIntent: (intent: InspectorIntent) -> Unit,
     ) {
-        val entries by LogcatBuffer.entries.collectAsState()
-        LogcatContent(
-            entries = entries,
+        LogcatScreen(
             palette = palette,
+            clearTrigger = clearTrigger,
             onIntent = onIntent,
         )
     }
@@ -60,17 +57,17 @@ class LogcatPlugin : DeviceStudioPlugin {
         clearTrigger: Int,
         onIntent: (intent: InspectorIntent) -> Unit,
     ) {
-        val entries by LogcatBuffer.entries.collectAsState()
-        LogcatContent(
-            entries = entries,
+        LogcatScreen(
             palette = palette,
             searchQuery = searchQuery,
+            clearTrigger = clearTrigger,
             onIntent = onIntent,
         )
     }
 
     override fun onVisitStarted(visitId: String) {
         LogcatBuffer.startVisit(visitId)
+        LogcatBuffer.start(pid = Process.myPid())
     }
 
     override fun onVisitEnded(visitId: String): Map<String, String> {

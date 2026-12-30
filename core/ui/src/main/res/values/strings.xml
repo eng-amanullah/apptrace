@@ -401,7 +401,7 @@
     <string name="apptrace_feed_cached_max_age">CACHED · max-age=%1$s</string>
     <string name="apptrace_feed_cached_duration">%1$s (cache)</string>
     <string name="apptrace_feed_toggle_details">Toggle details</string>
-    <string name="apptrace_feed_badge_evt">EVT</string>
+    <string name="apptrace_feed_badge_evt">EVENT</string>
     <string name="apptrace_feed_group_calls">%1$d CALLS</string>
     <string name="apptrace_feed_group_calls_unseen">%1$d CALLS · %2$d UNSEEN</string>
     <string name="apptrace_feed_group_events">%1$d EVENTS</string>

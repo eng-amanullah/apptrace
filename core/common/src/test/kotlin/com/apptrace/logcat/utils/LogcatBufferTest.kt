@@ -51,6 +51,18 @@ class LogcatBufferTest {
         LogcatBuffer.finishVisit("bounded")
     }
 
+    @Test
+    fun startRequiresActiveVisitAndStopsOnFinish() {
+        LogcatBuffer.stopAndClear()
+        LogcatBuffer.start(pid = 9999)
+        assertFalse(LogcatBuffer.isRunningFor(pid = 9999))
+
+        LogcatBuffer.startVisit("live")
+        LogcatBuffer.start(pid = 9999)
+        LogcatBuffer.finishVisit("live")
+        assertFalse(LogcatBuffer.isRunningFor(pid = 9999))
+    }
+
     private fun entry(id: Long, message: String) = LogcatEntry(
         id = id,
         timestamp = "12:00:00.000",

@@ -151,7 +151,7 @@ dependencyResolutionManagement {
 
 ```toml
 [versions]
-apptrace = "0.0.3"
+apptrace = "0.0.4"
 
 # MUST be under [plugins] section (uses 'id')
 [plugins]
@@ -186,12 +186,12 @@ If you don't use a version catalog, apply the plugin directly in **`app/build.gr
 
 ```kotlin
 plugins {
-    id("com.apptrace.compose-tracker") version "0.0.3"
+    id("com.apptrace.compose-tracker") version "0.0.4"
 }
 
 dependencies {
-    debugImplementation("com.github.AmanTheFlame.apptrace:apptrace:0.0.3")
-    releaseImplementation("com.github.AmanTheFlame.apptrace:apptrace-no-op:0.0.3")
+    debugImplementation("com.github.AmanTheFlame.apptrace:apptrace:0.0.4")
+    releaseImplementation("com.github.AmanTheFlame.apptrace:apptrace-no-op:0.0.4")
 }
 ```
 
@@ -232,15 +232,15 @@ Applying `alias(libs.plugins.apptrace.compose)` or `id("com.apptrace.compose-tra
 | Analytics SDK | Hooked Method | Source Label |
 |---|---|---|
 | **Firebase Analytics** | `FirebaseAnalytics.logEvent(String, Bundle)` | `Firebase Analytics` |
-| **Mixpanel** | `MixpanelAPI.track(String, JSONObject)` | `Mixpanel` |
-| **Amplitude (Legacy Java)** | `AmplitudeClient.logEvent(String, JSONObject)` | `Amplitude` |
-| **Amplitude (Kotlin)** | `Amplitude.track(String, Map)` | `Amplitude` |
-| **Segment (Java)** | `Analytics.track(String, Properties)` | `Segment` |
+| **Mixpanel** | `MixpanelAPI.track(String, JSONObject, boolean)` | `Mixpanel` |
+| **Amplitude (Legacy Java)** | `AmplitudeClient.logEventAsync(...)` | `Amplitude` |
+| **Amplitude (Kotlin)** | `Amplitude.track(String, Map, EventOptions)` | `Amplitude` |
+| **Segment (Java)** | `Analytics.track(String, Properties, Options)` | `Segment` |
 | **Segment (Kotlin)** | `Analytics.track(String, JsonObject)` | `Segment` |
-| **AppsFlyer** | `AppsFlyerLib.logEvent(Context, String, Map)` | `AppsFlyer` |
+| **AppsFlyer** | `AppsFlyerLib` subclass `logEvent(Context, String, Map, AppsFlyerRequestListener)` (v6 & v7) | `AppsFlyer` |
 | **CleverTap** | `CleverTapAPI.pushEvent(String, Map)` | `CleverTap` |
 | **Braze** | `Braze.logCustomEvent(String, BrazeProperties)` | `Braze` |
-| **MoEngage** | `MoEAnalyticsHelper.trackEvent(Context, String, Properties)` | `MoEngage` |
+| **MoEngage** | `MoEAnalyticsHelper.trackEvent(Context, String, Properties)` (v12–14 & v15+ `MoETask`) | `MoEngage` |
 
 ---
 
@@ -261,7 +261,7 @@ All Device Studio tabs are bundled in `:apptrace` — zero extra dependencies or
 | Area | Default | Option / Location |
 |---|---|---|
 | Notification runtime prompt (Android 13+) | Disabled by default for host control | `autoRequestNotificationPermission = false` |
-| Analytics auto-capture (Firebase, Mixpanel, etc.) | Opt-in (disabled by default for privacy) | `analyticsAutoCaptureEnabled = false`, `enabledAnalyticsIntegrations` |
+| Analytics auto-capture (Firebase, Mixpanel, etc.) | Enabled in debug builds (opt-out supported; payloads redacted) | `analyticsAutoCaptureEnabled = true`, `enabledAnalyticsIntegrations` |
 | Captured logs/events/db persistence | Enabled (auto-pruned by retention window; explicit `detachPersistence()` on disable/shutdown) | `persistCapturedData = false` |
 | Mock rules persistence | Enabled | `persistMockRules = false` |
 | Redact sensitive headers | ON | Settings → Capture & Privacy |

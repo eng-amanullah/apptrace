@@ -55,6 +55,10 @@ class IslandDisplayFormatterTest {
         assertEquals("POST", IslandDisplayFormatter.formatCompactLabels(mock, 1).leftLabel)
         assertEquals("MOCK", IslandDisplayFormatter.formatCompactLabels(mock, 1).rightLabel)
 
+        val analytics = crash.copy(category = AppTraceIslandCategory.ANALYTICS, title = "screen_view")
+        assertEquals("EVENT", IslandDisplayFormatter.formatCompactLabels(analytics, 1).leftLabel)
+        assertEquals("NEW", IslandDisplayFormatter.formatCompactLabels(analytics, 1).rightLabel)
+
         val idle = IslandDisplayFormatter.formatCompactLabels(event = null, eventCount = 0)
         assertEquals("LIVE", idle.leftLabel)
         assertEquals("ON", idle.rightLabel)
@@ -151,6 +155,9 @@ class IslandDisplayFormatterTest {
 
         val crashEvent = httpEvent.copy(category = AppTraceIslandCategory.CRASH, statusCode = null)
         assertEquals("CRASH", IslandDisplayFormatter.formatPeekBadge(event = crashEvent))
+
+        val analyticsEvent = httpEvent.copy(category = AppTraceIslandCategory.ANALYTICS, statusCode = null)
+        assertEquals("EVENT", IslandDisplayFormatter.formatPeekBadge(event = analyticsEvent))
 
         assertEquals("0", IslandDisplayFormatter.formatCompactCount(count = -3))
         assertEquals("14", IslandDisplayFormatter.formatCompactCount(count = 14))
