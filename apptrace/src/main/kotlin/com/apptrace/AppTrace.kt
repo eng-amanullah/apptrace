@@ -84,8 +84,7 @@ import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
 import com.apptrace.feature.inspector.navigation.EventDetailRoute
 import com.apptrace.feature.inspector.navigation.MockEditorRoute
 import com.apptrace.feature.inspector.navigation.NetworkDetailRoute
-import com.apptrace.interfaces.classic.ClassicInspectorInterfacePlugin
-import com.apptrace.interfaces.simple.SimpleInspectorInterfacePlugin
+import com.apptrace.feature.DefaultInspectorInterfacePlugin
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
 import com.apptrace.feature.mock.ui.MockRuleEditorScreen
 import com.apptrace.feature.mock.ui.MocksTab
@@ -426,8 +425,7 @@ object AppTrace {
         // Pluggable inspector interfaces: add/remove a single register() line here.
         InspectorActivityHolder.interfaces.apply {
             clear()
-            register(plugin = ClassicInspectorInterfacePlugin)
-            register(plugin = SimpleInspectorInterfacePlugin)
+            register(plugin = DefaultInspectorInterfacePlugin)
         }
 
         if (enableCrashHandler) {

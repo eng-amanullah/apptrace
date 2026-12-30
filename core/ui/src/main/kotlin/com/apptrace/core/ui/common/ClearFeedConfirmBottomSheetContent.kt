@@ -34,6 +34,7 @@ internal fun ClearFeedConfirmBottomSheetContent(
     palette: AppTracePalette,
     onDismiss: () -> Unit,
     onConfirmClear: (doNotAskAgain: Boolean) -> Unit,
+    message: String = stringResource(id = R.string.apptrace_clear_feed_message),
 ) {
     var doNotAskAgain by remember { mutableStateOf(value = false) }
 
@@ -41,7 +42,7 @@ internal fun ClearFeedConfirmBottomSheetContent(
         verticalArrangement = Arrangement.spacedBy(space = 12.dp),
     ) {
         Text(
-            text = stringResource(id = R.string.apptrace_clear_feed_message),
+            text = message,
             fontSize = 13.sp,
             color = palette.onSurfaceVariant,
         )

@@ -86,6 +86,14 @@
     <string name="apptrace_no_traffic_yet">এখনো কোনো ট্র্যাফিক বা ইভেন্ট রেকর্ড হয়নি।</string>
     <string name="apptrace_clear_feed_title">ফিড মুছবেন?</string>
     <string name="apptrace_clear_feed_message">বর্তমান সেশনের সব HTTP লগ, ক্র্যাশ, ANR এবং ইভেন্ট মুছে যাবে।</string>
+    <string name="apptrace_clear_http_title">HTTP লগ মুছবেন?</string>
+    <string name="apptrace_clear_http_message">বর্তমান সেশনের সব HTTP লগ মুছে যাবে।</string>
+    <string name="apptrace_clear_crashes_title">ক্র্যাশ মুছবেন?</string>
+    <string name="apptrace_clear_crashes_message">বর্তমান সেশনের সব ক্র্যাশ মুছে যাবে।</string>
+    <string name="apptrace_clear_anrs_title">ANR মুছবেন?</string>
+    <string name="apptrace_clear_anrs_message">বর্তমান সেশনের সব ANR মুছে যাবে।</string>
+    <string name="apptrace_clear_events_title">ইভেন্ট মুছবেন?</string>
+    <string name="apptrace_clear_events_message">বর্তমান সেশনের সব ইভেন্ট মুছে যাবে।</string>
     <string name="apptrace_dont_ask_again">আর জিজ্ঞাসা করবেন না (সেটিংস থেকে পরিবর্তনযোগ্য)</string>
     <string name="apptrace_share_title">ট্রানজেকশন শেয়ার করুন</string>
     <string name="apptrace_share_text_title">টেক্সট হিসেবে শেয়ার</string>

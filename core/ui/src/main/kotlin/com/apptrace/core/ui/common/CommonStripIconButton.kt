@@ -36,22 +36,28 @@ fun CommonStripIconButton(
     palette: AppTracePalette,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     activeTint: Color = palette.primary,
     inactiveTint: Color = palette.onSurfaceVariant,
     activeBackground: Color = palette.primary.copy(alpha = if (palette.isDark) 0.22f else 0.12f),
 ) {
+    val iconTint = when {
+        !enabled -> inactiveTint.copy(alpha = 0.38f)
+        active -> activeTint
+        else -> inactiveTint
+    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(size = 28.dp)
             .clip(shape = RoundedCornerShape(size = 6.dp))
-            .background(color = if (active) activeBackground else Color.Transparent)
-            .clickable(onClick = onClick),
+            .background(color = if (active && enabled) activeBackground else Color.Transparent)
+            .clickable(enabled = enabled, onClick = onClick),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (active) activeTint else inactiveTint,
+            tint = iconTint,
             modifier = Modifier.size(size = 16.dp),
         )
     }
@@ -80,6 +86,14 @@ private fun CommonStripIconButtonLightPreview() {
                 palette = palette,
                 onClick = {},
             )
+            CommonStripIconButton(
+                icon = Icons.Rounded.Layers,
+                contentDescription = "Toggle grouped view disabled",
+                active = false,
+                enabled = false,
+                palette = palette,
+                onClick = {},
+            )
         }
     }
 }
@@ -104,6 +118,14 @@ private fun CommonStripIconButtonDarkPreview() {
                 icon = Icons.Rounded.Layers,
                 contentDescription = "Toggle grouped view",
                 active = true,
+                palette = palette,
+                onClick = {},
+            )
+            CommonStripIconButton(
+                icon = Icons.Rounded.Layers,
+                contentDescription = "Toggle grouped view disabled",
+                active = false,
+                enabled = false,
                 palette = palette,
                 onClick = {},
             )

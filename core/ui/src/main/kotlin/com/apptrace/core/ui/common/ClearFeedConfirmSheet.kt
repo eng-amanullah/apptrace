@@ -21,27 +21,31 @@ fun ClearFeedConfirmSheet(
     palette: AppTracePalette,
     onDismiss: () -> Unit,
     onConfirmClear: (doNotAskAgain: Boolean) -> Unit,
+    title: String = stringResource(id = R.string.apptrace_clear_feed_title),
+    subtitle: String = stringResource(
+        id = R.string.apptrace_counts_pair,
+        pluralStringResource(
+            id = R.plurals.apptrace_api_call_count,
+            count = apiCount,
+            apiCount,
+        ),
+        pluralStringResource(
+            id = R.plurals.apptrace_event_count,
+            count = eventCount,
+            eventCount,
+        ),
+    ),
+    message: String = stringResource(id = R.string.apptrace_clear_feed_message),
 ) {
     CommonBottomSheet(
-        title = stringResource(id = R.string.apptrace_clear_feed_title),
-        subtitle = stringResource(
-            id = R.string.apptrace_counts_pair,
-            pluralStringResource(
-                id = R.plurals.apptrace_api_call_count,
-                count = apiCount,
-                apiCount,
-            ),
-            pluralStringResource(
-                id = R.plurals.apptrace_event_count,
-                count = eventCount,
-                eventCount,
-            ),
-        ),
+        title = title,
+        subtitle = subtitle,
         palette = palette,
         onDismissRequest = onDismiss,
     ) {
         ClearFeedConfirmBottomSheetContent(
             palette = palette,
+            message = message,
             onDismiss = onDismiss,
             onConfirmClear = onConfirmClear,
         )
@@ -55,6 +59,27 @@ private fun ClearFeedConfirmSheetLightPreview() {
         ClearFeedConfirmSheet(
             apiCount = 12,
             eventCount = 4,
+            palette = LocalAppTracePalette.current,
+            onDismiss = {},
+            onConfirmClear = {},
+        )
+    }
+}
+
+@Preview(name = "ClearFeedConfirmSheet — Dark", showBackground = true, widthDp = 390, heightDp = 360)
+@Composable
+private fun ClearFeedConfirmSheetDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
+        ClearFeedConfirmSheet(
+            apiCount = 12,
+            eventCount = 0,
+            title = stringResource(id = R.string.apptrace_clear_http_title),
+            subtitle = pluralStringResource(
+                id = R.plurals.apptrace_api_call_count,
+                count = 12,
+                12,
+            ),
+            message = stringResource(id = R.string.apptrace_clear_http_message),
             palette = LocalAppTracePalette.current,
             onDismiss = {},
             onConfirmClear = {},

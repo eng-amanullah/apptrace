@@ -151,7 +151,7 @@ dependencyResolutionManagement {
 
 ```toml
 [versions]
-apptrace = "0.0.2"
+apptrace = "0.0.3"
 
 # MUST be under [plugins] section (uses 'id')
 [plugins]
@@ -186,12 +186,12 @@ If you don't use a version catalog, apply the plugin directly in **`app/build.gr
 
 ```kotlin
 plugins {
-    id("com.apptrace.compose-tracker") version "0.0.2"
+    id("com.apptrace.compose-tracker") version "0.0.3"
 }
 
 dependencies {
-    debugImplementation("com.github.AmanTheFlame.apptrace:apptrace:0.0.2")
-    releaseImplementation("com.github.AmanTheFlame.apptrace:apptrace-no-op:0.0.2")
+    debugImplementation("com.github.AmanTheFlame.apptrace:apptrace:0.0.3")
+    releaseImplementation("com.github.AmanTheFlame.apptrace:apptrace-no-op:0.0.3")
 }
 ```
 
@@ -386,8 +386,8 @@ BackgroundJobsRegistry.record(
 - `:compose-gradle-plugin` — debug-only ASM instrumentation (OkHttp, 10 analytics SDKs, Compose & Screens)
 - `:core:common`, `:core:network`, `:core:service`, `:core:ui` — shared utilities, OkHttp interceptor, notifications/bubble/crash/ANR services, design system & JSON tree viewer
 - `:domain`, `:data` — pure domain models/use cases, encrypted storage & repositories
+- `:feature` — umbrella module exporting the inspector feature modules
 - `:feature:inspector`, `:feature:feed`, `:feature:mock`, `:feature:db`, `:feature:curl`, `:feature:detail`, `:feature:settings`, `:feature:logcat`, `:feature:leaks`, `:feature:profiler`, `:feature:lifecycle`, `:feature:recomposition`, `:feature:tools`
-- `:interfaces:classic`, `:interfaces:simple` — pluggable inspector UI interfaces
 - `:sample` — interactive demo app covering every feature
 
 ---
