@@ -1,6 +1,6 @@
 # AppTrace Android
 
-[![JitPack](https://jitpack.io/v/eng-amanullah/apptrace.svg)](https://jitpack.io/#eng-amanullah/apptrace)
+[![JitPack](https://jitpack.io/v/AmanTheFlame/apptrace.svg)](https://jitpack.io/#AmanTheFlame/apptrace)
 [![Platform](https://img.shields.io/badge/platform-Android-3DDC84.svg)](https://developer.android.com)
 [![API](https://img.shields.io/badge/minSdk-24%2B-blue.svg)](https://android-arsenal.com/api?level=24)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.x-7F52FF.svg)](https://kotlinlang.org)
@@ -8,7 +8,7 @@
 
 **AppTrace** is a modern, **debug-only on-device Android inspector** built with Kotlin + Jetpack Compose. Think of it as an all-in-one replacement for Chucker + LeakCanary + on-device analytics/lifecycle/tools debugging — with **zero host-app code required** and **0 bytes in release builds**.
 
-> **Looking for Flutter?** See [apptrace_flutter on pub.dev](https://pub.dev/packages/apptrace_flutter) ([GitHub](https://github.com/eng-amanullah/apptrace-flutter)).
+> **Looking for Flutter?** See [apptrace_flutter on pub.dev](https://pub.dev/packages/apptrace_flutter) ([GitHub](https://github.com/AmanTheFlame/apptrace-flutter)).
 
 ---
 
@@ -108,7 +108,7 @@
 
 AppTrace **auto-initializes** in debug builds — no `Application.onCreate()` setup required.
 
-> **Latest Version:** Check the badge above or see [GitHub Releases](https://github.com/eng-amanullah/apptrace-android/releases) / [JitPack](https://jitpack.io/#eng-amanullah/apptrace) for the latest version tag.
+> **Latest Version:** Check the badge above or see [GitHub Releases](https://github.com/AmanTheFlame/apptrace-android/releases) / [JitPack](https://jitpack.io/#AmanTheFlame/apptrace) for the latest version tag.
 
 ### Plugin & Dependency Setup
 
@@ -126,7 +126,7 @@ pluginManagement {
     resolutionStrategy {
         eachPlugin {
             if (requested.id.id == "com.apptrace.compose-tracker") {
-                useModule("com.github.eng-amanullah.apptrace:compose-gradle-plugin:${requested.version}")
+                useModule("com.github.AmanTheFlame.apptrace:compose-gradle-plugin:${requested.version}")
             }
         }
     }
@@ -159,8 +159,8 @@ apptrace-compose = { id = "com.apptrace.compose-tracker", version.ref = "apptrac
 
 # MUST be under [libraries] section (uses 'group' and 'name')
 [libraries]
-apptrace-debug = { group = "com.github.eng-amanullah.apptrace", name = "apptrace", version.ref = "apptrace" }
-apptrace-noop = { group = "com.github.eng-amanullah.apptrace", name = "apptrace-no-op", version.ref = "apptrace" }
+apptrace-debug = { group = "com.github.AmanTheFlame.apptrace", name = "apptrace", version.ref = "apptrace" }
+apptrace-noop = { group = "com.github.AmanTheFlame.apptrace", name = "apptrace-no-op", version.ref = "apptrace" }
 ```
 
 **2. `app/build.gradle.kts`:**
@@ -190,8 +190,8 @@ plugins {
 }
 
 dependencies {
-    debugImplementation("com.github.eng-amanullah.apptrace:apptrace:<latest-version>")
-    releaseImplementation("com.github.eng-amanullah.apptrace:apptrace-no-op:<latest-version>")
+    debugImplementation("com.github.AmanTheFlame.apptrace:apptrace:<latest-version>")
+    releaseImplementation("com.github.AmanTheFlame.apptrace:apptrace-no-op:<latest-version>")
 }
 ```
 
@@ -391,9 +391,9 @@ AppTrace is built with the following open-source libraries:
 
 ## Author & Maintainer
 
-Maintained and developed by **Amanullah Sarker** ([@eng-amanullah](https://github.com/eng-amanullah)).
+Maintained and developed by **Amanullah Sarker** ([@AmanTheFlame](https://github.com/AmanTheFlame)).
 
-- GitHub: [github.com/eng-amanullah](https://github.com/eng-amanullah)
+- GitHub: [github.com/AmanTheFlame](https://github.com/AmanTheFlame)
 - Flutter Package: [pub.dev/packages/apptrace_flutter](https://pub.dev/packages/apptrace_flutter)
 
 ---
