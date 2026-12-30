@@ -77,7 +77,7 @@ fun LazyListScope.overviewTabContent(
                             .padding(all = 12.dp),
                     ) {
                         ClassicOverviewRow(
-                            label = "URL",
+                            label = AppTraceConstants.LABEL_URL,
                             value = log.url,
                             palette = palette,
                         )
@@ -93,7 +93,9 @@ fun LazyListScope.overviewTabContent(
                         )
                         ClassicOverviewRow(
                             label = stringResource(id = R.string.apptrace_detail_status),
-                            value = if (log.error != null) "Failed" else "Complete",
+                            value = stringResource(
+                                id = if (log.error != null) R.string.apptrace_failed else R.string.apptrace_complete,
+                            ),
                             palette = palette,
                         )
                         ClassicOverviewRow(
@@ -105,18 +107,20 @@ fun LazyListScope.overviewTabContent(
                             palette = palette,
                         )
                         ClassicOverviewRow(
-                            label = "SSL",
-                            value = if (log.isHttps) "Yes" else "No",
+                            label = AppTraceConstants.LABEL_SSL,
+                            value = stringResource(
+                                id = if (log.isHttps) R.string.apptrace_yes else R.string.apptrace_no,
+                            ),
                             palette = palette,
                         )
                         ClassicOverviewRow(
                             label = stringResource(id = R.string.apptrace_detail_tls_version),
-                            value = log.tlsVersion ?: if (log.isHttps) "Unknown" else "—",
+                            value = log.tlsVersion ?: if (log.isHttps) stringResource(id = R.string.apptrace_unknown) else "—",
                             palette = palette,
                         )
                         ClassicOverviewRow(
                             label = stringResource(id = R.string.apptrace_detail_cipher_suite),
-                            value = log.cipherSuite ?: if (log.isHttps) "Unknown" else "—",
+                            value = log.cipherSuite ?: if (log.isHttps) stringResource(id = R.string.apptrace_unknown) else "—",
                             palette = palette,
                         )
                         ClassicOverviewRow(
@@ -171,23 +175,27 @@ fun LazyListScope.overviewTabContent(
             verticalArrangement = Arrangement.spacedBy(space = 8.dp),
         ) {
             StitchOverviewRow(
-                label = "URL",
+                label = AppTraceConstants.LABEL_URL,
                 value = log.url,
                 palette = palette,
                 onLongClick = {
                     onIntent(
                         InspectorIntent.CopyText(
-                            label = "URL",
+                            label = AppTraceConstants.LABEL_URL,
                             text = log.url,
                         ),
                     )
                 },
             )
-            StitchOverviewRow("Method", log.method, palette)
-            StitchOverviewRow("Protocol", log.protocol ?: "http/1.1", palette)
-            StitchOverviewRow("Status", if (log.error != null) "Failed" else "Complete", palette)
+            StitchOverviewRow(stringResource(id = R.string.apptrace_detail_method), log.method, palette)
+            StitchOverviewRow(stringResource(id = R.string.apptrace_detail_protocol), log.protocol ?: "http/1.1", palette)
             StitchOverviewRow(
-                label = "Response",
+                stringResource(id = R.string.apptrace_detail_status),
+                stringResource(id = if (log.error != null) R.string.apptrace_failed else R.string.apptrace_complete),
+                palette,
+            )
+            StitchOverviewRow(
+                label = stringResource(id = R.string.apptrace_detail_tab_response),
                 value = listOfNotNull(log.statusCode?.toString(), log.statusMessage)
                     .joinToString(" ")
                     .ifEmpty { "—" },
@@ -195,20 +203,55 @@ fun LazyListScope.overviewTabContent(
                 valueColor = palette.toneFg(tone = tone),
                 valueBold = true,
             )
-            StitchOverviewRow("SSL", if (log.isHttps) "Yes" else "No", palette, modifier = Modifier.padding(top = 8.dp))
-            StitchOverviewRow("TLS version", log.tlsVersion ?: if (log.isHttps) "Unknown" else "—", palette)
             StitchOverviewRow(
-                label = "Cipher Suite",
-                value = log.cipherSuite ?: if (log.isHttps) "Unknown" else "—",
+                AppTraceConstants.LABEL_SSL,
+                stringResource(id = if (log.isHttps) R.string.apptrace_yes else R.string.apptrace_no),
+                palette,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            StitchOverviewRow(
+                stringResource(id = R.string.apptrace_detail_tls_version),
+                log.tlsVersion ?: if (log.isHttps) stringResource(id = R.string.apptrace_unknown) else "—",
+                palette,
+            )
+            StitchOverviewRow(
+                label = stringResource(id = R.string.apptrace_detail_cipher_suite),
+                value = log.cipherSuite ?: if (log.isHttps) stringResource(id = R.string.apptrace_unknown) else "—",
                 palette = palette,
                 useMonospace = true,
             )
-            StitchOverviewRow("Request time", AppTraceFormat.fullDateTime(log.requestTimeMillis), palette, modifier = Modifier.padding(top = 8.dp))
-            StitchOverviewRow("Response time", log.responseTimeMillis?.let { AppTraceFormat.fullDateTime(it) } ?: "—", palette)
-            StitchOverviewRow("Duration", AppTraceFormat.duration(log.durationMs), palette)
-            StitchOverviewRow("Request size", AppTraceFormat.bytes(log.requestSizeBytes), palette, modifier = Modifier.padding(top = 8.dp))
-            StitchOverviewRow("Response size", AppTraceFormat.bytes(log.responseSizeBytes), palette)
-            StitchOverviewRow("Total size", AppTraceFormat.bytes(log.totalSizeBytes), palette)
+            StitchOverviewRow(
+                stringResource(id = R.string.apptrace_detail_request_time),
+                AppTraceFormat.fullDateTime(log.requestTimeMillis),
+                palette,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            StitchOverviewRow(
+                stringResource(id = R.string.apptrace_detail_response_time),
+                log.responseTimeMillis?.let { AppTraceFormat.fullDateTime(it) } ?: "—",
+                palette,
+            )
+            StitchOverviewRow(
+                stringResource(id = R.string.apptrace_detail_duration),
+                AppTraceFormat.duration(log.durationMs),
+                palette,
+            )
+            StitchOverviewRow(
+                stringResource(id = R.string.apptrace_detail_request_size),
+                AppTraceFormat.bytes(log.requestSizeBytes),
+                palette,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            StitchOverviewRow(
+                stringResource(id = R.string.apptrace_detail_response_size),
+                AppTraceFormat.bytes(log.responseSizeBytes),
+                palette,
+            )
+            StitchOverviewRow(
+                stringResource(id = R.string.apptrace_detail_total_size),
+                AppTraceFormat.bytes(log.totalSizeBytes),
+                palette,
+            )
         }
     }
     return

@@ -28,10 +28,15 @@ internal fun LogcatGroupCard(
     val latest = entries.first()
     val hasError = entries.any { it.level == "E" || it.level == "A" || it.level == "F" }
     val accentColor = if (hasError) palette.error else palette.primary
+    val subtitleText = listOfNotNull(
+        "Latest: ${latest.message}".ifBlank { null },
+        latest.timestamp.ifBlank { null },
+    ).joinToString(separator = " • ")
+
     CommonExpandableGroupCard(
         title = tag.ifBlank { "Logcat" },
         badgeLabel = latest.level,
-        subtitle = latest.message,
+        subtitle = subtitleText,
         countLabel = "×${entries.size}",
         isExpanded = isExpanded,
         highlighted = hasError,

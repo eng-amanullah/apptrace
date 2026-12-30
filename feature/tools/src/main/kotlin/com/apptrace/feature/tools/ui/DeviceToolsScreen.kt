@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,6 +49,7 @@ import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.AppTraceMessageBus
 import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.common.CommonScaffold
+import com.apptrace.core.ui.common.CommonTextField
 import com.apptrace.core.ui.common.CommonWarningBottomSheet
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -194,16 +194,11 @@ fun DeviceToolsScreen(
                         color = palette.onSurfaceVariant,
                         letterSpacing = 0.6.sp,
                     )
-                    OutlinedTextField(
+                    CommonTextField(
                         value = deeplinkInput,
                         onValueChange = { deeplinkInput = it },
-                        singleLine = true,
-                        placeholder = {
-                            Text(
-                                text = stringResource(id = R.string.apptrace_tools_deeplink_placeholder),
-                                fontSize = 13.sp,
-                            )
-                        },
+                        placeholder = stringResource(id = R.string.apptrace_tools_deeplink_placeholder),
+                        palette = palette,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     val normalizedDeeplink = remember(key1 = deeplinkInput) {

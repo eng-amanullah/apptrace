@@ -8,8 +8,10 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonBottomSheet
 import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -36,35 +38,53 @@ internal fun RecompositionDetailSheet(
     val timeFormatter = remember { SimpleDateFormat("HH:mm:ss.SSS", Locale.US) }
     val rateStr = String.format(Locale.US, "%.1f/s", entry.ratePerSecond)
 
+    val composeLabel = stringResource(id = R.string.apptrace_studio_tab_compose)
+
     CommonBottomSheet(
         title = entry.name,
-        subtitle = "Compose • ${entry.stability.label}",
+        subtitle = "$composeLabel • ${entry.stability.label}",
         palette = palette,
         onDismissRequest = onDismissRequest,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(space = 10.dp)) {
             SelectionContainer {
                 Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
-                    RecompositionDetailField(label = "Tag", value = entry.tag.ifBlank { "Compose" }, palette = palette)
-                    RecompositionDetailField(label = "Invocations / Recompositions", value = "${entry.count}×", palette = palette)
-                    RecompositionDetailField(label = "Rate", value = rateStr, palette = palette)
+                    RecompositionDetailField(
+                        label = stringResource(id = R.string.apptrace_recomp_tag),
+                        value = entry.tag.ifBlank { composeLabel },
+                        palette = palette,
+                    )
+                    RecompositionDetailField(
+                        label = stringResource(id = R.string.apptrace_recomp_invocations),
+                        value = "${entry.count}×",
+                        palette = palette,
+                    )
+                    RecompositionDetailField(
+                        label = stringResource(id = R.string.apptrace_recomp_rate),
+                        value = rateStr,
+                        palette = palette,
+                    )
                     if (entry.avgIntervalMs > 0L) {
-                        RecompositionDetailField(label = "Average Interval", value = "${entry.avgIntervalMs} ms", palette = palette)
+                        RecompositionDetailField(
+                            label = stringResource(id = R.string.apptrace_recomp_average_interval),
+                            value = "${entry.avgIntervalMs} ms",
+                            palette = palette,
+                        )
                     }
                     RecompositionDetailField(
-                        label = "First Seen",
+                        label = stringResource(id = R.string.apptrace_recomp_first_seen),
                         value = timeFormatter.format(Date(entry.firstTimestampMillis)),
                         palette = palette,
                     )
                     RecompositionDetailField(
-                        label = "Last Seen",
+                        label = stringResource(id = R.string.apptrace_recomp_last_seen),
                         value = timeFormatter.format(Date(entry.lastTimestampMillis)),
                         palette = palette,
                     )
                 }
             }
             CommonButton(
-                text = "Copy Details",
+                text = stringResource(id = R.string.apptrace_copy_details),
                 palette = palette,
                 onClick = onCopy,
                 modifier = Modifier

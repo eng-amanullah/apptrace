@@ -96,7 +96,30 @@ fun InspectorHubScreen(
         state
     }
 
+    val currentRouteKeys = remember(key1 = effectiveState.routeStack) {
+        effectiveState.routeStack.mapTo(mutableSetOf()) { it.saveableStateKey() }
+    }
+    var previousRouteKeys by remember { mutableStateOf(value = emptySet<String>()) }
+    LaunchedEffect(key1 = currentRouteKeys) {
+        val removedKeys = previousRouteKeys - currentRouteKeys
+        removedKeys.forEach { key ->
+            if (key.isDetailRouteKey()) {
+                routeStateHolder.removeState(key = key)
+            }
+        }
+        previousRouteKeys = currentRouteKeys
+    }
+
     val dispatch: (InspectorIntent) -> Unit = { intent ->
+        when (intent) {
+            is InspectorIntent.OpenNetworkDetail -> {
+                routeStateHolder.removeState(key = networkDetailSaveableKey(logId = intent.log.id))
+            }
+            is InspectorIntent.OpenEventDetail -> {
+                routeStateHolder.removeState(key = eventDetailSaveableKey(eventId = intent.event.id))
+            }
+            else -> Unit
+        }
         if (isolateNavigation) {
             when (intent) {
                 is InspectorIntent.SelectHubTab -> localHubTab = intent.index
@@ -202,7 +225,7 @@ fun InspectorHubScreen(
                         context.startActivity(intent)
                     }.onFailure {
                         AppTraceMessageBus.show(
-                            text = "Unable to launch deeplink: ${effect.url}",
+                            text = context.getString(R.string.apptrace_deeplink_launch_error, effect.url),
                             isLong = true,
                         )
                     }
@@ -278,9 +301,21 @@ fun InspectorHubScreen(
     }
 }
 
+private const val NETWORK_DETAIL_KEY_PREFIX = "network-detail:"
+private const val EVENT_DETAIL_KEY_PREFIX = "event-detail:"
+
+private fun networkDetailSaveableKey(logId: String): String =
+    NETWORK_DETAIL_KEY_PREFIX + logId
+
+private fun eventDetailSaveableKey(eventId: String): String =
+    EVENT_DETAIL_KEY_PREFIX + eventId
+
+private fun String.isDetailRouteKey(): Boolean =
+    startsWith(prefix = NETWORK_DETAIL_KEY_PREFIX) || startsWith(prefix = EVENT_DETAIL_KEY_PREFIX)
+
 private fun InspectorRoute.saveableStateKey(): String = when (this) {
-    is NetworkDetailRoute -> "network-detail:" + log.id
-    is EventDetailRoute -> "event-detail:" + event.id
+    is NetworkDetailRoute -> networkDetailSaveableKey(logId = log.id)
+    is EventDetailRoute -> eventDetailSaveableKey(eventId = event.id)
     is MockEditorRoute -> "mock-editor:" + (existingRule?.id ?: draft?.id ?: "new")
     is DbTableDetailRoute -> "db-table:" + table.name
     is PreferenceValueDetailRoute -> "preference:" + storeName + ":" + prefKey

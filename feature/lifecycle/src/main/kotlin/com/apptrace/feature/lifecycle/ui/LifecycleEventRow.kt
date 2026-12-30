@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.common.CommonRowBadge
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -44,7 +45,7 @@ internal fun LifecycleEventRow(
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(
@@ -53,19 +54,10 @@ internal fun LifecycleEventRow(
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Text(
-            text = entry.event,
-            fontFamily = FontFamily.Monospace,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            color = badgeColor,
-            maxLines = 1,
-            modifier = Modifier
-                .background(
-                    color = badgeBg,
-                    shape = RoundedCornerShape(size = 6.dp),
-                )
-                .padding(horizontal = 8.dp, vertical = 3.dp),
+        CommonRowBadge(
+            label = entry.event,
+            textColor = badgeColor,
+            backgroundColor = badgeBg,
         )
         Column(
             verticalArrangement = Arrangement.spacedBy(space = 2.dp),
@@ -130,9 +122,9 @@ internal fun LifecycleEventRow(
                         .weight(weight = 1f)
                         .padding(end = 8.dp),
                 )
-                if (entry.durationMs != null) {
+                entry.durationMs?.let { durationMs ->
                     Text(
-                        text = "${entry.durationMs} ms",
+                        text = "$durationMs ms",
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,

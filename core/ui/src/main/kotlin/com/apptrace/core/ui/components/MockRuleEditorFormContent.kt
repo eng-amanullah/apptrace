@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +34,7 @@ import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.common.CommonDropdownField
 import com.apptrace.core.ui.common.CommonOutlinedButton
 import com.apptrace.core.ui.common.CommonTextField
+import com.apptrace.core.ui.common.DEFAULT_INPUT_HEIGHT
 import com.apptrace.core.ui.components.AppTraceMethodBadge
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -64,9 +64,9 @@ class MockRuleEditorFormState internal constructor(
     defaultPathPattern: String,
     defaultResponseBody: String,
 ) {
-    val method = mutableStateOf(value = source?.method ?: "GET")
+    val method = mutableStateOf(value = source?.method ?: AppTraceConstants.HTTP_METHOD_GET)
     val pattern = mutableStateOf(value = source?.pathPattern ?: defaultPathPattern)
-    val status = mutableStateOf(value = (source?.statusCode ?: 200).toString())
+    val status = mutableStateOf(value = (source?.statusCode ?: AppTraceConstants.DEFAULT_MOCK_STATUS_CODE).toString())
     val delay = mutableStateOf(value = (source?.delayMs ?: 0L).toString())
     private val initialBody = source?.responseBody?.takeIf { it.isNotBlank() }?.let { prettyJsonOrSelf(raw = it) }
         ?: defaultResponseBody
@@ -246,7 +246,13 @@ fun MockRuleEditorFormContent(
                 palette = palette,
                 onClick = {
                     fileImportError = ""
-                    filePickerLauncher.launch(arrayOf(AppTraceConstants.MIME_JSON, "text/*", "*/*"))
+                    filePickerLauncher.launch(
+                        arrayOf(
+                            AppTraceConstants.MIME_JSON,
+                            AppTraceConstants.MIME_TEXT_ANY,
+                            AppTraceConstants.MIME_ANY,
+                        ),
+                    )
                 },
                 modifier = Modifier.weight(weight = 1f),
             )
@@ -270,7 +276,7 @@ fun MockRuleEditorFormContent(
                 palette = palette,
                 onClick = {
                     val payload = parseModelPayload(modelInput.ifBlank { body })
-                    status = "200"
+                    status = AppTraceConstants.DEFAULT_MOCK_STATUS_TEXT
                     body = buildMockSuccessBody(
                         payload = payload,
                         message = successTemplateMessage,
@@ -323,7 +329,7 @@ fun MockRuleEditorFormContent(
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Bottom,
                 ) {
                     CommonTextField(
                         value = item.key,
@@ -346,7 +352,7 @@ fun MockRuleEditorFormContent(
                     Box(
                         modifier = Modifier
                             .weight(weight = 0.6f)
-                            .height(height = TextFieldDefaults.MinHeight),
+                            .height(height = DEFAULT_INPUT_HEIGHT),
                     ) {
                         CommonOutlinedButton(
                             text = stringResource(id = R.string.apptrace_remove_header),

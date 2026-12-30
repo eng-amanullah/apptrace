@@ -151,7 +151,7 @@ class InspectorHubViewModel : ViewModel() {
         val summary = HarFormatter.toQaSummary(logs = logs, events = events)
         onIntent(
             InspectorIntent.ShareText(
-                subject = "AppTrace Summary",
+                subject = AppTraceConstants.EXPORT_SUBJECT_SUMMARY,
                 text = summary,
             ),
         )
@@ -172,9 +172,9 @@ class InspectorHubViewModel : ViewModel() {
         }
         onIntent(
             InspectorIntent.ShareFile(
-                subject = "AppTrace Session Log",
+                subject = AppTraceConstants.EXPORT_SUBJECT_SESSION_LOG,
                 fileName = "apptrace_session_${System.currentTimeMillis()}.txt",
-                mimeType = "text/plain",
+                mimeType = AppTraceConstants.MIME_PLAIN_TEXT,
                 content = text,
             ),
         )
@@ -187,7 +187,7 @@ class InspectorHubViewModel : ViewModel() {
         val har = HarFormatter.toHar(logs = logs)
         onIntent(
             InspectorIntent.ShareFile(
-                subject = "AppTrace HAR Archive",
+                subject = AppTraceConstants.EXPORT_SUBJECT_HAR,
                 fileName = "apptrace_session_${System.currentTimeMillis()}.har",
                 mimeType = AppTraceConstants.MIME_JSON,
                 content = har,

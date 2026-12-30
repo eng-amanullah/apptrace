@@ -52,6 +52,7 @@ fun FeedMethodFilterRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(color = palette.surface)
+                .padding(top = 8.dp)
         ) {
             LazyRow(
                 state = listState,

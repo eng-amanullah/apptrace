@@ -31,17 +31,17 @@ class RecompositionTrackerTest {
     }
 
     @Test
-    fun record_rapidBurstMarksComposableUnstableAndSortsFirst() {
+    fun record_rapidBurstMarksComposableUnstableAndPreservesChronologicalOrder() {
         RecompositionTracker.record(name = "StaticHeader", tag = "Top")
         repeat(times = 25) { RecompositionTracker.record(name = "HotList", tag = "Feed") }
 
         val entries = RecompositionTracker.entries.value
         assertEquals(2, entries.size)
-        assertEquals("HotList", entries[0].name)
-        assertEquals(25, entries[0].count)
-        assertEquals(RecompositionStability.UNSTABLE, entries[0].stability)
-        assertTrue(entries[0].ratePerSecond >= 5f)
-        assertEquals("StaticHeader", entries[1].name)
+        assertEquals("StaticHeader", entries[0].name)
+        assertEquals("HotList", entries[1].name)
+        assertEquals(25, entries[1].count)
+        assertEquals(RecompositionStability.UNSTABLE, entries[1].stability)
+        assertTrue(entries[1].ratePerSecond >= 5f)
     }
 
     @Test

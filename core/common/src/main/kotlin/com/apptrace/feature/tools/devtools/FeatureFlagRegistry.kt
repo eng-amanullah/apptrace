@@ -86,6 +86,11 @@ object FeatureFlagRegistry {
     fun getString(key: String, fallback: String): String =
         _flags.value.firstOrNull { it.key == key }?.effectiveValue ?: fallback
 
+    /** Removes a feature flag entry completely by [key]. */
+    fun remove(key: String) {
+        _flags.update { list -> list.filterNot { it.key == key } }
+    }
+
     fun clearAll() {
         _flags.value = emptyList()
     }

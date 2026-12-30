@@ -184,17 +184,30 @@ fun LeakReportRow(
 
 private fun getFixHintForLeak(report: LeakReport): String {
     val name = report.className.lowercase(java.util.Locale.US)
+    val reason = report.reason.lowercase(java.util.Locale.US)
+    val timeLabel = String.format(java.util.Locale.US, "%.1fs", report.retainedMillis / 1000.0)
+
     return when {
-        name.endsWith("activity") ->
-            "Unregister broadcast receivers, location/sensor listeners, and static view references in onDestroy(). Ensure async CoroutineScope/Handler callbacks do not outlive Activity."
-        name.endsWith("fragment") ->
-            "Clear view binding references (_binding = null) in onDestroyView(). Avoid storing Fragment references inside long-lived singletons or ViewModel fields."
-        name.contains("dialog") || name.contains("window") ->
-            "Dismiss dialogs before host Activity finishes (dismiss() in onPause/onStop) to prevent WindowLeaked exceptions."
-        name.contains("adapter") || name.contains("holder") ->
-            "Avoid holding strong Activity/Context references inside RecyclerView adapters. Pass click handlers via lambda callbacks instead."
+        name.endsWith("activity") || reason.contains("activity") ->
+            "Activity retained for $timeLabel after destruction. Clear static Context references, unregister listeners in onDestroy(), and cancel lingering CoroutineScopes."
+
+        name.endsWith("fragment") || reason.contains("fragment") ->
+            "Fragment retained for $timeLabel after view destruction. Nullify view bindings (_binding = null) in onDestroyView() and detach ViewModel listeners."
+
+        name.contains("dialog") || name.contains("window") || reason.contains("window") ->
+            "Window/Dialog retained for $timeLabel. Dismiss dialogs before host Activity finishes (dismiss() in onStop/onPause) to avoid WindowLeaked exceptions."
+
+        name.contains("adapter") || name.contains("holder") || name.contains("recycler") ->
+            "Adapter/ViewHolder retained for $timeLabel. Avoid holding strong Context or Activity references inside adapter view holders."
+
+        name.contains("view") || name.contains("binding") ->
+            "View/Binding retained for $timeLabel. Ensure custom views do not register static listeners or capture outer Activity references in lambdas."
+
+        reason.contains("watchdog") || reason.contains("coroutine") ->
+            "Async scope/job retained for $timeLabel. Cancel job or scope in ViewModel/Presenter onCleared() to prevent memory leaks."
+
         else ->
-            "Clear static object fields, cancel coroutine jobs, and unregister event listeners when this object is destroyed."
+            "Object '${report.className.substringAfterLast('.')}' retained for $timeLabel on heap (${report.heapUsedMb} MB used). Unregister callbacks and clear references when destroyed."
     }
 }
 

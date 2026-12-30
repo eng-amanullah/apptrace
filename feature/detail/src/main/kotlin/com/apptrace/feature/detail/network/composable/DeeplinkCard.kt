@@ -102,12 +102,11 @@ internal fun DeeplinkCard(
                             .substringAfter(delimiter = "://")
                             .substringBefore(delimiter = '/')
                             .substringBefore(delimiter = '?')
-                            .ifEmpty { "Deeplink Target" },
+                            .ifEmpty { stringResource(id = R.string.apptrace_deeplink_target) },
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.onSurface,
-                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -156,7 +155,6 @@ internal fun DeeplinkCard(
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                     color = palette.onSurfaceVariant,
-                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(weight = 1f),
                 )
@@ -206,7 +204,7 @@ internal fun DeeplinkCard(
                             tint = palette.onPrimary,
                             modifier = Modifier
                                 .padding(end = 4.dp)
-                                .size(size = 15.dp),
+                                .size(size = 16.dp),
                         )
                         Text(
                             text = stringResource(id = R.string.apptrace_deeplink_navigate),

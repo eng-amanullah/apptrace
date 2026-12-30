@@ -822,4 +822,220 @@
     <string name="apptrace_tools_job_worker_info">ওয়ার্কার তথ্য</string>
     <string name="apptrace_tools_job_worker_logs">ওয়ার্কার লগ (%1$d)</string>
     <string name="apptrace_tools_job_logs_empty">এখনও কোনো এক্সিকিউশন লগ রেকর্ড হয়নি।</string>
+
+    <!-- Common & Shared UI -->
+    <string name="apptrace_copied">কপি হয়েছে</string>
+    <string name="apptrace_clipboard_too_large">ক্লিপবোর্ডের জন্য অনেক বড় (%1$s)। Android এই আকার গ্রহণ করেনি।</string>
+    <string name="apptrace_share_too_large">সাধারণ টেক্সট হিসেবে শেয়ার করার জন্য অনেক বড় (%1$s)। পরিবর্তে ফাইল হিসেবে শেয়ার করুন।</string>
+    <string name="apptrace_search_ellipsis">খুঁজুন…</string>
+    <string name="apptrace_previous_match">আগের মিল</string>
+    <string name="apptrace_next_match">পরের মিল</string>
+    <string name="apptrace_searching_ellipsis">খোঁজা হচ্ছে…</string>
+    <string name="apptrace_matches_progress">%1$d / %2$dটি মিল</string>
+    <string name="apptrace_matches_zero">০টি মিল</string>
+    <string name="apptrace_active">সক্রিয়</string>
+    <string name="apptrace_status_active_upper">সক্রিয়</string>
+    <string name="apptrace_status_disabled_upper">নিষ্ক্রিয়</string>
+    <string name="apptrace_status_not_added_upper">যুক্ত নেই</string>
+    <string name="apptrace_show">দেখান</string>
+    <string name="apptrace_format">ফরম্যাট</string>
+    <string name="apptrace_formatting_ellipsis">ফরম্যাট হচ্ছে…</string>
+    <string name="apptrace_sending_ellipsis">পাঠানো হচ্ছে…</string>
+    <string name="apptrace_reset">রিসেট</string>
+    <string name="apptrace_update">আপডেট</string>
+    <string name="apptrace_launch">চালু করুন</string>
+    <string name="apptrace_add">যোগ করুন</string>
+    <string name="apptrace_yes">হ্যাঁ</string>
+    <string name="apptrace_no">না</string>
+    <string name="apptrace_unknown">অজানা</string>
+    <string name="apptrace_failed">ব্যর্থ</string>
+    <string name="apptrace_complete">সম্পন্ন</string>
+    <string name="apptrace_no_content">কোনো কনটেন্ট নেই</string>
+    <string name="apptrace_header_name_hint">Header-Name</string>
+    <string name="apptrace_header_hint">হেডার</string>
+    <string name="apptrace_value_hint">মান</string>
+    <string name="apptrace_value_hint_lower">মান</string>
+    <string name="apptrace_copy_details">বিস্তারিত কপি করুন</string>
+
+    <!-- Activity Feed -->
+    <string name="apptrace_feed_title">অ্যাক্টিভিটি ফিড</string>
+    <string name="apptrace_feed_empty_filtered_subtitle">অনুসন্ধান বা ফিল্টার মুছে আবার চেষ্টা করুন।</string>
+    <string name="apptrace_feed_empty_default_subtitle">এখানে দেখতে একটি API কল, ইভেন্ট, ক্র্যাশ বা ANR ট্রিগার করুন।</string>
+    <string name="apptrace_feed_delete_selected_title">%1$dটি %2$s মুছে ফেলবেন?</string>
+    <string name="apptrace_feed_delete_selected_message">এটি নির্বাচিত অ্যাক্টিভিটি %1$s স্থায়ীভাবে মুছে ফেলবে।</string>
+    <string name="apptrace_item_singular">আইটেম</string>
+    <string name="apptrace_item_plural">আইটেম</string>
+    <string name="apptrace_entry_singular">এন্ট্রি</string>
+    <string name="apptrace_entry_plural">এন্ট্রি</string>
+
+    <!-- Event & Network Detail -->
+    <string name="apptrace_event_payload_tree">পেলোড (JSON ট্রি)</string>
+    <string name="apptrace_event_properties">প্রপার্টিজ</string>
+    <string name="apptrace_event_badge_blocked">ব্লকড</string>
+    <string name="apptrace_event_badge_crash">ক্র্যাশ</string>
+    <string name="apptrace_event_badge_event">ইভেন্ট</string>
+    <string name="apptrace_event_no_app_frames">কোনো অ্যাপ ফ্রেম পাওয়া যায়নি</string>
+    <string name="apptrace_event_no_stack_trace">কোনো স্ট্যাক ট্রেস নেই</string>
+    <string name="apptrace_event_switch_all_frames">সম্পূর্ণ ট্রেস দেখতে All Frames-এ যান।</string>
+    <string name="apptrace_event_no_stack_captured">এই ইভেন্টের জন্য কোনো স্ট্যাক ট্রেস ধারণ করা হয়নি।</string>
+    <string name="apptrace_deeplink_target">ডিপলিংক টার্গেট</string>
+    <string name="apptrace_deeplink_label">ডিপলিংক</string>
+    <string name="apptrace_deeplink_none_title">কোনো ডিপলিংক পাওয়া যায়নি</string>
+    <string name="apptrace_deeplink_none_subtitle">এই রেসপন্সে কোনো কাস্টম অ্যাপ স্কিম (যেমন myapp://), HTTP লিংক বা Location হেডার পাওয়া যায়নি।</string>
+    <string name="apptrace_deeplink_custom_uri">কাস্টম URI / ডিপলিংক</string>
+    <string name="apptrace_deeplink_launch_error">ডিপলিংক চালু করা যায়নি: %1$s</string>
+    <string name="apptrace_detail_mock_this_endpoint">এই এন্ডপয়েন্ট মক করুন</string>
+    <string name="apptrace_detail_mock_this_subtitle">এই এন্ডপয়েন্টের জন্য মক রেসপন্স কনফিগার করতে চালু করুন</string>
+    <string name="apptrace_detail_mock_active_count">%1$dটি সক্রিয় • এই এন্ডপয়েন্টে %2$dটি মক</string>
+    <string name="apptrace_detail_mocks_for_endpoint">এই এন্ডপয়েন্টের মক (%1$d)</string>
+    <string name="apptrace_detail_new_mock">নতুন মক</string>
+    <string name="apptrace_detail_mock_meta">বিলম্ব %1$d ms • %2$s • %3$s</string>
+    <string name="apptrace_detail_match">মিল</string>
+    <string name="apptrace_detail_matched_path">মিলে যাওয়া পাথ</string>
+    <string name="apptrace_detail_http_status">HTTP স্ট্যাটাস</string>
+    <string name="apptrace_detail_mock_headers">মক রেসপন্স হেডার</string>
+    <string name="apptrace_replay_title">রিপ্লে ও রিকোয়েস্ট সম্পাদনা</string>
+    <string name="apptrace_replay_previous">আগের: %1$s</string>
+    <string name="apptrace_replay_request_url">রিকোয়েস্ট URL</string>
+    <string name="apptrace_replay_url_placeholder">https://example.com/api</string>
+    <string name="apptrace_replay_headers_count">হেডার (%1$d)</string>
+    <string name="apptrace_replay_large_body">বড় রিকোয়েস্ট বডি (%1$s) যুক্ত আছে</string>
+    <string name="apptrace_replay_large_body_note">টেক্সট এডিটরে লোড না করেই রিপ্লেতে সম্পূর্ণ মূল পেলোড পাঠানো হবে।</string>
+    <string name="apptrace_replay_replace_body">কাস্টম বডি দিয়ে প্রতিস্থাপন করুন</string>
+    <string name="apptrace_replay_body_hint">ঐচ্ছিক পেলোড (GET রিকোয়েস্টে সাধারণত বডি থাকে না)</string>
+    <string name="apptrace_replay_send">রিপ্লে পাঠান</string>
+
+    <!-- Mock Rules & Conflict -->
+    <string name="apptrace_mock_conflict_title">একটি সময়ে কেবল একটি মক সক্রিয় থাকতে পারে</string>
+    <string name="apptrace_mock_conflict_subtitle">একটি এন্ডপয়েন্টে একসাথে একটি মক রেসপন্স পাঠানো যায়।</string>
+    <string name="apptrace_mock_conflict_body">এই মকটি চালু করলে একই এন্ডপয়েন্টের বর্তমানে সক্রিয় মকটি বন্ধ হয়ে যাবে:</string>
+    <string name="apptrace_mock_conflict_switch">মক পরিবর্তন করুন</string>
+    <string name="apptrace_mock_conflict_current_label">বর্তমানে সক্রিয় • HTTP %1$d</string>
+    <string name="apptrace_mock_conflict_replace_label">প্রতিস্থাপন • HTTP %1$d</string>
+    <string name="apptrace_mock_editor_rule_enabled">রুল সক্রিয়</string>
+    <string name="apptrace_mock_editor_rule_enabled_subtitle">স্থানীয়ভাবে মিলে যাওয়া রিকোয়েস্ট ইন্টারসেপ্ট করুন</string>
+    <string name="apptrace_mock_editor_path_pattern">পাথ প্যাটার্ন</string>
+    <string name="apptrace_mock_editor_path_hint">/api/v1/…</string>
+    <string name="apptrace_mock_editor_latency_ms">লেটেন্সি বিলম্ব (ms)</string>
+    <string name="apptrace_mock_editor_headers_count">মকড রেসপন্স হেডার (%1$d)</string>
+    <string name="apptrace_mock_editor_headers_subtitle">ইন্টারসেপ্টের সময় হেডার ওভাররাইড বা যোগ করে</string>
+    <string name="apptrace_mock_editor_no_headers_title">কোনো মকড হেডার নেই</string>
+    <string name="apptrace_mock_editor_no_headers_subtitle">রেসপন্স হেডার ওভাররাইড বা যোগ করতে উপরে + যোগ করুন ট্যাপ করুন।</string>
+    <string name="apptrace_mock_editor_header_behavior">হেডার আচরণ</string>
+    <string name="apptrace_mock_editor_strip_headers">আসল সার্ভার হেডার বাদ দিন</string>
+    <string name="apptrace_mock_editor_strip_headers_subtitle">শুধুমাত্র উপরে তালিকাভুক্ত মকড হেডার ফেরত দিন</string>
+    <string name="apptrace_mock_editor_valid_json">• বৈধ JSON</string>
+    <string name="apptrace_mock_editor_invalid_json">• অবৈধ JSON</string>
+    <string name="apptrace_mock_editor_payload_title">মক রেসপন্স পেলোড</string>
+    <string name="apptrace_mock_editor_payload_label">মক পেলোড</string>
+
+    <!-- cURL -->
+    <string name="apptrace_curl_saved_tab">সংরক্ষিত cURL</string>
+    <string name="apptrace_curl_response_label">cURL রেসপন্স</string>
+    <string name="apptrace_curl_saved_empty_title">কোনো সংরক্ষিত cURL রিকোয়েস্ট নেই</string>
+    <string name="apptrace_curl_saved_empty_subtitle">পরবর্তীতে ব্যবহারের জন্য এখানে রাখতে একটি cURL রিকোয়েস্ট পাঠান।</string>
+    <string name="apptrace_curl_delete_selected_title">%1$dটি সংরক্ষিত cURL রিকোয়েস্ট মুছে ফেলবেন?</string>
+    <string name="apptrace_curl_delete_selected_message">নির্বাচিত সংরক্ষিত কমান্ডগুলো স্থায়ীভাবে মুছে ফেলা হবে।</string>
+    <string name="apptrace_curl_edit_saved_command">সংরক্ষিত কমান্ড সম্পাদনা করুন</string>
+    <string name="apptrace_curl_command_lower_label">cURL কমান্ড</string>
+    <string name="apptrace_curl_delete_saved">সংরক্ষিত cURL মুছুন</string>
+    <string name="apptrace_curl_delete_saved_title">সংরক্ষিত cURL মুছে ফেলবেন?</string>
+    <string name="apptrace_curl_delete_saved_message">এই সংরক্ষিত কমান্ডটি স্থায়ীভাবে মুছে ফেলা হবে।</string>
+
+    <!-- Database & Preferences -->
+    <string name="apptrace_db_empty_search_subtitle">আপনার অনুসন্ধান ফিল্টার মুছে চেষ্টা করুন।</string>
+    <string name="apptrace_db_table_meta_keys">%1$s • %2$dটি কী</string>
+    <string name="apptrace_db_table_meta_rows">%1$s • %2$dটি সারি</string>
+    <string name="apptrace_db_search_keys_hint">কী বা মান খুঁজুন…</string>
+    <string name="apptrace_db_filter_rows_hint">সারি ফিল্টার করুন…</string>
+    <string name="apptrace_db_keys_count">%1$dটি কী</string>
+    <string name="apptrace_db_items_count">%1$dটি আইটেম</string>
+
+    <!-- Studio & Visits -->
+    <string name="apptrace_studio_waiting_visit">ভিজিট ডেটার জন্য অপেক্ষা করছে</string>
+    <string name="apptrace_studio_visit_live">ভিজিট %1$d · লাইভ</string>
+    <string name="apptrace_studio_visit_number">ভিজিট %1$d</string>
+    <string name="apptrace_studio_no_details">কোনো ধারণকৃত বিস্তারিত নেই</string>
+    <string name="apptrace_studio_session_live">সেশন #%1$d · লাইভ</string>
+    <string name="apptrace_studio_session_idle">সেশন নিষ্ক্রিয়</string>
+    <string name="apptrace_studio_history_count">ইতিহাস (%1$d)</string>
+    <string name="apptrace_studio_history">ইতিহাস</string>
+    <string name="apptrace_studio_module_leaks">মেমোরি লিক</string>
+    <string name="apptrace_studio_module_lifecycle">লাইফসাইকেল স্ক্রিন</string>
+    <string name="apptrace_studio_module_compose">Compose ইনভোকেশন</string>
+    <string name="apptrace_studio_history_title">সেশন ইতিহাস — %1$s</string>
+    <string name="apptrace_studio_history_subtitle">সক্রিয় সেশন + %1$dটি পূর্ববর্তী সেশন</string>
+    <string name="apptrace_studio_active_session">সক্রিয় সেশন</string>
+    <string name="apptrace_studio_clear_history">ইতিহাস মুছুন</string>
+    <string name="apptrace_studio_past_sessions">পূর্ববর্তী সেশন (%1$d)</string>
+    <string name="apptrace_studio_no_past_sessions">এখনও কোনো পূর্ববর্তী সেশন ইতিহাস রেকর্ড হয়নি।</string>
+    <string name="apptrace_studio_clear_history_title">সেশন ইতিহাস মুছবেন?</string>
+    <string name="apptrace_studio_clear_history_message">%1$s-এর পূর্ববর্তী ভিজিট ইতিহাস স্থায়ীভাবে মুছে ফেলা হবে। সক্রিয় সেশনটি চলতে থাকবে।</string>
+    <string name="apptrace_studio_optional_modules">ঐচ্ছিক JITPACK মডিউল</string>
+    <string name="apptrace_studio_optional_modules_subtitle">শুধুমাত্র আপনার অ্যাপের প্রয়োজনীয় মডিউল যুক্ত করুন। যুক্ত মডিউলগুলো স্বয়ংক্রিয়ভাবে শনাক্ত হয়ে নিচের বারে দেখাবে।</string>
+
+    <!-- OEM Capability -->
+    <string name="apptrace_oem_capability_title">ডায়নামিক আইল্যান্ড সক্ষমতা</string>
+    <string name="apptrace_oem_section_device">ডিভাইস ও অপারেটিং সিস্টেম</string>
+    <string name="apptrace_oem_manufacturer">নির্মাতা</string>
+    <string name="apptrace_oem_brand">ব্র্যান্ড</string>
+    <string name="apptrace_oem_model">মডেল</string>
+    <string name="apptrace_oem_os_version">OS সংস্করণ</string>
+    <string name="apptrace_oem_section_detection">নেটিভ OEM ফিচার শনাক্তকরণ</string>
+    <string name="apptrace_oem_feature_name">ফিচারের নাম</string>
+    <string name="apptrace_oem_type">ধরন</string>
+    <string name="apptrace_oem_confidence">নির্ভরযোগ্যতা</string>
+    <string name="apptrace_oem_section_integration">থার্ড-পার্টি ইন্টিগ্রেশন ও প্রদর্শন</string>
+    <string name="apptrace_oem_integration_api">ইন্টিগ্রেশন API</string>
+    <string name="apptrace_oem_recommended_mode">প্রস্তাবিত মোড</string>
+    <string name="apptrace_oem_region_availability">অঞ্চলভিত্তিক প্রাপ্যতা</string>
+    <string name="apptrace_oem_limitations">সীমাবদ্ধতা</string>
+
+    <!-- Lifecycle & Recomposition Details -->
+    <string name="apptrace_lifecycle_full_name">সম্পূর্ণ নাম</string>
+    <string name="apptrace_lifecycle_timestamp">সময়কাল</string>
+    <string name="apptrace_lifecycle_foreground_duration">ফোরগ্রাউন্ড সময়কাল</string>
+    <string name="apptrace_recomp_tag">ট্যাগ</string>
+    <string name="apptrace_recomp_invocations">ইনভোকেশন / রিকম্পোজিশন</string>
+    <string name="apptrace_recomp_rate">হার</string>
+    <string name="apptrace_recomp_average_interval">গড় ব্যবধান</string>
+    <string name="apptrace_recomp_first_seen">প্রথম দেখা</string>
+    <string name="apptrace_recomp_last_seen">শেষ দেখা</string>
+
+    <!-- Settings -->
+    <string name="apptrace_settings_theme_subtitle">লাইট বা ডার্ক ইন্সপেক্টর UI পরিবর্তন করুন</string>
+    <string name="apptrace_settings_notifications_subtitle">%1$s • লাইভ শেড সারাংশ</string>
+    <string name="apptrace_settings_bubble_subtitle">অন্য অ্যাপের উপরে দেখান (%1$s)</string>
+    <string name="apptrace_settings_needs_permissions">অনুমতি প্রয়োজন</string>
+    <string name="apptrace_settings_needs_notification">নোটিফিকেশন প্রয়োজন</string>
+    <string name="apptrace_settings_needs_overlay">ওভারলে প্রয়োজন</string>
+    <string name="apptrace_settings_security_section">নিরাপত্তা ও বায়োমেট্রিক</string>
+    <string name="apptrace_settings_biometric_subtitle">AppTrace খুলতে %1$s প্রয়োজন</string>
+    <string name="apptrace_settings_lock_timeout_subtitle">AppTrace ছাড়ার পর গ্রেস পিরিয়ড</string>
+    <string name="apptrace_settings_biometric_enable_prompt">বায়োমেট্রিক লক চালু করতে পরিচয় যাচাই করুন</string>
+    <string name="apptrace_settings_biometric_disable_prompt">বায়োমেট্রিক লক বন্ধ করতে পরিচয় যাচাই করুন</string>
+    <string name="apptrace_settings_capture_section">ক্যাপচার ও গোপনীয়তা</string>
+    <string name="apptrace_settings_anr_threshold">ANR ওয়াচডগ থ্রেশহোল্ড</string>
+    <string name="apptrace_settings_anr_threshold_subtitle">এর বেশি সময়ের মেইন থ্রেড স্টল ধারণ করুন</string>
+    <string name="apptrace_settings_log_retention">লগ সংরক্ষণকাল</string>
+    <string name="apptrace_settings_log_retention_subtitle">রিস্টার্টের পরেও ক্যাশড লগ ও ক্র্যাশ রাখুন, স্বয়ংক্রিয়ভাবে মুছবে এরপর</string>
+    <string name="apptrace_settings_redact_headers">সংবেদনশীল হেডার গোপন করুন</string>
+    <string name="apptrace_settings_redact_masking">মাস্ক করা হচ্ছে: %1$s</string>
+    <string name="apptrace_settings_redact_showing_raw">আসল মান দেখানো হচ্ছে (%1$s)</string>
+    <string name="apptrace_settings_vibration_subtitle">ক্র্যাশ বা ANR ধরা পড়লে হ্যাপটিক অ্যালার্ট</string>
+    <string name="apptrace_settings_confirm_clear_subtitle">নিশ্চিতকরণ ছাড়াই ফিড সাথে সাথে মুছে ফেলুন</string>
+    <string name="apptrace_settings_network_sim_section">নেটওয়ার্ক সিমুলেশন</string>
+    <string name="apptrace_settings_network_sim_subtitle">প্রতিটি OkHttp কলে লেটেন্সি সীমিত করুন বা অফলাইন / ৫০০ ত্রুটি সিমুলেট করুন</string>
+    <string name="apptrace_settings_studio_section">AppTrace ডিভাইস স্টুডিও</string>
+    <string name="apptrace_settings_open_studio">ডিভাইস স্টুডিও খুলুন</string>
+    <string name="apptrace_settings_open_studio_subtitle">Logcat, মেমোরি লিক ও লাইভ প্রোফাইলার</string>
+    <string name="apptrace_settings_notif_sheet_subtitle">লাইভ নেটওয়ার্ক, ক্র্যাশ ও ANR সারাংশ দেখাতে প্রয়োজন</string>
+    <string name="apptrace_settings_notif_perm_title">নোটিফিকেশন (%1$s)</string>
+    <string name="apptrace_settings_notif_perm_body">সিস্টেম ট্রেতে একটি নীরব সারাংশ নোটিফিকেশন রাখে যাতে আপনি যেকোনো সময় AppTrace খুলতে পারেন।</string>
+    <string name="apptrace_settings_notif_bubble_perm_body">স্থায়ী ফ্লোটিং ইন্সপেক্টর বাবল এবং লাইভ আপডেট দেখানোর জন্য প্রয়োজন।</string>
+    <string name="apptrace_settings_unit_sec">%1$dসে</string>
+    <string name="apptrace_settings_unit_min_short">%1$dমি</string>
+    <string name="apptrace_settings_unit_min_long">%1$d মিনিট</string>
+    <string name="apptrace_settings_unit_hour">%1$dঘ</string>
+    <string name="apptrace_settings_unit_day">%1$dদি</string>
 </resources>

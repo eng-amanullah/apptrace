@@ -48,7 +48,6 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.core.ui.theme.LocalAppTraceSettings
 import com.apptrace.core.ui.theme.SyncSystemBarIcons
 import com.apptrace.domain.model.AppTraceThemeMode
-import com.apptrace.domain.model.ItemPosition
 
 /**
  * Reusable top-level Scaffold matching the AppTrace Minimal (Chucker-style) shell:
@@ -215,25 +214,28 @@ fun CommonScaffold(
             val effectivePosition = LocalAppTraceSettings.current.actionItemPosition
             if (shouldShowScrollJumpControls(enabled = showScrollJumpControls, globalPosition = effectivePosition)) {
                 val jumpAlignment = rememberJumpAlignment(itemPosition = effectivePosition)
-                val topPad = if (effectivePosition == ItemPosition.TOP) fabPadding + innerPadding.calculateTopPadding() else 0.dp
-                val botPad = if (effectivePosition == ItemPosition.BOTTOM) fabPadding + innerPadding.calculateBottomPadding() else 0.dp
-
-                if (listState != null) {
-                    CommonScrollJumpControls(
-                        listState = listState,
-                        palette = palette,
-                        modifier = Modifier
-                            .align(alignment = jumpAlignment)
-                            .padding(top = topPad, bottom = botPad, end = fabPadding),
-                    )
-                } else if (scrollState != null) {
-                    CommonScrollJumpControls(
-                        scrollState = scrollState,
-                        palette = palette,
-                        modifier = Modifier
-                            .align(alignment = jumpAlignment)
-                            .padding(top = topPad, bottom = botPad, end = fabPadding),
-                    )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues = innerPadding),
+                ) {
+                    if (listState != null) {
+                        CommonScrollJumpControls(
+                            listState = listState,
+                            palette = palette,
+                            modifier = Modifier
+                                .align(alignment = jumpAlignment)
+                                .padding(top = fabPadding, bottom = fabPadding, end = fabPadding),
+                        )
+                    } else if (scrollState != null) {
+                        CommonScrollJumpControls(
+                            scrollState = scrollState,
+                            palette = palette,
+                            modifier = Modifier
+                                .align(alignment = jumpAlignment)
+                                .padding(top = fabPadding, bottom = fabPadding, end = fabPadding),
+                        )
+                    }
                 }
             }
         }

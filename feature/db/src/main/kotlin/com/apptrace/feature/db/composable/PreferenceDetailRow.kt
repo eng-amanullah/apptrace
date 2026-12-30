@@ -204,12 +204,13 @@ internal fun PreferenceDetailRow(
             }
         }
     } else {
+        val hasData = prefValue.isNotBlank() && prefValue != "null"
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onToggleExpand() }
+                .clickable(enabled = hasData) { onToggleExpand() }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Column(
@@ -222,7 +223,7 @@ internal fun PreferenceDetailRow(
                     fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = palette.onSurface,
+                    color = if (hasData) palette.onSurface else palette.onSurfaceVariant.copy(alpha = 0.5f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -251,7 +252,7 @@ internal fun PreferenceDetailRow(
             Icon(
                 imageVector = Icons.Rounded.KeyboardArrowDown,
                 contentDescription = stringResource(id = R.string.apptrace_studio_expand),
-                tint = palette.onSurfaceVariant,
+                tint = if (hasData) palette.onSurfaceVariant else palette.onSurfaceVariant.copy(alpha = 0.38f),
                 modifier = Modifier
                     .padding(start = 6.dp)
                     .size(size = 18.dp),

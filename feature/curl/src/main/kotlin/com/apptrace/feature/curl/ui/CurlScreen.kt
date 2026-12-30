@@ -5,13 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -27,8 +24,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -42,11 +38,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.network.CurlParser
 import com.apptrace.core.network.NetworkReplayClient
 import com.apptrace.core.network.NetworkReplayResult
@@ -55,6 +51,7 @@ import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
+import com.apptrace.core.ui.common.CommonTextField
 import com.apptrace.core.ui.common.scrollbar.verticalScrollScrollbar
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.domain.model.NetworkLog
@@ -176,13 +173,16 @@ fun CurlScreen(
     }
 
     val tabItems = listOf(
-        CommonTabItem(label = "cURL"),
-        CommonTabItem(label = "Saved cURL", count = history.size),
+        CommonTabItem(label = stringResource(id = R.string.apptrace_tab_curl)),
+        CommonTabItem(
+            label = stringResource(id = R.string.apptrace_curl_saved_tab),
+            count = history.size
+        ),
     )
     val selectedTabIndex = pagerState.currentPage.coerceIn(0, 1)
 
     CommonScaffold(
-        title = "cURL",
+        title = stringResource(id = R.string.apptrace_tab_curl),
         palette = palette,
         showTopBar = false,
         showScrollbar = false,
@@ -238,7 +238,7 @@ fun CurlScreen(
                         onCopy = { command ->
                             onIntent(
                                 InspectorIntent.CopyText(
-                                    label = "cURL Command",
+                                    label = AppTraceConstants.LABEL_CURL,
                                     text = command,
                                 ),
                             )
@@ -257,155 +257,142 @@ fun CurlScreen(
                         },
                     )
                 } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScrollScrollbar(
-                                state = curlScrollState,
-                                color = palette.primary,
-                            ),
-                    ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(space = 12.dp),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(state = curlScrollState)
-                            .padding(all = 16.dp),
-                    ) {
-                        OutlinedTextField(
-                            value = curlInput,
-                            onValueChange = { curlInput = it },
-                            label = {
-                                Text(
-                                    text = stringResource(id = R.string.apptrace_curl_command_label),
-                                    fontSize = 11.sp,
-                                )
-                            },
-                            placeholder = {
-                                Text(
-                                    text = stringResource(id = R.string.apptrace_curl_command_placeholder),
-                                    fontSize = 11.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                )
-                            },
-                            minLines = 7,
-                            maxLines = 16,
-                            shape = RoundedCornerShape(size = 12.dp),
-                            textStyle = TextStyle(
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
-                                lineHeight = 18.sp,
-                                color = palette.onSurface,
-                            ),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = palette.background,
-                                unfocusedContainerColor = palette.background,
-                                focusedBorderColor = palette.primary,
-                                unfocusedBorderColor = palette.outlineVariant,
-                                focusedLabelColor = palette.primary,
-                                unfocusedLabelColor = palette.onSurfaceVariant,
-                                cursorColor = palette.primary,
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-
-                        if (parsedCurl != null) {
-                            Text(
-                                text = "${parsedCurl.method} ${parsedCurl.url} • ${parsedCurl.headers.size} header(s)",
-                                fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
-                                color = palette.success,
-                            )
-                        } else if (curlInput.isNotBlank()) {
-                            Text(
-                                text = stringResource(id = R.string.apptrace_curl_invalid_url),
-                                fontSize = 11.sp,
-                                color = palette.error,
-                            )
-                        }
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Box(
                             modifier = Modifier
+                                .weight(weight = 1f)
                                 .fillMaxWidth()
-                                .height(intrinsicSize = IntrinsicSize.Min),
+                                .verticalScrollScrollbar(
+                                    state = curlScrollState,
+                                    color = palette.primary,
+                                ),
                         ) {
-                            CommonButton(
-                                text = if (isSending) {
-                                    stringResource(id = R.string.apptrace_curl_running)
-                                } else {
-                                    stringResource(id = R.string.apptrace_curl_run)
-                                },
-                                icon = Icons.Rounded.PlayArrow,
-                                palette = palette,
-                                enabled = !isSending && parsedCurl != null,
-                                onClick = { sendCurl(command = curlInput) },
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(space = 12.dp),
                                 modifier = Modifier
-                                    .weight(weight = 1f)
-                                    .fillMaxHeight(),
-                            )
-                            OutlinedButton(
-                                enabled = !isSending && !isTogglingSave && (isSaved || parsedCurl != null),
-                                onClick = { toggleSaveCurl(command = curlInput) },
-                                shape = RoundedCornerShape(size = 10.dp),
-                                border = BorderStroke(
-                                    width = 1.dp,
-                                    color = if (isSaved) palette.success else palette.outlineVariant,
-                                ),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = if (isSaved) palette.success else palette.onSurface,
-                                    containerColor = if (isSaved) {
-                                        palette.success.copy(alpha = 0.10f)
-                                    } else {
-                                        palette.surfaceContainerLow
-                                    },
-                                ),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                                modifier = Modifier.fillMaxHeight(),
+                                    .fillMaxSize()
+                                    .verticalScroll(state = curlScrollState)
+                                    .padding(all = 16.dp),
                             ) {
-                                Icon(
-                                    imageVector = if (isSaved) {
-                                        Icons.Rounded.Bookmark
-                                    } else {
-                                        Icons.Rounded.BookmarkBorder
-                                    },
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .padding(end = 6.dp)
-                                        .size(size = 16.dp),
+                                CommonTextField(
+                                    value = curlInput,
+                                    onValueChange = { curlInput = it },
+                                    label = stringResource(id = R.string.apptrace_curl_command_label),
+                                    placeholder = stringResource(id = R.string.apptrace_curl_command_placeholder),
+                                    palette = palette,
+                                    singleLine = false,
+                                    minLines = 7,
+                                    maxLines = 16,
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
-                                Text(
-                                    text = if (isSaved) {
-                                        stringResource(id = R.string.apptrace_curl_saved)
-                                    } else {
-                                        stringResource(id = R.string.apptrace_curl_save)
-                                    },
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                )
+
+                                if (parsedCurl != null) {
+                                    Text(
+                                        text = "${parsedCurl.method} ${parsedCurl.url} • ${parsedCurl.headers.size} header(s)",
+                                        fontSize = 11.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = palette.success,
+                                    )
+                                } else if (curlInput.isNotBlank()) {
+                                    Text(
+                                        text = stringResource(id = R.string.apptrace_curl_invalid_url),
+                                        fontSize = 11.sp,
+                                        color = palette.error,
+                                    )
+                                }
+
+                                lastResult?.let { result ->
+                                    CurlResponseCard(
+                                        result = result,
+                                        palette = palette,
+                                        onCopyResponse = { text ->
+                                            onIntent(
+                                                InspectorIntent.CopyText(
+                                                    label = context.getString(R.string.apptrace_curl_response_label),
+                                                    text = text,
+                                                ),
+                                            )
+                                        },
+                                        onViewFeed = {
+                                            onIntent(InspectorIntent.SelectHubTab(index = 0))
+                                        },
+                                    )
+                                }
                             }
                         }
 
-                        lastResult?.let { result ->
-                            CurlResponseCard(
-                                result = result,
-                                palette = palette,
-                                onCopyResponse = { text ->
-                                    onIntent(
-                                        InspectorIntent.CopyText(
-                                            label = "cURL Response",
-                                            text = text,
-                                        ),
+                        Surface(
+                            color = palette.surface,
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = palette.outlineVariant.copy(alpha = 0.6f)
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                            ) {
+                                CommonButton(
+                                    text = if (isSending) {
+                                        stringResource(id = R.string.apptrace_curl_running)
+                                    } else {
+                                        stringResource(id = R.string.apptrace_curl_run)
+                                    },
+                                    icon = Icons.Rounded.PlayArrow,
+                                    palette = palette,
+                                    enabled = !isSending && parsedCurl != null,
+                                    onClick = { sendCurl(command = curlInput) },
+                                    modifier = Modifier.weight(weight = 1f),
+                                )
+                                OutlinedButton(
+                                    enabled = !isSending && !isTogglingSave && (isSaved || parsedCurl != null),
+                                    onClick = { toggleSaveCurl(command = curlInput) },
+                                    shape = RoundedCornerShape(size = 10.dp),
+                                    border = BorderStroke(
+                                        width = 1.dp,
+                                        color = if (isSaved) palette.success else palette.outlineVariant,
+                                    ),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = if (isSaved) palette.success else palette.onSurface,
+                                        containerColor = if (isSaved) {
+                                            palette.success.copy(alpha = 0.10f)
+                                        } else {
+                                            palette.surfaceContainerLow
+                                        },
+                                    ),
+                                    contentPadding = PaddingValues(
+                                        horizontal = 14.dp,
+                                        vertical = 10.dp
+                                    ),
+                                ) {
+                                    Icon(
+                                        imageVector = if (isSaved) {
+                                            Icons.Rounded.Bookmark
+                                        } else {
+                                            Icons.Rounded.BookmarkBorder
+                                        },
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .padding(end = 6.dp)
+                                            .size(size = 16.dp),
                                     )
-                                },
-                                onViewFeed = {
-                                    onIntent(InspectorIntent.SelectHubTab(index = 0))
-                                },
-                            )
+                                    Text(
+                                        text = if (isSaved) {
+                                            stringResource(id = R.string.apptrace_curl_saved)
+                                        } else {
+                                            stringResource(id = R.string.apptrace_curl_save)
+                                        },
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
                         }
-                    }
                     }
                 }
             }

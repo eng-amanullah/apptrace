@@ -92,8 +92,37 @@ data class AppTraceSettings(
     val groupCurlItemsEnabled: Boolean = false,
     val bubbleDockPosition: BubbleDockPosition = BubbleDockPosition.BOTTOM_RIGHT,
     val actionItemPosition: ItemPosition = ItemPosition.CENTER,
+    val lastActionItemPosition: ItemPosition = ItemPosition.CENTER,
     val networkSimulationMode: NetworkSimulationMode = NetworkSimulationMode.NONE,
     val dynamicIslandEnabled: Boolean = false,
     val dynamicIslandMode: DynamicIslandMode = DynamicIslandMode.AUTO,
     val interfaceId: String = AppTraceConstants.DEFAULT_INTERFACE_ID,
 )
+
+/** Updates [AppTraceSettings.actionItemPosition] while caching the last visible selection. */
+fun AppTraceSettings.withScrollJumpEnabled(enabled: Boolean): AppTraceSettings =
+    if (enabled) {
+        val restored = when {
+            actionItemPosition != ItemPosition.OFF -> actionItemPosition
+            lastActionItemPosition != ItemPosition.OFF -> lastActionItemPosition
+            else -> ItemPosition.CENTER
+        }
+        copy(
+            actionItemPosition = restored,
+            lastActionItemPosition = restored,
+        )
+    } else {
+        copy(
+            lastActionItemPosition = actionItemPosition.takeIf { it != ItemPosition.OFF }
+                ?: lastActionItemPosition,
+            actionItemPosition = ItemPosition.OFF,
+        )
+    }
+
+/** Selects a scroll jump [position] and caches it when it is not [ItemPosition.OFF]. */
+fun AppTraceSettings.withScrollJumpPosition(position: ItemPosition): AppTraceSettings =
+    copy(
+        actionItemPosition = position,
+        lastActionItemPosition = position.takeIf { it != ItemPosition.OFF }
+            ?: lastActionItemPosition,
+    )

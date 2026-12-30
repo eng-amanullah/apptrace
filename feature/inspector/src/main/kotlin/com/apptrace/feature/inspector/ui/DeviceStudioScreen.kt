@@ -6,10 +6,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -229,7 +233,7 @@ fun DeviceStudioScreen(
                 CommonSearchField(
                     value = studioSearchQuery,
                     onValueChange = { studioSearchQuery = it },
-                    placeholder = "Search...",
+                    placeholder = stringResource(id = R.string.apptrace_search_ellipsis),
                     palette = palette,
                     autoFocus = true,
                     modifier = Modifier
@@ -245,7 +249,7 @@ fun DeviceStudioScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(color = palette.surface)
-                        .navigationBarsPadding(),
+                        .windowInsetsPadding(insets = WindowInsets.navigationBars.union(insets = WindowInsets.ime)),
                 ) {
                     HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
                     Row(modifier = Modifier.fillMaxWidth()) {

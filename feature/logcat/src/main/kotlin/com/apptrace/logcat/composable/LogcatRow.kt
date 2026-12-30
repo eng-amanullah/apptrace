@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -37,6 +36,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonRowBadge
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -83,27 +83,15 @@ fun LogcatRow(
         ) {
             Row(
                 verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(size = 6.dp),
-                    color = levelBg,
-                    modifier = Modifier.width(width = 22.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(vertical = 2.dp),
-                    ) {
-                        Text(
-                            text = entry.level,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = levelColor,
-                        )
-                    }
-                }
+                CommonRowBadge(
+                    label = entry.level,
+                    textColor = levelColor,
+                    backgroundColor = levelBg,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
                 Column(
                     verticalArrangement = Arrangement.spacedBy(space = 2.dp),
                     modifier = Modifier.weight(weight = 1f),

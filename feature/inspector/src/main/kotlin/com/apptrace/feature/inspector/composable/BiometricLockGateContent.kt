@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.common.CommonScaffold
@@ -50,6 +51,7 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
+import java.util.Locale
 
 /**
  * Full-screen Biometric Lock Gate shown when biometric verification is dismissed or fails,
@@ -185,14 +187,14 @@ internal fun BiometricLockGateContent(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = stringResource(id = R.string.apptrace_lock_gate_enrolled_title).uppercase(java.util.Locale.US),
+                            text = stringResource(id = R.string.apptrace_lock_gate_enrolled_title).uppercase(Locale.US),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.6.sp,
                             color = palette.onSurfaceVariant,
                         )
                         Text(
-                            text = "BiometricPrompt",
+                            text = AppTraceConstants.LABEL_BIOMETRIC_PROMPT,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp,
                             color = palette.primary,

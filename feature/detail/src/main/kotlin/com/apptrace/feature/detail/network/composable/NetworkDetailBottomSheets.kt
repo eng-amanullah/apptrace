@@ -70,7 +70,7 @@ internal fun NetworkDetailBottomSheets(
                             prefix = log.method,
                             extension = "txt",
                         ),
-                        mimeType = "text/plain",
+                        mimeType = AppTraceConstants.MIME_PLAIN_TEXT,
                         content = shareText,
                     ),
                 )

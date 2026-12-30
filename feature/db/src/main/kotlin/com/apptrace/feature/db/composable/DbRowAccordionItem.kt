@@ -176,7 +176,7 @@ internal fun DbRowAccordionItem(
                             .size(size = 16.dp),
                     )
                     Text(
-                        text = "Copy JSON",
+                        text = stringResource(id = R.string.apptrace_copy_json),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.primary,
@@ -185,6 +185,7 @@ internal fun DbRowAccordionItem(
             }
         }
     } else {
+        val hasData = row.values.any { !it.isNullOrBlank() }
         val summary = columns
             .drop(n = 1)
             .take(n = 3)
@@ -195,7 +196,7 @@ internal fun DbRowAccordionItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onToggleExpand() }
+                .clickable(enabled = hasData) { onToggleExpand() }
                 .padding(all = 16.dp),
         ) {
             Column(
@@ -212,14 +213,14 @@ internal fun DbRowAccordionItem(
                         text = "#${rowIndex + 1}",
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
-                        color = palette.onSurfaceVariant,
+                        color = if (hasData) palette.onSurfaceVariant else palette.onSurfaceVariant.copy(alpha = 0.5f),
                     )
                     Text(
                         text = primaryValue,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        color = palette.onSurface,
+                        color = if (hasData) palette.onSurface else palette.onSurfaceVariant.copy(alpha = 0.5f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -237,7 +238,7 @@ internal fun DbRowAccordionItem(
             Icon(
                 imageVector = Icons.Rounded.KeyboardArrowDown,
                 contentDescription = stringResource(id = R.string.apptrace_studio_expand),
-                tint = palette.primary,
+                tint = if (hasData) palette.primary else palette.onSurfaceVariant.copy(alpha = 0.38f),
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .size(size = 20.dp),

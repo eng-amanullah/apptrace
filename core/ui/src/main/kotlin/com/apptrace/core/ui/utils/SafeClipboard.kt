@@ -4,7 +4,9 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.format.AppTraceFormat
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.AppTraceMessageBus
 
 /**
@@ -23,13 +25,13 @@ fun safeCopyToClipboard(
     return runCatching {
         cm.setPrimaryClip(ClipData.newPlainText(label, text))
         if (showSuccessToast) {
-            AppTraceMessageBus.show(text = "Copied", isLong = false)
+            AppTraceMessageBus.show(text = context.getString(R.string.apptrace_copied), isLong = false)
         }
         true
     }.onFailure {
         val sizeLabel = AppTraceFormat.bytes(size = text.length.toLong())
         AppTraceMessageBus.show(
-            text = "Too large for clipboard ($sizeLabel). Android rejected this size.",
+            text = context.getString(R.string.apptrace_clipboard_too_large, sizeLabel),
             isLong = true,
         )
     }.getOrDefault(defaultValue = false)
@@ -45,7 +47,7 @@ fun safeSharePlainText(
     text: String,
 ): Boolean {
     val intent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
+        type = AppTraceConstants.MIME_PLAIN_TEXT
         putExtra(Intent.EXTRA_SUBJECT, subject)
         putExtra(Intent.EXTRA_TEXT, text)
     }
@@ -55,7 +57,7 @@ fun safeSharePlainText(
     }.onFailure {
         val sizeLabel = AppTraceFormat.bytes(size = text.length.toLong())
         AppTraceMessageBus.show(
-            text = "Too large to share as plain text ($sizeLabel). Use Share as File instead.",
+            text = context.getString(R.string.apptrace_share_too_large, sizeLabel),
             isLong = true,
         )
     }.getOrDefault(defaultValue = false)

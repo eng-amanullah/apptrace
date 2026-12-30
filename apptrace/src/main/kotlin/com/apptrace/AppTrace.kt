@@ -22,6 +22,7 @@ import androidx.core.content.edit
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.ui.R as CoreUiR
 import com.apptrace.core.network.AppTraceOkHttpInterceptor
@@ -859,7 +860,7 @@ object AppTrace {
             type = TraceEventType.ANR,
             title = title,
             subtitle = subtitle,
-            meta = "Main Thread Watchdog",
+            meta = AppTraceConstants.META_MAIN_THREAD_WATCHDOG,
             timestampMillis = System.currentTimeMillis(),
             blockedMs = blockedMs,
             stackTrace = stackTrace,

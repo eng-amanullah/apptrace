@@ -78,6 +78,11 @@ class NetworkDetailViewModel : ViewModel() {
         _state.update { it.copy(showShareSheet = false) }
     }
 
+    /** Resets transient UI state (search and share sheet) for a fresh detail screen open. */
+    fun resetUiState() {
+        _state.value = NetworkDetailState()
+    }
+
     fun editMock(rule: MockRule, onIntent: (intent: InspectorIntent) -> Unit) {
         onIntent(InspectorIntent.PushRoute(route = MockEditorRoute(existingRule = rule)))
     }
@@ -112,7 +117,7 @@ class NetworkDetailViewModel : ViewModel() {
         log.toCurl()
 
     fun copyCurl(log: NetworkLog, onIntent: (intent: InspectorIntent) -> Unit) {
-        onIntent(InspectorIntent.CopyText(label = "cURL", text = log.toCurl()))
+        onIntent(InspectorIntent.CopyText(label = AppTraceConstants.LABEL_CURL, text = log.toCurl()))
     }
 
     fun shareCurl(log: NetworkLog, onIntent: (intent: InspectorIntent) -> Unit) {

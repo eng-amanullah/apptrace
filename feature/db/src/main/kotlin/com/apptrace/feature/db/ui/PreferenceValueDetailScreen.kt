@@ -448,7 +448,7 @@ fun PreferenceValueDetailScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.KeyboardArrowUp,
-                                    contentDescription = "Previous match",
+                                    contentDescription = stringResource(id = R.string.apptrace_previous_match),
                                     tint = palette.primary,
                                 )
                             }
@@ -464,7 +464,7 @@ fun PreferenceValueDetailScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.KeyboardArrowDown,
-                                    contentDescription = "Next match",
+                                    contentDescription = stringResource(id = R.string.apptrace_next_match),
                                     tint = palette.primary,
                                 )
                             }
@@ -513,9 +513,9 @@ fun PreferenceValueDetailScreen(
                                             val closeBrace = if (row.isObject) "}" else "]"
                                             val comma = if (row.isLast) "" else ","
                                             val summary = if (row.isObject) {
-                                                "${row.count} keys"
+                                                stringResource(id = R.string.apptrace_db_keys_count, row.count)
                                             } else {
-                                                "${row.count} items"
+                                                stringResource(id = R.string.apptrace_db_items_count, row.count)
                                             }
                                             val text = remember(row, searchQuery, palette, isActiveMatchRow) {
                                                 buildAnnotatedString {

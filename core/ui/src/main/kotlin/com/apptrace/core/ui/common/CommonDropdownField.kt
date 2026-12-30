@@ -3,14 +3,12 @@ package com.apptrace.core.ui.common
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,14 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
- * Reusable Material 3 dropdown menu selector for forms and bottom sheets.
+ * Reusable Material 3 dropdown menu selector matching the standard [CommonTextField] style.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,29 +46,16 @@ fun CommonDropdownField(
         onExpandedChange = { expanded = !expanded },
         modifier = modifier.fillMaxWidth(),
     ) {
-        OutlinedTextField(
+        CommonTextField(
             value = selectedValue,
             onValueChange = {},
             readOnly = true,
-            label = {
-                Text(
-                    text = label,
-                    fontSize = 12.sp,
-                )
-            },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            label = label.ifEmpty { null },
+            palette = palette,
             leadingIcon = leadingContent?.let { content -> { content(selectedValue) } },
-            shape = RoundedCornerShape(size = 12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = palette.surface,
-                unfocusedContainerColor = palette.surface,
-                focusedBorderColor = palette.primary,
-                unfocusedBorderColor = palette.outlineVariant,
-                focusedTextColor = palette.onSurface,
-                unfocusedTextColor = palette.onSurface,
-            ),
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                .menuAnchor(type = MenuAnchorType.PrimaryNotEditable)
                 .fillMaxWidth(),
         )
         ExposedDropdownMenu(
@@ -112,11 +96,27 @@ fun CommonDropdownField(
 private fun CommonDropdownFieldLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
         CommonDropdownField(
-            label = "Method",
+            label = "HTTP Method",
             selectedValue = "GET",
             options = listOf("GET", "POST", "PUT", "DELETE"),
             onOptionSelected = {},
             palette = LocalAppTracePalette.current,
+            modifier = Modifier.padding(all = 12.dp),
+        )
+    }
+}
+
+@Preview(name = "CommonDropdownField — Dark", showBackground = true, widthDp = 360)
+@Composable
+private fun CommonDropdownFieldDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
+        CommonDropdownField(
+            label = "",
+            selectedValue = "POST",
+            options = listOf("GET", "POST", "PUT", "DELETE"),
+            onOptionSelected = {},
+            palette = LocalAppTracePalette.current,
+            modifier = Modifier.padding(all = 12.dp),
         )
     }
 }

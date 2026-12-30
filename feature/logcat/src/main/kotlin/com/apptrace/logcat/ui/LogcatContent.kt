@@ -91,35 +91,34 @@ fun LogcatContent(
         }
     }
 
-    val activePageLevel = levels.getOrElse(pagerState.currentPage) { "ALL" }
-    val activePageGroupKeys = remember(
+    val activePageLevel = levels.getOrElse(pagerState.currentPage) { AppTraceConstants.HTTP_METHOD_ALL }
+    val allPageGroupKeys = remember(
         key1 = entries,
         key2 = activePageLevel,
-        key3 = Pair(searchQuery, groupEnabled),
+        key3 = searchQuery,
     ) {
-        if (!groupEnabled) {
-            emptyList()
-        } else {
-            val q = searchQuery.trim()
-            entries.filter { entry ->
-                val noiseOk = !LogcatParser.isSystemNoise(entry = entry)
-                val levelOk = activePageLevel == "ALL" ||
-                    entry.level.equalsIgnoreCase(activePageLevel) ||
-                    (activePageLevel == "E" && (entry.level == "A" || entry.level == "F"))
-                val queryOk = q.isEmpty() ||
-                    entry.tag.containsIgnoreCase(other = q) ||
-                    entry.message.containsIgnoreCase(other = q)
-                noiseOk && levelOk && queryOk
-            }.groupBy { it.tag.ifBlank { "Logcat" } }
-                .filterValues { it.size > 1 }
-                .keys
-                .toList()
-        }
+        val q = searchQuery.trim()
+        entries.filter { entry ->
+            val noiseOk = !LogcatParser.isSystemNoise(entry = entry)
+            val levelOk = activePageLevel == AppTraceConstants.HTTP_METHOD_ALL ||
+                entry.level.equalsIgnoreCase(activePageLevel) ||
+                (activePageLevel == "E" && (entry.level == "A" || entry.level == "F"))
+            val queryOk = q.isEmpty() ||
+                entry.tag.containsIgnoreCase(other = q) ||
+                entry.message.containsIgnoreCase(other = q)
+            noiseOk && levelOk && queryOk
+        }.groupBy { it.tag.ifBlank { "Logcat" } }
+            .filterValues { it.size > 1 }
+            .keys
+            .toList()
     }
+    val canGroup = allPageGroupKeys.isNotEmpty()
+    val isExpandEnabled = groupEnabled && canGroup
+    val anyExpanded = isExpandEnabled && allPageGroupKeys.any { expandedGroups[it] == true }
 
     val listStates = levels.indices.map { rememberLazyListState() }
     CommonScaffold(
-        title = "Logcat",
+        title = stringResource(id = R.string.apptrace_studio_tab_logcat),
         palette = palette,
         showTopBar = false,
         showScrollbar = false,
@@ -147,7 +146,7 @@ fun LogcatContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(color = palette.surfaceContainerLow.copy(alpha = 0.6f))
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Text(
                         text = when {
@@ -164,37 +163,39 @@ fun LogcatContent(
                             .weight(weight = 1f)
                             .padding(end = 8.dp),
                     )
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(space = 2.dp),
                     ) {
-                        if (groupEnabled && activePageGroupKeys.isNotEmpty()) {
-                            val anyExpanded = activePageGroupKeys.any { expandedGroups[it] == true }
-                            CommonStripIconButton(
-                                icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
-                                contentDescription = stringResource(
-                                    id = if (anyExpanded) {
-                                        R.string.apptrace_feed_collapse_all
-                                    } else {
-                                        R.string.apptrace_feed_expand_all
-                                    },
-                                ),
-                                active = false,
-                                palette = palette,
-                                onClick = {
-                                    val expandTarget = !anyExpanded
-                                    activePageGroupKeys.forEach { key ->
-                                        expandedGroups[key] = expandTarget
-                                    }
+                        CommonStripIconButton(
+                            icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
+                            contentDescription = stringResource(
+                                id = if (anyExpanded) {
+                                    R.string.apptrace_feed_collapse_all
+                                } else {
+                                    R.string.apptrace_feed_expand_all
                                 },
-                            )
-                        }
+                            ),
+                            active = false,
+                            enabled = isExpandEnabled,
+                            palette = palette,
+                            onClick = {
+                                if (!isExpandEnabled) return@CommonStripIconButton
+                                val expandTarget = !anyExpanded
+                                allPageGroupKeys.forEach { key ->
+                                    expandedGroups[key] = expandTarget
+                                }
+                            },
+                        )
                         CommonStripIconButton(
                             icon = Icons.Rounded.Layers,
                             contentDescription = stringResource(id = R.string.apptrace_feed_toggle_grouped),
-                            active = groupEnabled,
+                            active = groupEnabled && canGroup,
+                            enabled = canGroup,
                             palette = palette,
                             onClick = {
+                                if (!canGroup) return@CommonStripIconButton
                                 val target = !groupEnabled
                                 onIntent(
                                     InspectorIntent.UpdateSettings { cur ->
@@ -218,7 +219,7 @@ fun LogcatContent(
                     .fillMaxWidth()
                     .weight(weight = 1f),
             ) { page ->
-                val pageLevel = levels.getOrElse(page) { "ALL" }
+                val pageLevel = levels.getOrElse(page) { AppTraceConstants.HTTP_METHOD_ALL }
                 var visibleCount by remember(key1 = latestId, key2 = pageLevel) {
                     mutableIntStateOf(value = AppTraceConstants.DEFAULT_PAGE_SIZE)
                 }
@@ -230,7 +231,7 @@ fun LogcatContent(
                     val q = searchQuery.trim()
                     entries.filter { entry ->
                         val noiseOk = !LogcatParser.isSystemNoise(entry = entry)
-                        val levelOk = pageLevel == "ALL" ||
+                        val levelOk = pageLevel == AppTraceConstants.HTTP_METHOD_ALL ||
                                 entry.level.equalsIgnoreCase(pageLevel) ||
                                 (pageLevel == "E" && (entry.level == "A" || entry.level == "F"))
                         val queryOk = q.isEmpty() ||
@@ -240,18 +241,30 @@ fun LogcatContent(
                     }
                 }
                 val listState = listStates[page]
+                LaunchedEffect(key1 = pageLevel, key2 = searchQuery, key3 = groupEnabled) {
+                    visibleCount = AppTraceConstants.DEFAULT_PAGE_SIZE
+                }
                 val pagedEntries = remember(key1 = filtered, key2 = visibleCount) {
                     filtered.take(n = visibleCount)
                 }
+                val groupedEntries = remember(key1 = pagedEntries, key2 = groupEnabled) {
+                    if (groupEnabled) {
+                        pagedEntries.groupBy { it.tag.ifBlank { "Logcat" } }.entries.toList()
+                    } else {
+                        emptyList()
+                    }
+                }
+                val currentListSize = if (groupEnabled) groupedEntries.size else pagedEntries.size
                 val shouldLoadMore by remember(
-                    key1 = listState,
-                    key2 = pagedEntries.size,
-                    key3 = filtered.size
+                    listState,
+                    currentListSize,
+                    pagedEntries.size,
+                    filtered.size,
                 ) {
                     derivedStateOf {
                         val lastVisible =
                             listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                        pagedEntries.size < filtered.size && lastVisible >= pagedEntries.size - 3
+                        pagedEntries.size < filtered.size && currentListSize > 0 && lastVisible >= currentListSize - 3
                     }
                 }
                 LaunchedEffect(key1 = shouldLoadMore) {
@@ -284,13 +297,6 @@ fun LogcatContent(
                         )
                     }
                 } else {
-                    val groupedEntries = remember(key1 = pagedEntries, key2 = groupEnabled) {
-                        if (groupEnabled) {
-                            pagedEntries.groupBy { it.tag.ifBlank { "Logcat" } }.entries.toList()
-                        } else {
-                            emptyList()
-                        }
-                    }
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(all = 0.dp),
@@ -331,7 +337,7 @@ fun LogcatContent(
                                         },
                                     )
                                 } else {
-                                    val entry = groupList.first()
+                                    val entry = groupList.firstOrNull() ?: return@itemsIndexed
                                     LogcatRow(
                                         entry = entry,
                                         expanded = expandedId == entry.id,
@@ -344,10 +350,14 @@ fun LogcatContent(
                                             onIntent(
                                                 InspectorIntent.CopyText(
                                                     label = "Logcat",
-                                                    text = entry.raw
-                                                )
+                                                    text = entry.raw,
+                                                ),
                                             )
                                         },
+                                    )
+                                    HorizontalDivider(
+                                        thickness = 1.dp,
+                                        color = palette.outlineVariant.copy(alpha = 0.6f),
                                     )
                                 }
                             }

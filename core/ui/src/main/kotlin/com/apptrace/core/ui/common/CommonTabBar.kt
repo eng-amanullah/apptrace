@@ -4,14 +4,12 @@ import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -26,6 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,9 +46,8 @@ data class CommonTabItem(
 
 /**
  * Shared tab bar used across AppTrace:
- * - **1–2 tabs:** divides the full width evenly (`maxWidth / tabs.size`).
- * - **3+ tabs:** each tab is `maxWidth / 2.5f` so 2 full tabs and half of the 3rd are visible.
- *   Selecting tab *i* scrolls it to the leading edge so tabs *i*, *i+1*, and half of *i+2* show.
+ * Dynamically sizes tab items to fit their content (`widthIn(min = minTabWidth)`).
+ * Expands evenly across the bar when tabs fit, and scrolls horizontally when labels overflow.
  */
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
@@ -62,61 +62,62 @@ fun CommonTabBar(
     val safeSelected = selectedIndex.coerceIn(0, tabs.lastIndex)
 
     DisableSelection {
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(color = palette.surface),
-    ) {
-        val tabWidth: Dp = if (tabs.size <= 3) {
-            maxWidth / tabs.size
-        } else {
-            maxWidth / 3.5f
-        }
-
-        Column(modifier = Modifier.fillMaxWidth()) {
-            if (tabs.size <= 2) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    tabs.forEachIndexed { index, item ->
-                        CommonTabCell(
-                            item = item,
-                            selected = index == safeSelected,
-                            palette = palette,
-                            width = tabWidth,
-                            onClick = { onTabSelected(index) },
-                        )
-                    }
-                }
+        BoxWithConstraints(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(color = palette.surface),
+        ) {
+            val minTabWidth: Dp = if (tabs.size <= 2) {
+                maxWidth / tabs.size
             } else {
-                val listState = rememberLazyListState()
-                var previousSelected by remember { mutableIntStateOf(value = safeSelected) }
-                LaunchedEffect(key1 = safeSelected) {
-                    val target = when {
-                        safeSelected == 0 -> 0
-                        safeSelected < previousSelected -> (safeSelected - 1).coerceAtLeast(0)
-                        else -> safeSelected
-                    }.coerceIn(0, tabs.lastIndex)
-                    previousSelected = safeSelected
-                    listState.animateScrollToItem(index = target)
-                }
+                (maxWidth / tabs.size).coerceAtLeast(minimumValue = 72.dp)
+            }
 
-                LazyRow(
-                    state = listState,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    itemsIndexed(items = tabs) { index, item ->
-                        CommonTabCell(
-                            item = item,
-                            selected = index == safeSelected,
-                            palette = palette,
-                            width = tabWidth,
-                            onClick = { onTabSelected(index) },
-                        )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (tabs.size <= 2) {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        tabs.forEachIndexed { index, item ->
+                            CommonTabCell(
+                                item = item,
+                                selected = index == safeSelected,
+                                palette = palette,
+                                minWidth = minTabWidth,
+                                modifier = Modifier.weight(weight = 1f),
+                                onClick = { onTabSelected(index) },
+                            )
+                        }
+                    }
+                } else {
+                    val listState = rememberLazyListState()
+                    var previousSelected by remember { mutableIntStateOf(value = safeSelected) }
+                    LaunchedEffect(key1 = safeSelected) {
+                        val target = when {
+                            safeSelected == 0 -> 0
+                            safeSelected < previousSelected -> (safeSelected - 1).coerceAtLeast(0)
+                            else -> safeSelected
+                        }.coerceIn(0, tabs.lastIndex)
+                        previousSelected = safeSelected
+                        listState.animateScrollToItem(index = target)
+                    }
+
+                    LazyRow(
+                        state = listState,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        itemsIndexed(items = tabs) { index, item ->
+                            CommonTabCell(
+                                item = item,
+                                selected = index == safeSelected,
+                                palette = palette,
+                                minWidth = minTabWidth,
+                                onClick = { onTabSelected(index) },
+                            )
+                        }
                     }
                 }
+                HorizontalDivider(color = palette.outlineVariant.copy(alpha = 0.5f))
             }
-            HorizontalDivider(color = palette.outlineVariant.copy(alpha = 0.5f))
         }
-    }
     }
 }
 
@@ -125,15 +126,27 @@ private fun CommonTabCell(
     item: CommonTabItem,
     selected: Boolean,
     palette: AppTracePalette,
-    width: Dp,
+    minWidth: Dp,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val indicatorColor = palette.primary
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .width(width = width)
-            .clickable(enabled = item.enabled, onClick = onClick),
+        modifier = modifier
+            .widthIn(min = minWidth)
+            .clickable(enabled = item.enabled, onClick = onClick)
+            .drawBehind {
+                if (selected) {
+                    val indicatorHeight = 2.dp.toPx()
+                    drawRect(
+                        color = indicatorColor,
+                        topLeft = Offset(x = 0f, y = size.height - indicatorHeight),
+                        size = Size(width = size.width, height = indicatorHeight),
+                    )
+                }
+            },
     ) {
         val textColor = when {
             !item.enabled -> palette.onSurfaceVariant.copy(alpha = 0.38f)
@@ -143,7 +156,7 @@ private fun CommonTabCell(
         Row(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp),
         ) {
             Text(
                 text = item.label,
@@ -163,14 +176,6 @@ private fun CommonTabCell(
                 )
             }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height = 2.dp)
-                .background(
-                    color = if (selected) palette.primary else palette.surface,
-                ),
-        )
     }
 }
 

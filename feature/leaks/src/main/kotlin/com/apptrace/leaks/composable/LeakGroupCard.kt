@@ -4,6 +4,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.ui.common.CommonExpandableGroupCard
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -27,7 +28,7 @@ internal fun LeakGroupCard(
     val simpleName = latest.className.substringAfterLast(delimiter = '.')
     CommonExpandableGroupCard(
         title = simpleName,
-        badgeLabel = "LEAK",
+        badgeLabel = AppTraceConstants.LABEL_LEAK,
         subtitle = "${latest.reason} • ${latest.heapUsedMb} MB",
         countLabel = "×${reports.size}",
         isExpanded = isExpanded,

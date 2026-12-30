@@ -140,9 +140,6 @@ object RecompositionTracker {
                 ratePerSecond = ratePerSecond,
                 stability = stability,
             )
-        }.sortedWith(
-            compareByDescending<RecompositionEntry> { it.stability == RecompositionStability.UNSTABLE }
-                .thenByDescending { it.count },
-        )
+        }.sortedBy { it.firstTimestampMillis }
     }
 }

@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,8 +27,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonButton
+import com.apptrace.core.ui.common.CommonTextField
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -32,7 +38,7 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.tools.devtools.FeatureFlagRegistry
 
 /**
- * Device Tools section for viewing and overriding runtime feature flags.
+ * Device Tools section for viewing, overriding, and deleting runtime feature flags.
  */
 @Composable
 internal fun FeatureFlagsSection(palette: AppTracePalette) {
@@ -57,7 +63,7 @@ internal fun FeatureFlagsSection(palette: AppTracePalette) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Column(modifier = Modifier.weight(weight = 1f).padding(end = 8.dp)) {
                         Text(
                             text = flag.key,
                             fontSize = 12.sp,
@@ -75,18 +81,34 @@ internal fun FeatureFlagsSection(palette: AppTracePalette) {
                             color = if (flag.isOverridden) palette.primary else palette.onSurfaceVariant,
                         )
                     }
-                    if (flag.isBoolean) {
-                        val current = flag.effectiveValue.toBooleanStrictOrNull() ?: false
-                        Switch(
-                            checked = current,
-                            onCheckedChange = { FeatureFlagRegistry.setOverride(flag.key, it.toString()) },
-                        )
-                    } else if (flag.isOverridden) {
-                        TextButton(onClick = { FeatureFlagRegistry.clearOverride(flag.key) }) {
-                            Text(
-                                text = stringResource(id = R.string.apptrace_tools_flags_reset),
-                                fontSize = 11.sp,
-                                color = palette.error,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
+                    ) {
+                        if (flag.isBoolean) {
+                            val current = flag.effectiveValue.toBooleanStrictOrNull() ?: false
+                            Switch(
+                                checked = current,
+                                onCheckedChange = { FeatureFlagRegistry.setOverride(flag.key, it.toString()) },
+                            )
+                        } else if (flag.isOverridden) {
+                            TextButton(onClick = { FeatureFlagRegistry.clearOverride(flag.key) }) {
+                                Text(
+                                    text = stringResource(id = R.string.apptrace_tools_flags_reset),
+                                    fontSize = 11.sp,
+                                    color = palette.error,
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = { FeatureFlagRegistry.remove(key = flag.key) },
+                            modifier = Modifier.size(size = 32.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteOutline,
+                                contentDescription = stringResource(id = R.string.apptrace_action_delete),
+                                tint = palette.onSurfaceVariant,
+                                modifier = Modifier.size(size = 18.dp),
                             )
                         }
                     }
@@ -98,24 +120,19 @@ internal fun FeatureFlagsSection(palette: AppTracePalette) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            OutlinedTextField(
+            CommonTextField(
                 value = newKey,
                 onValueChange = { newKey = it },
-                singleLine = true,
-                placeholder = { Text(text = "flag_key", fontSize = 12.sp) },
-                modifier = Modifier.weight(1f),
+                placeholder = AppTraceConstants.LABEL_FLAG_KEY_PLACEHOLDER,
+                palette = palette,
+                modifier = Modifier.weight(weight = 1f),
             )
-            OutlinedTextField(
+            CommonTextField(
                 value = newVal,
                 onValueChange = { newVal = it },
-                singleLine = true,
-                placeholder = {
-                    Text(
-                        text = stringResource(id = R.string.apptrace_tools_flags_value_hint),
-                        fontSize = 12.sp,
-                    )
-                },
-                modifier = Modifier.weight(1f),
+                placeholder = stringResource(id = R.string.apptrace_tools_flags_value_hint),
+                palette = palette,
+                modifier = Modifier.weight(weight = 1f),
             )
         }
         CommonButton(
@@ -139,6 +156,14 @@ internal fun FeatureFlagsSection(palette: AppTracePalette) {
 @Composable
 private fun FeatureFlagsSectionLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        FeatureFlagsSection(palette = LocalAppTracePalette.current)
+    }
+}
+
+@Preview(name = "FeatureFlagsSection — Dark", showBackground = true)
+@Composable
+private fun FeatureFlagsSectionDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         FeatureFlagsSection(palette = LocalAppTracePalette.current)
     }
 }

@@ -45,4 +45,17 @@ class FeatureFlagRegistryTest {
 
         assertEquals(true, FeatureFlagRegistry.getBoolean("new_ui", false))
     }
+
+    @Test
+    fun removeDeletesTargetFlagAndKeepsOthers() {
+        FeatureFlagRegistry.registerBoolean("flag_a", false)
+        FeatureFlagRegistry.registerString("flag_b", "alpha")
+        FeatureFlagRegistry.setOverride("flag_a", "true")
+
+        FeatureFlagRegistry.remove("flag_a")
+
+        assertEquals(1, FeatureFlagRegistry.flags.value.size)
+        assertEquals("flag_b", FeatureFlagRegistry.flags.value.first().key)
+        assertEquals(false, FeatureFlagRegistry.getBoolean("flag_a", false))
+    }
 }

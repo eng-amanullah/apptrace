@@ -1,5 +1,6 @@
 package com.apptrace.core.ui.island.util
 
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.ui.island.model.AppTraceIslandCategory
 import com.apptrace.core.ui.island.model.AppTraceIslandEvent
 import com.apptrace.core.ui.island.model.IslandCompactLabels
@@ -23,7 +24,7 @@ internal object IslandDisplayFormatter {
     ): IslandCompactLabels {
         if (event == null) {
             return IslandCompactLabels(
-                leftLabel = "LIVE",
+                leftLabel = AppTraceConstants.LABEL_LIVE,
                 rightLabel = if (eventCount > 1) "×$eventCount" else "ON",
             )
         }

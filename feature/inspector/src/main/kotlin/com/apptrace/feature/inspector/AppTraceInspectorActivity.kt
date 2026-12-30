@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.permissions.AppTracePermissionUtils
@@ -58,7 +59,7 @@ open class AppTraceInspectorActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         isFromBubble = this is AppTraceBubbleActivity ||
-            intent?.getBooleanExtra("apptrace_from_bubble", false) == true
+            intent?.getBooleanExtra(AppTraceConstants.EXTRA_FROM_BUBBLE, false) == true
         // Skip enableEdgeToEdge inside embedded OS Bubble windows to avoid blank rendering.
         if (!isFromBubble) {
             enableEdgeToEdge()
@@ -80,7 +81,7 @@ open class AppTraceInspectorActivity : FragmentActivity() {
         setIntent(intent)
         // Update state in place instead of calling setContent() again inside an embedded Bubble.
         isFromBubble = this is AppTraceBubbleActivity ||
-            intent.getBooleanExtra("apptrace_from_bubble", false)
+            intent.getBooleanExtra(AppTraceConstants.EXTRA_FROM_BUBBLE, false)
     }
 
     private fun renderInspector() {

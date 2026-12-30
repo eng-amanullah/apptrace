@@ -110,11 +110,17 @@ fun LeaksContent(
     val totalRetainedMb = remember(key1 = filteredLeaks) { filteredLeaks.sumOf { it.heapUsedMb } }
     val groupEnabled = LocalAppTraceSettings.current.groupLeaksItemsEnabled
     val expandedGroups = rememberSaveable(saver = SaveableBooleanMap.saver) { mutableStateMapOf() }
-    val groupedLeaks = remember(key1 = filteredLeaks, key2 = groupEnabled) {
-        if (groupEnabled) filteredLeaks.groupBy { it.className }.entries.toList() else emptyList()
+    val allLeakGroups = remember(key1 = filteredLeaks) {
+        filteredLeaks.groupBy { it.className }
     }
-    val multiItemGroupKeys = remember(key1 = groupedLeaks) {
-        groupedLeaks.filter { it.value.size > 1 }.map { it.key }
+    val canGroup = remember(key1 = allLeakGroups) {
+        allLeakGroups.values.any { it.size > 1 }
+    }
+    val multiItemGroupKeys = remember(key1 = allLeakGroups) {
+        allLeakGroups.filterValues { it.size > 1 }.keys.toList()
+    }
+    val groupedLeaks = remember(key1 = allLeakGroups, key2 = groupEnabled) {
+        if (groupEnabled) allLeakGroups.entries.toList() else emptyList()
     }
     val summaryBg = if (filteredLeaks.isNotEmpty()) palette.errorSoft else palette.surfaceContainerLow
     val summaryFg = if (filteredLeaks.isNotEmpty()) palette.error else palette.onSurfaceVariant
@@ -150,27 +156,38 @@ fun LeaksContent(
                         imageVector = Icons.Rounded.BugReport,
                         contentDescription = null,
                         tint = summaryFg,
-                        modifier = Modifier.size(size = 18.dp),
+                        modifier = Modifier.size(size = 16.dp),
                     )
-                    Text(
-                        text = summaryTitle,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = summaryFg,
-                    )
-                }
-                if (leaks.isNotEmpty()) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 8.dp),
                     ) {
                         Text(
+                            modifier = Modifier
+                                .fillMaxWidth(),
+                            text = summaryTitle,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = summaryFg,
+                        )
+
+                        Text(
+                            modifier = Modifier
+                                .fillMaxWidth(),
                             text = stringResource(id = R.string.apptrace_leaks_heap_summary, totalRetainedMb),
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = palette.error,
                         )
+                    }
+                }
+                if (leaks.isNotEmpty()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                    ) {
                         TextButton(
                             onClick = onClear,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
@@ -182,39 +199,43 @@ fun LeaksContent(
                                 color = palette.error,
                             )
                         }
-                        if (groupEnabled && multiItemGroupKeys.isNotEmpty()) {
-                            val anyExpanded = multiItemGroupKeys.any { expandedGroups[it] == true }
-                            CommonStripIconButton(
-                                icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
-                                contentDescription = stringResource(
-                                    id = if (anyExpanded) {
-                                        R.string.apptrace_feed_collapse_all
-                                    } else {
-                                        R.string.apptrace_feed_expand_all
-                                    },
-                                ),
-                                active = false,
-                                palette = palette,
-                                activeTint = palette.error,
-                                inactiveTint = palette.error.copy(alpha = 0.8f),
-                                activeBackground = palette.error.copy(alpha = if (palette.isDark) 0.22f else 0.12f),
-                                onClick = {
-                                    val expandTarget = !anyExpanded
-                                    multiItemGroupKeys.forEach { key ->
-                                        expandedGroups[key] = expandTarget
-                                    }
-                                },
-                            )
-                        }
+                        val isExpandEnabled = groupEnabled && canGroup
+                        val anyExpanded = isExpandEnabled && multiItemGroupKeys.any { expandedGroups[it] == true }
+
                         CommonStripIconButton(
-                            icon = Icons.Rounded.Layers,
-                            contentDescription = stringResource(id = R.string.apptrace_feed_toggle_grouped),
-                            active = groupEnabled,
+                            icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
+                            contentDescription = stringResource(
+                                id = if (anyExpanded) {
+                                    R.string.apptrace_feed_collapse_all
+                                } else {
+                                    R.string.apptrace_feed_expand_all
+                                },
+                            ),
+                            active = false,
+                            enabled = isExpandEnabled,
                             palette = palette,
                             activeTint = palette.error,
                             inactiveTint = palette.error.copy(alpha = 0.8f),
                             activeBackground = palette.error.copy(alpha = if (palette.isDark) 0.22f else 0.12f),
                             onClick = {
+                                if (!isExpandEnabled) return@CommonStripIconButton
+                                val expandTarget = !anyExpanded
+                                multiItemGroupKeys.forEach { key ->
+                                    expandedGroups[key] = expandTarget
+                                }
+                            },
+                        )
+                        CommonStripIconButton(
+                            icon = Icons.Rounded.Layers,
+                            contentDescription = stringResource(id = R.string.apptrace_feed_toggle_grouped),
+                            active = groupEnabled && canGroup,
+                            enabled = canGroup,
+                            palette = palette,
+                            activeTint = palette.error,
+                            inactiveTint = palette.error.copy(alpha = 0.8f),
+                            activeBackground = palette.error.copy(alpha = if (palette.isDark) 0.22f else 0.12f),
+                            onClick = {
+                                if (!canGroup) return@CommonStripIconButton
                                 val target = !groupEnabled
                                 onIntent(
                                     InspectorIntent.UpdateSettings { cur ->

@@ -33,11 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonBottomSheet
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -47,6 +49,7 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.inspector.devtools.DeviceStudioVisit
 import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import com.apptrace.feature.inspector.devtools.DeviceStudioVisitStatus
+import java.util.Locale
 
 /**
  * Compact Session Status Bar rendered at the top of Device Studio tools.
@@ -83,7 +86,11 @@ fun DeviceStudioSessionBar(
                         .background(color = if (liveVisit != null) Color(0xFF22C55E) else palette.onSurfaceVariant),
                 )
                 Text(
-                    text = if (liveVisit != null) "Session #${liveVisit.visitNumber} · Live" else "Session Idle",
+                    text = if (liveVisit != null) {
+                        stringResource(id = R.string.apptrace_studio_session_live, liveVisit.visitNumber)
+                    } else {
+                        stringResource(id = R.string.apptrace_studio_session_idle)
+                    },
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -111,7 +118,11 @@ fun DeviceStudioSessionBar(
                         modifier = Modifier.size(size = 14.dp),
                     )
                     Text(
-                        text = if (historyCount > 0) "History ($historyCount)" else "History",
+                        text = if (historyCount > 0) {
+                            stringResource(id = R.string.apptrace_studio_history_count, historyCount)
+                        } else {
+                            stringResource(id = R.string.apptrace_studio_history)
+                        },
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.primary,
@@ -140,20 +151,18 @@ fun DeviceStudioVisitHistorySheet(
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
     var showClearConfirm by remember(toolKey) { mutableStateOf(value = false) }
 
-    val toolTitle = remember(toolKey) {
-        when (toolKey) {
-            "logcat" -> "Logcat"
-            "leaks" -> "Memory Leaks"
-            "profiler" -> "Profiler"
-            "lifecycle" -> "Lifecycle Screens"
-            "recomposition" -> "Compose Invocations"
-            else -> toolKey.replaceFirstChar { it.uppercase(java.util.Locale.US) }
-        }
+    val toolTitle = when (toolKey) {
+        "logcat" -> stringResource(id = R.string.apptrace_studio_tab_logcat)
+        "leaks" -> stringResource(id = R.string.apptrace_studio_module_leaks)
+        "profiler" -> stringResource(id = R.string.apptrace_studio_tab_profiler)
+        "lifecycle" -> stringResource(id = R.string.apptrace_studio_module_lifecycle)
+        "recomposition" -> stringResource(id = R.string.apptrace_studio_module_compose)
+        else -> toolKey.replaceFirstChar { it.uppercase(Locale.US) }
     }
 
     CommonBottomSheet(
-        title = "Session History — $toolTitle",
-        subtitle = "Active session + ${completed.size} past sessions",
+        title = stringResource(id = R.string.apptrace_studio_history_title, toolTitle),
+        subtitle = stringResource(id = R.string.apptrace_studio_history_subtitle, completed.size),
         palette = palette,
         onDismissRequest = onDismissRequest,
     ) {
@@ -164,7 +173,7 @@ fun DeviceStudioVisitHistorySheet(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = "ACTIVE SESSION",
+                    text = stringResource(id = R.string.apptrace_studio_active_session),
                     color = palette.primary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp,
@@ -175,7 +184,7 @@ fun DeviceStudioVisitHistorySheet(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                     ) {
                         Text(
-                            text = "Clear History",
+                            text = stringResource(id = R.string.apptrace_studio_clear_history),
                             color = palette.error,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -194,7 +203,7 @@ fun DeviceStudioVisitHistorySheet(
             )
 
             Text(
-                text = "PAST SESSIONS (${completed.size})",
+                text = stringResource(id = R.string.apptrace_studio_past_sessions, completed.size),
                 color = palette.onSurfaceVariant,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
@@ -203,7 +212,7 @@ fun DeviceStudioVisitHistorySheet(
 
             if (completed.isEmpty()) {
                 Text(
-                    text = "No previous session history recorded yet.",
+                    text = stringResource(id = R.string.apptrace_studio_no_past_sessions),
                     color = palette.onSurfaceVariant,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(vertical = 8.dp),
@@ -236,10 +245,10 @@ fun DeviceStudioVisitHistorySheet(
 
     if (showClearConfirm) {
         DeleteConfirmBottomSheet(
-            title = "Clear session history?",
-            message = "Past visit history for $toolTitle will be permanently removed. The active session will continue.",
+            title = stringResource(id = R.string.apptrace_studio_clear_history_title),
+            message = stringResource(id = R.string.apptrace_studio_clear_history_message, toolTitle),
             palette = palette,
-            confirmLabel = "Clear History",
+            confirmLabel = stringResource(id = R.string.apptrace_studio_clear_history),
             onConfirm = {
                 showClearConfirm = false
                 DeviceStudioVisitManager.clearHistory(toolKey)

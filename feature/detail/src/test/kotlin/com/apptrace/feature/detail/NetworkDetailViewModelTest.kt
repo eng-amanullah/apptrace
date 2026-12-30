@@ -76,4 +76,21 @@ class NetworkDetailViewModelTest {
         assertEquals("""{"items":[]}""", draft.responseBody)
         assertEquals("application/json", draft.responseHeaders["content-type"])
     }
+
+    @Test
+    fun resetUiStateClearsSearchAndShareSheet() {
+        val vm = NetworkDetailViewModel()
+
+        vm.toggleSearch()
+        vm.updateSearchQuery("secret")
+        vm.openShareSheet()
+        assertTrue(vm.state.value.showSearch)
+        assertEquals("secret", vm.state.value.searchQuery)
+        assertTrue(vm.state.value.showShareSheet)
+
+        vm.resetUiState()
+        assertFalse(vm.state.value.showSearch)
+        assertEquals("", vm.state.value.searchQuery)
+        assertFalse(vm.state.value.showShareSheet)
+    }
 }

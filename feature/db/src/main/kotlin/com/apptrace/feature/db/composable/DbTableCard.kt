@@ -131,6 +131,7 @@ fun DbTableCard(
                                 )
                             }
                         }
+                        val hasRows = rows.isNotEmpty()
                         HorizontalDivider(color = palette.outlineVariant)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -139,11 +140,11 @@ fun DbTableCard(
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                         ) {
                             if (table.sensitive) {
-                                TextButton(onClick = onToggleReveal) {
+                                TextButton(onClick = onToggleReveal, enabled = hasRows) {
                                     Icon(
                                         imageVector = if (isMasked) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
                                         contentDescription = null,
-                                        tint = palette.warning,
+                                        tint = if (hasRows) palette.warning else palette.onSurfaceVariant.copy(alpha = 0.38f),
                                         modifier = Modifier
                                             .padding(end = 4.dp)
                                             .size(size = 16.dp),
@@ -154,7 +155,7 @@ fun DbTableCard(
                                         } else {
                                             stringResource(id = R.string.apptrace_hide)
                                         },
-                                        color = palette.warning,
+                                        color = if (hasRows) palette.warning else palette.onSurfaceVariant.copy(alpha = 0.38f),
                                         fontSize = 12.sp,
                                     )
                                 }
@@ -164,33 +165,33 @@ fun DbTableCard(
                                 horizontalArrangement = Arrangement.End,
                                 modifier = Modifier.weight(weight = 1f),
                             ) {
-                                TextButton(onClick = onCopyJson) {
+                                TextButton(onClick = onCopyJson, enabled = hasRows) {
                                     Icon(
                                         imageVector = Icons.Rounded.ContentCopy,
                                         contentDescription = null,
-                                        tint = palette.primary,
+                                        tint = if (hasRows) palette.primary else palette.onSurfaceVariant.copy(alpha = 0.38f),
                                         modifier = Modifier
                                             .padding(end = 4.dp)
                                             .size(size = 16.dp),
                                     )
                                     Text(
                                         text = stringResource(id = R.string.apptrace_copy_json),
-                                        color = palette.primary,
+                                        color = if (hasRows) palette.primary else palette.onSurfaceVariant.copy(alpha = 0.38f),
                                         fontSize = 12.sp,
                                     )
                                 }
-                                TextButton(onClick = onClear) {
+                                TextButton(onClick = onClear, enabled = hasRows) {
                                     Icon(
                                         imageVector = Icons.Rounded.DeleteOutline,
                                         contentDescription = null,
-                                        tint = palette.error,
+                                        tint = if (hasRows) palette.error else palette.onSurfaceVariant.copy(alpha = 0.38f),
                                         modifier = Modifier
                                             .padding(end = 4.dp)
                                             .size(size = 16.dp),
                                     )
                                     Text(
                                         text = stringResource(id = R.string.apptrace_clear),
-                                        color = palette.error,
+                                        color = if (hasRows) palette.error else palette.onSurfaceVariant.copy(alpha = 0.38f),
                                         fontSize = 12.sp,
                                     )
                                 }

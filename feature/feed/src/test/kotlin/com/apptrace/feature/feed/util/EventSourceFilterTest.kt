@@ -10,15 +10,35 @@ import org.junit.Test
 class EventSourceFilterTest {
 
     @Test
-    fun singleSourceDoesNotShowMultipleFilter() {
+    fun eventMatchesSourceMatchesProviderNamesCorrectly() {
+        val event = TraceEvent(
+            id = "1",
+            type = TraceEventType.EVENT,
+            title = "purchase",
+            meta = "Mixpanel",
+            timestampMillis = 1L,
+        )
+        assertTrue(eventMatchesSource(event = event, source = "ALL"))
+        assertTrue(eventMatchesSource(event = event, source = "Mixpanel"))
+        assertFalse(eventMatchesSource(event = event, source = "Firebase"))
+    }
+
+    @Test
+    fun eventSourceCountsGroupsByMeta() {
         val events = listOf(
             TraceEvent(id = "1", type = TraceEventType.EVENT, title = "a", meta = "Firebase Analytics", timestampMillis = 1L),
             TraceEvent(id = "2", type = TraceEventType.EVENT, title = "b", meta = "Firebase Analytics", timestampMillis = 2L),
             TraceEvent(id = "3", type = TraceEventType.CRASH, title = "c", meta = "Main", timestampMillis = 3L),
         )
         val counts = eventSourceCounts(events = events)
-        assertEquals(mapOf("Firebase Analytics" to 2), counts)
-        assertFalse(hasMultipleEventSources(counts = counts))
+        assertEquals(
+            mapOf(
+                "Firebase Analytics" to 2,
+                "Main" to 1,
+            ),
+            counts,
+        )
+        assertTrue(hasMultipleEventSources(counts = counts))
     }
 
     @Test

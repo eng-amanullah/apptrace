@@ -136,9 +136,9 @@ fun DbTableDetailScreen(
     val columns = remember(key1 = table) { table.effectiveColumns }
     val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
     val subtitle = if (isPreference) {
-        "${table.type.name} • ${table.rows.size} keys"
+        stringResource(id = R.string.apptrace_db_table_meta_keys, table.type.name, table.rows.size)
     } else {
-        "${table.type.name} • ${table.rows.size} rows"
+        stringResource(id = R.string.apptrace_db_table_meta_rows, table.type.name, table.rows.size)
     }
 
     val listState = rememberLazyListState()
@@ -162,7 +162,13 @@ fun DbTableDetailScreen(
             ) {
                 Icon(
                     imageVector = if (searchVisible) Icons.Rounded.Close else Icons.Rounded.Search,
-                    contentDescription = if (searchVisible) "Close search" else "Search",
+                    contentDescription = stringResource(
+                        id = if (searchVisible) {
+                            R.string.apptrace_studio_close_search
+                        } else {
+                            R.string.apptrace_studio_search
+                        },
+                    ),
                     tint = headerIconTint,
                     modifier = Modifier.size(size = 20.dp),
                 )
@@ -180,7 +186,7 @@ fun DbTableDetailScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ContentCopy,
-                        contentDescription = "Copy JSON",
+                        contentDescription = stringResource(id = R.string.apptrace_copy_json),
                         tint = headerIconTint,
                         modifier = Modifier.size(size = 20.dp),
                     )
@@ -197,7 +203,13 @@ fun DbTableDetailScreen(
                     CommonSearchField(
                         value = searchQuery,
                         onValueChange = { query -> searchQuery = query },
-                        placeholder = if (isPreference) "Search keys or values..." else "Filter rows...",
+                        placeholder = stringResource(
+                            id = if (isPreference) {
+                                R.string.apptrace_db_search_keys_hint
+                            } else {
+                                R.string.apptrace_db_filter_rows_hint
+                            },
+                        ),
                         palette = palette,
                         autoFocus = true,
                         modifier = Modifier

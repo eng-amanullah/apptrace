@@ -1,20 +1,16 @@
 package com.apptrace.feature.feed.composable
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BugReport
@@ -22,7 +18,6 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -32,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -44,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonRowBadge
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.AppTraceTone
@@ -81,6 +76,11 @@ fun EventFeedCard(
     }
     val toneColor = palette.toneFg(tone = tone)
     val toneBg = palette.toneBg(tone = tone)
+    val badgeLabel = if (event.type == TraceEventType.EVENT) {
+        event.meta.trim().ifBlank { stringResource(id = R.string.apptrace_feed_badge_evt) }
+    } else {
+        event.type.badgeLabel.take(n = 5)
+    }
     val previewLines = remember(key1 = event.stackTrace, key2 = event.details, key3 = event.type) {
         buildEventPreviewLines(event = event)
     }
@@ -140,30 +140,19 @@ fun EventFeedCard(
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
-                    modifier = Modifier.width(width = 62.dp),
-                ) {
-                    if (!isSeen) {
-                        Box(
-                            modifier = Modifier
-                                .size(size = 6.dp)
-                                .clip(shape = CircleShape)
-                                .background(color = palette.primary),
-                        )
-                    }
-                    EventTypeBadge(
-                        eventType = event.type,
-                        toneColor = toneColor,
-                        toneBg = toneBg,
-                    )
-                }
+                CommonRowBadge(
+                    label = badgeLabel,
+                    textColor = toneColor,
+                    backgroundColor = toneBg,
+                    borderColor = toneColor.copy(alpha = 0.25f),
+                    showIndicatorDot = !isSeen,
+                    indicatorDotColor = palette.primary,
+                )
                 Column(
                     verticalArrangement = Arrangement.spacedBy(space = 4.dp),
                     modifier = Modifier.weight(weight = 1f),
@@ -221,27 +210,15 @@ fun EventFeedCard(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
-                modifier = Modifier
-                    .width(width = 62.dp)
-                    .padding(top = 2.dp),
-            ) {
-                if (!isSeen) {
-                    Box(
-                        modifier = Modifier
-                            .size(size = 7.dp)
-                            .clip(shape = CircleShape)
-                            .background(color = palette.primary),
-                    )
-                }
-                EventTypeBadge(
-                    eventType = event.type,
-                    toneColor = toneColor,
-                    toneBg = toneBg,
-                )
-            }
+            CommonRowBadge(
+                label = badgeLabel,
+                textColor = toneColor,
+                backgroundColor = toneBg,
+                borderColor = toneColor.copy(alpha = 0.25f),
+                showIndicatorDot = !isSeen,
+                indicatorDotColor = palette.primary,
+                modifier = Modifier.padding(top = 2.dp),
+            )
 
             Column(
                 verticalArrangement = Arrangement.spacedBy(space = 4.dp),
@@ -262,17 +239,6 @@ fun EventFeedCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(weight = 1f),
                     )
-                    if (event.type == TraceEventType.EVENT && event.meta.isNotBlank()) {
-                        Text(
-                            text = event.meta,
-                            color = toneColor,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
-                    }
                     if (hasExpandableDetails) {
                         Icon(
                             imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
@@ -375,39 +341,6 @@ fun EventFeedCard(
         HorizontalDivider(
             thickness = 1.dp,
             color = palette.outlineVariant.copy(alpha = 0.6f),
-        )
-    }
-}
-
-@Composable
-private fun EventTypeBadge(
-    eventType: TraceEventType,
-    toneColor: Color,
-    toneBg: Color,
-) {
-    if (eventType == TraceEventType.EVENT) {
-        Surface(
-            shape = RoundedCornerShape(size = 4.dp),
-            color = toneBg,
-            border = BorderStroke(width = 1.dp, color = toneColor.copy(alpha = 0.25f)),
-        ) {
-            Text(
-                text = stringResource(id = R.string.apptrace_feed_badge_evt),
-                color = toneColor,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-            )
-        }
-    } else {
-        Text(
-            text = eventType.badgeLabel.take(n = 5),
-            color = toneColor,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
         )
     }
 }

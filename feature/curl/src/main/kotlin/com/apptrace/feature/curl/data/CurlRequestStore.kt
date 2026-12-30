@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.apptrace.core.common.constants.AppTraceConstants
 
 internal data class StoredCurlRequest(
     val id: Long,
@@ -186,7 +187,7 @@ internal class CurlRequestStore(context: Context) :
     }
 
     private companion object {
-        const val DATABASE_NAME = "apptrace_curl_history.db"
+        const val DATABASE_NAME = AppTraceConstants.CURL_DATABASE_NAME
         const val DATABASE_VERSION = 1
         const val TABLE_NAME = "curl_requests"
         const val COLUMN_ID = "id"

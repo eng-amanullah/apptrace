@@ -38,7 +38,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,6 +70,7 @@ import com.apptrace.core.network.NetworkReplayResult
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonDropdownField
 import com.apptrace.core.ui.common.CommonPagedBodyEditor
+import com.apptrace.core.ui.common.CommonTextField
 import com.apptrace.core.ui.common.scrollbar.verticalLazyScrollbar
 import com.apptrace.core.ui.components.isLikelyJsonBody
 import com.apptrace.core.ui.components.tryFormatCommonPrettyJson
@@ -285,14 +285,16 @@ internal fun ReplayTabContent(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(space = 2.dp)) {
                     Text(
-                        text = "Replay & Edit Request",
+                        text = stringResource(id = R.string.apptrace_replay_title),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = palette.onSurface,
                     )
                     Text(
-                        text = "Previous: ${log.statusCode ?: log.error ?: "200 OK"}" +
-                            (log.durationMs?.let { " • $it ms" } ?: ""),
+                        text = stringResource(
+                            id = R.string.apptrace_replay_previous,
+                            (log.statusCode ?: log.error ?: "200 OK").toString(),
+                        ) + (log.durationMs?.let { " • $it ms" } ?: ""),
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
@@ -331,7 +333,7 @@ internal fun ReplayTabContent(
                             .padding(end = 4.dp)
                             .size(size = 15.dp),
                     )
-                    Text(text = "Reset", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(text = stringResource(id = R.string.apptrace_reset), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
                 }
                 }
@@ -340,43 +342,40 @@ internal fun ReplayTabContent(
                     HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant.copy(alpha = 0.6f))
                 }
 
-                // Method & URL Row matching Stitch spec grid
+                // Method & URL Row horizontally aligned on the same line
                 item(key = "replay_method_url") {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
-                        verticalAlignment = Alignment.Top,
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(space = 6.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-                            modifier = Modifier.width(width = 120.dp),
+                        Text(
+                            text = stringResource(id = R.string.apptrace_replay_request_url),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.onSurfaceVariant,
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                    Text(text = "Method", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.onSurfaceVariant)
-                    CommonDropdownField(
-                        label = "",
-                        selectedValue = method,
-                        options = methodOptions,
-                        onOptionSelected = { method = it },
-                        palette = palette,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-                    modifier = Modifier.weight(weight = 1f),
-                ) {
-                    Text(text = "Request URL", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.onSurfaceVariant)
-                    OutlinedTextField(
-                        value = url,
-                        onValueChange = { url = it },
-                        placeholder = { Text("https://example.com/api", fontSize = 12.sp) },
-                        textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
-                        minLines = 2,
-                        maxLines = 3,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                }
+                            CommonDropdownField(
+                                label = "",
+                                selectedValue = method,
+                                options = methodOptions,
+                                onOptionSelected = { method = it },
+                                palette = palette,
+                                modifier = Modifier.width(width = 110.dp),
+                            )
+                            CommonTextField(
+                                value = url,
+                                onValueChange = { url = it },
+                                placeholder = stringResource(id = R.string.apptrace_replay_url_placeholder),
+                                palette = palette,
+                                modifier = Modifier.weight(weight = 1f),
+                            )
+                        }
+                    }
                 }
 
                 // Collapsible Request Headers Section
@@ -394,7 +393,7 @@ internal fun ReplayTabContent(
                             horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
                         ) {
                             Text(
-                                text = "Headers (${editableHeaders.size})",
+                                text = stringResource(id = R.string.apptrace_replay_headers_count, editableHeaders.size),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.onSurfaceVariant,
@@ -430,7 +429,7 @@ internal fun ReplayTabContent(
                                     .size(size = 16.dp),
                             )
                             Text(
-                                text = "Add header",
+                                text = stringResource(id = R.string.apptrace_add_header),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.primary,
@@ -449,28 +448,26 @@ internal fun ReplayTabContent(
                             horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            OutlinedTextField(
+                            CommonTextField(
                                 value = header.key,
                                 onValueChange = { newKey ->
                                     if (index in editableHeaders.indices) {
                                         editableHeaders[index] = header.copy(key = newKey)
                                     }
                                 },
-                                placeholder = { Text("Header", fontSize = 12.sp) },
-                                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
-                                singleLine = true,
+                                placeholder = stringResource(id = R.string.apptrace_header_hint),
+                                palette = palette,
                                 modifier = Modifier.weight(weight = 1f),
                             )
-                            OutlinedTextField(
+                            CommonTextField(
                                 value = header.value,
                                 onValueChange = { newVal ->
                                     if (index in editableHeaders.indices) {
                                         editableHeaders[index] = header.copy(value = newVal)
                                     }
                                 },
-                                placeholder = { Text("Value", fontSize = 12.sp) },
-                                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
-                                singleLine = true,
+                                placeholder = stringResource(id = R.string.apptrace_value_hint),
+                                palette = palette,
                                 modifier = Modifier.weight(weight = 1f),
                             )
                             IconButton(
@@ -483,7 +480,7 @@ internal fun ReplayTabContent(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
-                                    contentDescription = "Remove Header",
+                                    contentDescription = stringResource(id = R.string.apptrace_remove_header),
                                     tint = palette.onSurfaceVariant,
                                     modifier = Modifier.size(size = 18.dp),
                                 )
@@ -509,13 +506,13 @@ internal fun ReplayTabContent(
                         modifier = Modifier.padding(all = 12.dp),
                     ) {
                         Text(
-                            text = "Large request body ($sizeLabel) attached",
+                            text = stringResource(id = R.string.apptrace_replay_large_body, sizeLabel),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = palette.onSurface,
                         )
                         Text(
-                            text = "The full original payload will be sent on replay without loading it into the text editor.",
+                            text = stringResource(id = R.string.apptrace_replay_large_body_note),
                             fontSize = 11.sp,
                             color = palette.onSurfaceVariant,
                         )
@@ -528,7 +525,7 @@ internal fun ReplayTabContent(
                             },
                         ) {
                             Text(
-                                text = "Replace with custom body",
+                                text = stringResource(id = R.string.apptrace_replay_replace_body),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.primary,
@@ -550,7 +547,12 @@ internal fun ReplayTabContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(text = "Body", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = palette.onSurfaceVariant)
+                        Text(
+                            text = stringResource(id = R.string.apptrace_curl_response_body_tab),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.onSurfaceVariant,
+                        )
                         TextButton(
                             onClick = {
                                 if (isFormatting) return@TextButton
@@ -577,7 +579,13 @@ internal fun ReplayTabContent(
                                     .size(size = 14.dp),
                             )
                             Text(
-                                text = if (isFormatting) "Formatting..." else "Format",
+                                text = stringResource(
+                                    id = if (isFormatting) {
+                                        R.string.apptrace_formatting_ellipsis
+                                    } else {
+                                        R.string.apptrace_format
+                                    },
+                                ),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -593,11 +601,12 @@ internal fun ReplayTabContent(
                                 .heightIn(min = 140.dp, max = 260.dp),
                         )
                     } else {
-                        OutlinedTextField(
+                        CommonTextField(
                             value = body,
                             onValueChange = { body = it },
-                            placeholder = { Text("Optional payload (GET requests usually omit body)", fontSize = 12.sp) },
-                            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                            placeholder = stringResource(id = R.string.apptrace_replay_body_hint),
+                            palette = palette,
+                            singleLine = false,
                             minLines = 4,
                             maxLines = 10,
                             modifier = Modifier.fillMaxWidth(),
@@ -695,7 +704,9 @@ internal fun ReplayTabContent(
                             .size(size = 18.dp),
                     )
                     Text(
-                        text = if (isSending) "Sending..." else "Send Replay",
+                        text = stringResource(
+                            id = if (isSending) R.string.apptrace_sending_ellipsis else R.string.apptrace_replay_send,
+                        ),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                     )

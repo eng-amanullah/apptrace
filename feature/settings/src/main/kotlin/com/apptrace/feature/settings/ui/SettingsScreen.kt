@@ -151,7 +151,7 @@ fun SettingsTab(
                     AppTracePermissionUtils.authenticateBiometric(
                         context = context,
                         title = context.getString(R.string.apptrace_lock_title),
-                        subtitle = "Verify identity to enable biometric lock",
+                        subtitle = context.getString(R.string.apptrace_settings_biometric_enable_prompt),
                         fallbackError = context.getString(R.string.apptrace_lock_error),
                         onSuccess = {
                             onIntent(
@@ -169,7 +169,7 @@ fun SettingsTab(
                 AppTracePermissionUtils.authenticateBiometric(
                     context = context,
                     title = context.getString(R.string.apptrace_lock_title),
-                    subtitle = "Verify identity to disable biometric lock",
+                    subtitle = context.getString(R.string.apptrace_settings_biometric_disable_prompt),
                     fallbackError = context.getString(R.string.apptrace_lock_error),
                     onSuccess = {
                         onIntent(

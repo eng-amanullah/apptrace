@@ -22,8 +22,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.components.CommonJsonShimmer
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -66,8 +68,8 @@ internal fun DeeplinksTabContent(
         ) {
             CommonEmptyState(
                 icon = Icons.Rounded.LinkOff,
-                title = "No Deep links Detected",
-                subtitle = "No custom app schemes (e.g. myapp://), HTTP links, or Location headers were found in this response.",
+                title = stringResource(id = R.string.apptrace_deeplink_none_title),
+                subtitle = stringResource(id = R.string.apptrace_deeplink_none_subtitle),
                 palette = palette,
             )
         }

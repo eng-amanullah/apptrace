@@ -55,9 +55,10 @@ import com.apptrace.feature.feed.composable.FeedStatusStrip
 import com.apptrace.feature.feed.composable.NetworkFeedCard
 import com.apptrace.feature.feed.contract.FeedEvent
 import com.apptrace.feature.feed.contract.FeedState
+import com.apptrace.feature.feed.util.DEFAULT_EVENT_PROVIDERS
 import com.apptrace.feature.feed.util.buildCacheSummaryLines
+import com.apptrace.feature.feed.util.eventMatchesSource
 import com.apptrace.feature.feed.util.eventSourceCounts
-import com.apptrace.feature.feed.util.eventSourceLabel
 import com.apptrace.feature.feed.util.groupFeedItems
 import com.apptrace.feature.feed.util.hasMultipleEventSources
 import com.apptrace.feature.inspector.mvi.FeedFilter
@@ -107,9 +108,11 @@ fun FeedContent(
     val sourceCounts = remember(key1 = state.events) {
         eventSourceCounts(events = state.events)
     }
-    val showEventSourceFilter = hasMultipleEventSources(counts = sourceCounts)
-    LaunchedEffect(key1 = sourceCounts) {
-        if (activeEventSource != "ALL" && activeEventSource !in sourceCounts) {
+    val eventSources = remember(key1 = sourceCounts) {
+        (listOf("ALL") + DEFAULT_EVENT_PROVIDERS + sourceCounts.keys).distinct()
+    }
+    LaunchedEffect(key1 = eventSources) {
+        if (activeEventSource != "ALL" && activeEventSource !in eventSources) {
             activeEventSource = "ALL"
         }
     }
@@ -137,12 +140,11 @@ fun FeedContent(
     val currentPageSourceItems = remember(
         currentPageBaseItems,
         currentPageSpec.filter,
-        showEventSourceFilter,
         activeEventSource,
     ) {
-        if (currentPageSpec.filter == FeedFilter.EVENT && showEventSourceFilter && activeEventSource != "ALL") {
+        if (currentPageSpec.filter == FeedFilter.EVENT && activeEventSource != "ALL") {
             currentPageBaseItems.filter { item ->
-                item is UnifiedFeedItem.Event && eventSourceLabel(event = item.event) == activeEventSource
+                item is UnifiedFeedItem.Event && eventMatchesSource(event = item.event, source = activeEventSource)
             }
         } else {
             currentPageBaseItems
@@ -240,7 +242,7 @@ fun FeedContent(
     )
 
     CommonScaffold(
-        title = "Activity Feed",
+        title = stringResource(id = R.string.apptrace_feed_title),
         palette = palette,
         showTopBar = false,
         showScrollbar = false,
@@ -255,8 +257,7 @@ fun FeedContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(color = palette.background),
-                verticalArrangement = Arrangement.spacedBy(space = 10.dp),
+                    .background(color = palette.background)
             ) {
                 if (!inSelectionMode) {
                     CommonTabBar(
@@ -299,20 +300,31 @@ fun FeedContent(
                             onIntent(InspectorIntent.SelectHttpMethod(method = method))
                         },
                     )
-                } else if (state.activeFilter == FeedFilter.EVENT && showEventSourceFilter) {
-                    val sources = remember(key1 = sourceCounts) {
-                        listOf("ALL") + sourceCounts.keys
-                    }
+                } else if (state.activeFilter == FeedFilter.EVENT) {
                     EventSourceFilterRow(
-                        sources = sources,
+                        sources = eventSources,
                         activeSource = activeEventSource,
                         listState = eventSourceChipRowState,
                         palette = palette,
                         sourceCount = { src ->
-                            if (src == "ALL") sourceCounts.values.sum() else sourceCounts[src] ?: 0
+                            if (src == "ALL") {
+                                state.events.size
+                            } else {
+                                state.events.count { event -> eventMatchesSource(event = event, source = src) }
+                            }
                         },
                         onSelectSource = { source -> activeEventSource = source },
                     )
+                }
+
+                val canGroupCurrentPage = remember(key1 = currentPageFilteredItems) {
+                    groupFeedItems(
+                        items = currentPageFilteredItems,
+                        groupHttp = true,
+                        groupEvents = true,
+                        groupCrashes = true,
+                        groupAnrs = true,
+                    ).any { it.isGrouped }
                 }
 
                 if (!inSelectionMode) {
@@ -323,6 +335,8 @@ fun FeedContent(
                         isCompact = feedSettings.compactFeedEnabled,
                         isGrouped = anyGroupingEnabled,
                         onlyUnseen = onlyUnseen,
+                        hasEntries = currentPageFilteredItems.isNotEmpty(),
+                        canGroup = canGroupCurrentPage,
                         palette = palette,
                         onToggleExpandAll = {
                             val expandTarget = !anyExpanded
@@ -363,7 +377,7 @@ fun FeedContent(
 
             HorizontalPager(
                 state = pagerState,
-                beyondViewportPageCount = (pagerState.pageCount - 1).coerceAtLeast(minimumValue = 0),
+                beyondViewportPageCount = 1,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(weight = 1f),
@@ -373,14 +387,13 @@ fun FeedContent(
                 val items = remember(
                     rawItems,
                     pageFilter,
-                    showEventSourceFilter,
                     activeEventSource,
                     onlyUnseen,
                     state.seenItemIds,
                 ) {
-                    val sourceFiltered = if (pageFilter == FeedFilter.EVENT && showEventSourceFilter && activeEventSource != "ALL") {
+                    val sourceFiltered = if (pageFilter == FeedFilter.EVENT && activeEventSource != "ALL") {
                         rawItems.filter { item ->
-                            item is UnifiedFeedItem.Event && eventSourceLabel(event = item.event) == activeEventSource
+                            item is UnifiedFeedItem.Event && eventMatchesSource(event = item.event, source = activeEventSource)
                         }
                     } else {
                         rawItems
@@ -456,9 +469,9 @@ fun FeedContent(
                             icon = Icons.Rounded.SwapVert,
                             title = stringResource(id = R.string.apptrace_no_matching_actions),
                             subtitle = if (state.feedSearch.isNotBlank() || onlyUnseen) {
-                                "Try clearing your search or filters."
+                                stringResource(id = R.string.apptrace_feed_empty_filtered_subtitle)
                             } else {
-                                "Trigger an API call, event, crash, or ANR to see it here."
+                                stringResource(id = R.string.apptrace_feed_empty_default_subtitle)
                             },
                             palette = palette,
                             modifier = Modifier.fillMaxWidth(),
@@ -685,9 +698,15 @@ fun FeedContent(
 
         if (showDeleteConfirm && selectedFeedIds.isNotEmpty()) {
             val count = selectedFeedIds.size
+            val itemWord = stringResource(
+                id = if (count == 1) R.string.apptrace_item_singular else R.string.apptrace_item_plural,
+            )
+            val entryWord = stringResource(
+                id = if (count == 1) R.string.apptrace_entry_singular else R.string.apptrace_entry_plural,
+            )
             DeleteConfirmBottomSheet(
-                title = "Delete $count ${if (count == 1) "item" else "items"}?",
-                message = "This will permanently remove the selected activity ${if (count == 1) "entry" else "entries"}.",
+                title = stringResource(id = R.string.apptrace_feed_delete_selected_title, count, itemWord),
+                message = stringResource(id = R.string.apptrace_feed_delete_selected_message, entryWord),
                 palette = palette,
                 onConfirm = {
                     val logIds = selectedFeedIds

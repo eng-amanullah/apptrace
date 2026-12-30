@@ -268,7 +268,7 @@ fun EventDetailContent(
     ) { innerPadding ->
         HorizontalPager(
             state = pagerState,
-            beyondViewportPageCount = (pagerState.pageCount - 1).coerceAtLeast(minimumValue = 0),
+            beyondViewportPageCount = 1,
             modifier = Modifier
                 .fillMaxSize()
                 .background(color = palette.surface)
@@ -379,7 +379,7 @@ fun EventDetailContent(
                                             color = palette.outlineVariant,
                                         )
                                         Text(
-                                            text = "Payload (JSON Tree)",
+                                            text = stringResource(id = R.string.apptrace_event_payload_tree),
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = palette.onSurface,
@@ -416,7 +416,7 @@ fun EventDetailContent(
                                             color = palette.outlineVariant,
                                         )
                                         Text(
-                                            text = "Properties",
+                                            text = stringResource(id = R.string.apptrace_event_properties),
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = palette.onSurface,
@@ -549,7 +549,7 @@ fun EventDetailContent(
                                                     .size(size = 16.dp),
                                             )
                                             Text(
-                                                text = "Copy",
+                                                text = stringResource(id = R.string.apptrace_payload_copy),
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = palette.primary,
@@ -576,11 +576,13 @@ fun EventDetailContent(
                                         color = palette.onSurface,
                                     )
                                     Text(
-                                        text = when (event.type) {
-                                            TraceEventType.ANR -> "BLOCKED"
-                                            TraceEventType.CRASH -> "CRASH"
-                                            TraceEventType.EVENT -> "EVENT"
-                                        },
+                                        text = stringResource(
+                                            id = when (event.type) {
+                                                TraceEventType.ANR -> R.string.apptrace_event_badge_blocked
+                                                TraceEventType.CRASH -> R.string.apptrace_event_badge_crash
+                                                TraceEventType.EVENT -> R.string.apptrace_event_badge_event
+                                            },
+                                        ),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = typeColor,
@@ -597,16 +599,20 @@ fun EventDetailContent(
                                     if (displayedLines.isEmpty()) {
                                         CommonEmptyState(
                                             icon = Icons.Rounded.BugReport,
-                                            title = if (appFramesOnly) {
-                                                "No app frames found"
-                                            } else {
-                                                "No stack trace available"
-                                            },
-                                            subtitle = if (appFramesOnly) {
-                                                "Switch to All Frames to inspect the full trace."
-                                            } else {
-                                                "No stack trace was captured for this event."
-                                            },
+                                            title = stringResource(
+                                                id = if (appFramesOnly) {
+                                                    R.string.apptrace_event_no_app_frames
+                                                } else {
+                                                    R.string.apptrace_event_no_stack_trace
+                                                },
+                                            ),
+                                            subtitle = stringResource(
+                                                id = if (appFramesOnly) {
+                                                    R.string.apptrace_event_switch_all_frames
+                                                } else {
+                                                    R.string.apptrace_event_no_stack_captured
+                                                },
+                                            ),
                                             palette = palette,
                                             modifier = Modifier
                                                 .fillMaxWidth()

@@ -15,10 +15,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -40,7 +42,7 @@ internal fun DeviceStudioVisitCard(
     if (visit == null) {
         Card(colors = CardDefaults.cardColors(containerColor = palette.surfaceContainerLow)) {
             Text(
-                text = "Waiting for visit data",
+                text = stringResource(id = R.string.apptrace_studio_waiting_visit),
                 color = palette.onSurfaceVariant,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(12.dp),
@@ -62,7 +64,14 @@ internal fun DeviceStudioVisitCard(
                 if (!current) Icon(Icons.Rounded.History, contentDescription = null, tint = palette.primary)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (current) "Visit ${visit.visitNumber} · Live" else "Visit ${visit.visitNumber}",
+                        text = stringResource(
+                            id = if (current) {
+                                R.string.apptrace_studio_visit_live
+                            } else {
+                                R.string.apptrace_studio_visit_number
+                            },
+                            visit.visitNumber,
+                        ),
                         color = palette.onSurface,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
@@ -90,7 +99,11 @@ internal fun DeviceStudioVisitCard(
                         Text(text = line, color = palette.onSurfaceVariant, fontSize = 11.sp)
                     }
                     if (!current && details.isEmpty()) {
-                        Text(text = "No captured details", color = palette.onSurfaceVariant, fontSize = 11.sp)
+                        Text(
+                            text = stringResource(id = R.string.apptrace_studio_no_details),
+                            color = palette.onSurfaceVariant,
+                            fontSize = 11.sp,
+                        )
                     }
                 }
             }
@@ -101,8 +114,9 @@ internal fun DeviceStudioVisitCard(
 private fun formatTime(timestampMillis: Long): String =
     DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date(timestampMillis))
 
+@Composable
 private fun formatDuration(durationMillis: Long?): String {
-    if (durationMillis == null) return "Active"
+    if (durationMillis == null) return stringResource(id = R.string.apptrace_active)
     val seconds = durationMillis / 1_000
     return if (seconds < 60) "${seconds}s" else "${seconds / 60}m ${seconds % 60}s"
 }

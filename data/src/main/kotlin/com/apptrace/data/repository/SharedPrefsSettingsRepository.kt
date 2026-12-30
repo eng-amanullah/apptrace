@@ -10,6 +10,7 @@ import com.apptrace.domain.model.BubbleSize
 import com.apptrace.domain.model.BubbleViewMode
 import com.apptrace.domain.model.DynamicIslandMode
 import com.apptrace.domain.model.FloatingMode
+import com.apptrace.domain.model.ItemPosition
 import com.apptrace.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,6 +42,13 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         val dockName = prefs.getString(KEY_DOCK, BubbleDockPosition.BOTTOM_RIGHT.name)
         val modeName = prefs.getString(KEY_FLOATING_MODE, FloatingMode.SYSTEM_BUBBLE.name)
         val sizeName = prefs.getString(KEY_BUBBLE_SIZE, BubbleSize.LARGE.name)
+        val posName = prefs.getString(KEY_ACTION_ITEM_POSITION, ItemPosition.CENTER.name)
+        val lastPosName = prefs.getString(KEY_LAST_ACTION_ITEM_POSITION, null)
+        val parsedPos = ItemPosition.entries.firstOrNull { it.name == posName } ?: ItemPosition.CENTER
+        val parsedLastPos = ItemPosition.entries
+            .firstOrNull { (it.name == lastPosName) && (it != ItemPosition.OFF) }
+            ?: parsedPos.takeIf { it != ItemPosition.OFF }
+            ?: ItemPosition.CENTER
         val islandModeName = prefs.getString(KEY_DYNAMIC_ISLAND_MODE, DynamicIslandMode.AUTO.name)
         val interfaceId = prefs.getString(KEY_INTERFACE_STYLE, AppTraceConstants.DEFAULT_INTERFACE_ID)
             ?.trim()
@@ -77,6 +85,8 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             groupCurlItemsEnabled = prefs.getBoolean(KEY_GROUP_CURL_ITEMS, false),
             bubbleDockPosition = BubbleDockPosition.entries.firstOrNull { it.name == dockName }
                 ?: BubbleDockPosition.BOTTOM_RIGHT,
+            actionItemPosition = parsedPos,
+            lastActionItemPosition = parsedLastPos,
             dynamicIslandEnabled = prefs.getBoolean(KEY_DYNAMIC_ISLAND_ENABLED, false),
             dynamicIslandMode = DynamicIslandMode.entries.firstOrNull { it.name == islandModeName }
                 ?: DynamicIslandMode.AUTO,
@@ -113,6 +123,13 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
                 .putBoolean(KEY_GROUP_LOGCAT_ITEMS, s.groupLogcatItemsEnabled)
                 .putBoolean(KEY_GROUP_CURL_ITEMS, s.groupCurlItemsEnabled)
                 .putString(KEY_DOCK, s.bubbleDockPosition.name)
+                .putString(KEY_ACTION_ITEM_POSITION, s.actionItemPosition.name)
+                .putString(
+                    KEY_LAST_ACTION_ITEM_POSITION,
+                    (s.lastActionItemPosition.takeIf { it != ItemPosition.OFF }
+                        ?: s.actionItemPosition.takeIf { it != ItemPosition.OFF }
+                        ?: ItemPosition.CENTER).name,
+                )
                 .putBoolean(KEY_DYNAMIC_ISLAND_ENABLED, s.dynamicIslandEnabled)
                 .putString(KEY_DYNAMIC_ISLAND_MODE, s.dynamicIslandMode.name)
                 .putString(KEY_INTERFACE_STYLE, s.interfaceId.trim().lowercase(java.util.Locale.US))
@@ -148,6 +165,8 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         private const val KEY_GROUP_LOGCAT_ITEMS = "group_logcat_items_enabled"
         private const val KEY_GROUP_CURL_ITEMS = "group_curl_items_enabled"
         private const val KEY_DOCK = "bubble_dock_position"
+        private const val KEY_ACTION_ITEM_POSITION = "action_item_position"
+        private const val KEY_LAST_ACTION_ITEM_POSITION = "last_action_item_position"
         private const val KEY_DYNAMIC_ISLAND_ENABLED = "dynamic_island_enabled"
         private const val KEY_DYNAMIC_ISLAND_MODE = "dynamic_island_mode"
         private const val KEY_INTERFACE_STYLE = "interface_style"

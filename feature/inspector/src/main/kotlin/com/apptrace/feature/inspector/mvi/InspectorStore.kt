@@ -174,6 +174,7 @@ class InspectorStore(
                 reduce {
                     copy(
                         routeStack = routeStack + NetworkDetailRoute(log = intent.log),
+                        networkDetailTabs = networkDetailTabs - intent.log.id,
                         seenItemIds = updatedSeen,
                     )
                 }
@@ -185,6 +186,7 @@ class InspectorStore(
                 reduce {
                     copy(
                         routeStack = routeStack + EventDetailRoute(event = intent.event),
+                        eventDetailTabs = eventDetailTabs - intent.event.id,
                         seenItemIds = updatedSeen,
                     )
                 }

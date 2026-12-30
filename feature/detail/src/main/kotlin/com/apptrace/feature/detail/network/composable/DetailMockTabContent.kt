@@ -67,6 +67,7 @@ import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.CommonFormatPillRow
 import com.apptrace.core.ui.common.CommonPagedBodyEditor
+import com.apptrace.core.ui.common.CommonTextField
 import com.apptrace.core.ui.components.rememberAsyncJsonState
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -215,7 +216,7 @@ fun DetailMockTabContent(
                         .padding(end = 12.dp),
                 ) {
                     Text(
-                        text = "Mock This Endpoint",
+                        text = stringResource(id = R.string.apptrace_detail_mock_this_endpoint),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.onSurface,
@@ -224,10 +225,10 @@ fun DetailMockTabContent(
                         text = if (isMockToggleDisabled) {
                             stringResource(id = R.string.apptrace_detail_mock_loading_response)
                         } else if (endpointMocks.isEmpty()) {
-                            "Enable to configure a mocked response for this endpoint"
+                            stringResource(id = R.string.apptrace_detail_mock_this_subtitle)
                         } else {
                             val active = endpointMocks.count { it.enabled }
-                            "$active active • ${endpointMocks.size} mock(s) for this endpoint"
+                            stringResource(id = R.string.apptrace_detail_mock_active_count, active, endpointMocks.size)
                         },
                         fontSize = 12.sp,
                         color = palette.onSurfaceVariant,
@@ -272,7 +273,7 @@ fun DetailMockTabContent(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = "Mocks for this endpoint (${endpointMocks.size})",
+                        text = stringResource(id = R.string.apptrace_detail_mocks_for_endpoint, endpointMocks.size),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.onSurfaceVariant,
@@ -297,7 +298,7 @@ fun DetailMockTabContent(
                                     .size(size = 14.dp),
                             )
                             Text(
-                                text = "New mock",
+                                text = stringResource(id = R.string.apptrace_detail_new_mock),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = addMockColor,
@@ -375,11 +376,14 @@ fun DetailMockTabContent(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        text = "Delay ${rule.delayMs} ms • ${
-                                            AppTraceFormat.bytes(
-                                                size = rule.responseBody.length.toLong()
-                                            )
-                                        } • ${if (rule.enabled) "Active" else "Paused"}",
+                                        text = stringResource(
+                                            id = R.string.apptrace_detail_mock_meta,
+                                            rule.delayMs,
+                                            AppTraceFormat.bytes(size = rule.responseBody.length.toLong()),
+                                            stringResource(
+                                                id = if (rule.enabled) R.string.apptrace_active else R.string.apptrace_paused,
+                                            ),
+                                        ),
                                         fontSize = 11.sp,
                                         color = secondaryTextColor,
                                     )
@@ -405,15 +409,17 @@ fun DetailMockTabContent(
         // Inline prefilled editor shown only when NO mocks exist yet and the switch is enabled
         AnimatedVisibility(
             visible = !hasExistingMocks && enabled,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(weight = 1f),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(space = 14.dp),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                val sectionLabels = listOf("Match", "Headers", "Body")
+                val sectionLabels = listOf(
+                    stringResource(id = R.string.apptrace_detail_match),
+                    stringResource(id = R.string.apptrace_curl_response_headers_tab),
+                    stringResource(id = R.string.apptrace_curl_response_body_tab),
+                )
                 var activeSection by remember(key1 = log.id) { mutableIntStateOf(value = 0) }
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
@@ -447,7 +453,7 @@ fun DetailMockTabContent(
                 // Matched Path
                 Column(verticalArrangement = Arrangement.spacedBy(space = 4.dp)) {
                     Text(
-                        text = "Matched Path",
+                        text = stringResource(id = R.string.apptrace_detail_matched_path),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.onSurfaceVariant,
@@ -465,48 +471,28 @@ fun DetailMockTabContent(
                     horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+                    CommonTextField(
+                        value = statusText,
+                        onValueChange = {
+                            statusText = it.filter { ch -> ch.isDigit() }.take(n = 3)
+                        },
+                        label = stringResource(id = R.string.apptrace_detail_http_status),
+                        placeholder = AppTraceConstants.DEFAULT_MOCK_STATUS_TEXT,
+                        palette = palette,
+                        keyboardType = KeyboardType.Number,
                         modifier = Modifier.weight(weight = 1f),
-                    ) {
-                        Text(
-                            text = "HTTP Status",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.onSurfaceVariant,
-                        )
-                        CompactMockInput(
-                            value = statusText,
-                            onValueChange = {
-                                statusText = it.filter { ch -> ch.isDigit() }.take(n = 3)
-                            },
-                            placeholder = "200",
-                            palette = palette,
-                            keyboardType = KeyboardType.Number,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+                    )
+                    CommonTextField(
+                        value = delayText,
+                        onValueChange = {
+                            delayText = it.filter { ch -> ch.isDigit() }.take(n = 6)
+                        },
+                        label = stringResource(id = R.string.apptrace_field_delay_ms),
+                        placeholder = AppTraceConstants.DEFAULT_MOCK_DELAY_TEXT,
+                        palette = palette,
+                        keyboardType = KeyboardType.Number,
                         modifier = Modifier.weight(weight = 1f),
-                    ) {
-                        Text(
-                            text = "Delay (ms)",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.onSurfaceVariant,
-                        )
-                        CompactMockInput(
-                            value = delayText,
-                            onValueChange = {
-                                delayText = it.filter { ch -> ch.isDigit() }.take(n = 6)
-                            },
-                            placeholder = "0",
-                            palette = palette,
-                            keyboardType = KeyboardType.Number,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    )
                 }
                 }
 
@@ -519,7 +505,7 @@ fun DetailMockTabContent(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = "Mock Response Headers",
+                            text = stringResource(id = R.string.apptrace_detail_mock_headers),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = palette.onSurfaceVariant,
@@ -538,7 +524,7 @@ fun DetailMockTabContent(
                                 modifier = Modifier.size(size = 16.dp),
                             )
                             Text(
-                                text = "Add header",
+                                text = stringResource(id = R.string.apptrace_add_header),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = palette.primary,
@@ -555,20 +541,20 @@ fun DetailMockTabContent(
                                     .fillMaxWidth()
                                     .height(intrinsicSize = IntrinsicSize.Min),
                             ) {
-                                CompactMockInput(
+                                CommonTextField(
                                     value = pair.first,
                                     onValueChange = { headerRows[index] = it to pair.second },
-                                    placeholder = "Header-Name",
+                                    placeholder = stringResource(id = R.string.apptrace_header_name_hint),
                                     palette = palette,
                                     singleLine = false,
                                     modifier = Modifier
                                         .weight(weight = 1f)
                                         .fillMaxHeight(),
                                 )
-                                CompactMockInput(
+                                CommonTextField(
                                     value = pair.second,
                                     onValueChange = { headerRows[index] = pair.first to it },
-                                    placeholder = "Value",
+                                    placeholder = stringResource(id = R.string.apptrace_value_hint),
                                     palette = palette,
                                     singleLine = false,
                                     modifier = Modifier
@@ -581,7 +567,7 @@ fun DetailMockTabContent(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
-                                        contentDescription = "Remove header",
+                                        contentDescription = stringResource(id = R.string.apptrace_remove_header),
                                         tint = palette.onSurfaceVariant,
                                         modifier = Modifier.size(size = 16.dp),
                                     )
@@ -593,12 +579,10 @@ fun DetailMockTabContent(
                 }
 
                 if (activeSection == 2) {
-                // Editable Mock JSON Body (always editable + Format button + full-height scrollable card)
+                // Editable Mock JSON Body (always editable + Format button + scrollable card)
                 Column(
                     verticalArrangement = Arrangement.spacedBy(space = 8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(weight = 1f),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -608,10 +592,10 @@ fun DetailMockTabContent(
                         Text(
                             text = when (bodyFormat) {
                                 DetailMockBodyFormat.JSON -> AppTraceConstants.MIME_JSON
-                                DetailMockBodyFormat.TEXT -> "text/plain"
-                                DetailMockBodyFormat.XML -> "application/xml"
-                                DetailMockBodyFormat.HTML -> "text/html"
-                                DetailMockBodyFormat.EMPTY -> "No Content"
+                                DetailMockBodyFormat.TEXT -> AppTraceConstants.MIME_PLAIN_TEXT
+                                DetailMockBodyFormat.XML -> AppTraceConstants.MIME_XML
+                                DetailMockBodyFormat.HTML -> AppTraceConstants.MIME_HTML
+                                DetailMockBodyFormat.EMPTY -> stringResource(id = R.string.apptrace_no_content)
                             },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -631,7 +615,7 @@ fun DetailMockTabContent(
                             if (bodyFormat == DetailMockBodyFormat.JSON && parsedBodyJson != null && !isLargeMockBody) {
                                 val canFormat = formattedBody != null
                                 Text(
-                                    text = "Format",
+                                    text = stringResource(id = R.string.apptrace_format),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (canFormat) {
@@ -702,7 +686,7 @@ fun DetailMockTabContent(
                         palette = palette,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(weight = 1f),
+                            .height(height = 360.dp),
                     )
                 }
                 }
@@ -712,11 +696,11 @@ fun DetailMockTabContent(
 }
 
 private enum class DetailMockBodyFormat(val label: String) {
-    JSON(label = "JSON"),
-    TEXT(label = "Text"),
-    XML(label = "XML"),
-    HTML(label = "HTML"),
-    EMPTY(label = "Empty"),
+    JSON(label = AppTraceConstants.LABEL_JSON),
+    TEXT(label = AppTraceConstants.LABEL_TEXT),
+    XML(label = AppTraceConstants.LABEL_XML),
+    HTML(label = AppTraceConstants.LABEL_HTML),
+    EMPTY(label = AppTraceConstants.LABEL_EMPTY),
 }
 
 private fun formatPrettyJsonOrRaw(raw: String): String {

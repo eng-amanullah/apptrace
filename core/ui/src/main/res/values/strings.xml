@@ -822,4 +822,220 @@
     <string name="apptrace_tools_job_worker_info">WORKER INFO</string>
     <string name="apptrace_tools_job_worker_logs">WORKER LOGS (%1$d)</string>
     <string name="apptrace_tools_job_logs_empty">No execution log entries recorded yet.</string>
+
+    <!-- Common & Shared UI -->
+    <string name="apptrace_copied">Copied</string>
+    <string name="apptrace_clipboard_too_large">Too large for clipboard (%1$s). Android rejected this size.</string>
+    <string name="apptrace_share_too_large">Too large to share as plain text (%1$s). Use Share as File instead.</string>
+    <string name="apptrace_search_ellipsis">Search…</string>
+    <string name="apptrace_previous_match">Previous match</string>
+    <string name="apptrace_next_match">Next match</string>
+    <string name="apptrace_searching_ellipsis">Searching…</string>
+    <string name="apptrace_matches_progress">%1$d / %2$d matches</string>
+    <string name="apptrace_matches_zero">0 matches</string>
+    <string name="apptrace_active">Active</string>
+    <string name="apptrace_status_active_upper">ACTIVE</string>
+    <string name="apptrace_status_disabled_upper">DISABLED</string>
+    <string name="apptrace_status_not_added_upper">NOT ADDED</string>
+    <string name="apptrace_show">Show</string>
+    <string name="apptrace_format">Format</string>
+    <string name="apptrace_formatting_ellipsis">Formatting…</string>
+    <string name="apptrace_sending_ellipsis">Sending…</string>
+    <string name="apptrace_reset">Reset</string>
+    <string name="apptrace_update">Update</string>
+    <string name="apptrace_launch">Launch</string>
+    <string name="apptrace_add">Add</string>
+    <string name="apptrace_yes">Yes</string>
+    <string name="apptrace_no">No</string>
+    <string name="apptrace_unknown">Unknown</string>
+    <string name="apptrace_failed">Failed</string>
+    <string name="apptrace_complete">Complete</string>
+    <string name="apptrace_no_content">No Content</string>
+    <string name="apptrace_header_name_hint">Header-Name</string>
+    <string name="apptrace_header_hint">Header</string>
+    <string name="apptrace_value_hint">Value</string>
+    <string name="apptrace_value_hint_lower">value</string>
+    <string name="apptrace_copy_details">Copy Details</string>
+
+    <!-- Activity Feed -->
+    <string name="apptrace_feed_title">Activity Feed</string>
+    <string name="apptrace_feed_empty_filtered_subtitle">Try clearing your search or filters.</string>
+    <string name="apptrace_feed_empty_default_subtitle">Trigger an API call, event, crash, or ANR to see it here.</string>
+    <string name="apptrace_feed_delete_selected_title">Delete %1$d %2$s?</string>
+    <string name="apptrace_feed_delete_selected_message">This will permanently remove the selected activity %1$s.</string>
+    <string name="apptrace_item_singular">item</string>
+    <string name="apptrace_item_plural">items</string>
+    <string name="apptrace_entry_singular">entry</string>
+    <string name="apptrace_entry_plural">entries</string>
+
+    <!-- Event & Network Detail -->
+    <string name="apptrace_event_payload_tree">Payload (JSON Tree)</string>
+    <string name="apptrace_event_properties">Properties</string>
+    <string name="apptrace_event_badge_blocked">BLOCKED</string>
+    <string name="apptrace_event_badge_crash">CRASH</string>
+    <string name="apptrace_event_badge_event">EVENT</string>
+    <string name="apptrace_event_no_app_frames">No app frames found</string>
+    <string name="apptrace_event_no_stack_trace">No stack trace available</string>
+    <string name="apptrace_event_switch_all_frames">Switch to All Frames to inspect the full trace.</string>
+    <string name="apptrace_event_no_stack_captured">No stack trace was captured for this event.</string>
+    <string name="apptrace_deeplink_target">Deeplink Target</string>
+    <string name="apptrace_deeplink_label">Deeplink</string>
+    <string name="apptrace_deeplink_none_title">No Deep links Detected</string>
+    <string name="apptrace_deeplink_none_subtitle">No custom app schemes (e.g. myapp://), HTTP links, or Location headers were found in this response.</string>
+    <string name="apptrace_deeplink_custom_uri">Custom URI / Deeplink</string>
+    <string name="apptrace_deeplink_launch_error">Unable to launch deeplink: %1$s</string>
+    <string name="apptrace_detail_mock_this_endpoint">Mock This Endpoint</string>
+    <string name="apptrace_detail_mock_this_subtitle">Enable to configure a mocked response for this endpoint</string>
+    <string name="apptrace_detail_mock_active_count">%1$d active • %2$d mock(s) for this endpoint</string>
+    <string name="apptrace_detail_mocks_for_endpoint">Mocks for this endpoint (%1$d)</string>
+    <string name="apptrace_detail_new_mock">New mock</string>
+    <string name="apptrace_detail_mock_meta">Delay %1$d ms • %2$s • %3$s</string>
+    <string name="apptrace_detail_match">Match</string>
+    <string name="apptrace_detail_matched_path">Matched Path</string>
+    <string name="apptrace_detail_http_status">HTTP Status</string>
+    <string name="apptrace_detail_mock_headers">Mock Response Headers</string>
+    <string name="apptrace_replay_title">Replay &amp; Edit Request</string>
+    <string name="apptrace_replay_previous">Previous: %1$s</string>
+    <string name="apptrace_replay_request_url">Request URL</string>
+    <string name="apptrace_replay_url_placeholder">https://example.com/api</string>
+    <string name="apptrace_replay_headers_count">Headers (%1$d)</string>
+    <string name="apptrace_replay_large_body">Large request body (%1$s) attached</string>
+    <string name="apptrace_replay_large_body_note">The full original payload will be sent on replay without loading it into the text editor.</string>
+    <string name="apptrace_replay_replace_body">Replace with custom body</string>
+    <string name="apptrace_replay_body_hint">Optional payload (GET requests usually omit body)</string>
+    <string name="apptrace_replay_send">Send Replay</string>
+
+    <!-- Mock Rules & Conflict -->
+    <string name="apptrace_mock_conflict_title">Only one mock can be active</string>
+    <string name="apptrace_mock_conflict_subtitle">Only one mocked response can be sent per endpoint at a time.</string>
+    <string name="apptrace_mock_conflict_body">Enabling this mock will disable the currently active mock for the same endpoint:</string>
+    <string name="apptrace_mock_conflict_switch">Switch mock</string>
+    <string name="apptrace_mock_conflict_current_label">CURRENTLY ACTIVE • HTTP %1$d</string>
+    <string name="apptrace_mock_conflict_replace_label">REPLACE WITH • HTTP %1$d</string>
+    <string name="apptrace_mock_editor_rule_enabled">Rule Enabled</string>
+    <string name="apptrace_mock_editor_rule_enabled_subtitle">Intercept matching requests locally</string>
+    <string name="apptrace_mock_editor_path_pattern">Path Pattern</string>
+    <string name="apptrace_mock_editor_path_hint">/api/v1/…</string>
+    <string name="apptrace_mock_editor_latency_ms">Latency Delay (ms)</string>
+    <string name="apptrace_mock_editor_headers_count">Mocked Response Headers (%1$d)</string>
+    <string name="apptrace_mock_editor_headers_subtitle">Overrides or appends headers on intercept</string>
+    <string name="apptrace_mock_editor_no_headers_title">No Mocked Headers</string>
+    <string name="apptrace_mock_editor_no_headers_subtitle">Tap + Add above to override or append response headers.</string>
+    <string name="apptrace_mock_editor_header_behavior">HEADER BEHAVIOR</string>
+    <string name="apptrace_mock_editor_strip_headers">Strip Real Server Headers</string>
+    <string name="apptrace_mock_editor_strip_headers_subtitle">Return only the mocked headers listed above</string>
+    <string name="apptrace_mock_editor_valid_json">• Valid JSON</string>
+    <string name="apptrace_mock_editor_invalid_json">• Invalid JSON</string>
+    <string name="apptrace_mock_editor_payload_title">Mock Response Payload</string>
+    <string name="apptrace_mock_editor_payload_label">Mock Payload</string>
+
+    <!-- cURL -->
+    <string name="apptrace_curl_saved_tab">Saved cURL</string>
+    <string name="apptrace_curl_response_label">cURL Response</string>
+    <string name="apptrace_curl_saved_empty_title">No saved cURL requests</string>
+    <string name="apptrace_curl_saved_empty_subtitle">Send a cURL request to keep it here for later.</string>
+    <string name="apptrace_curl_delete_selected_title">Delete %1$d saved cURL request(s)?</string>
+    <string name="apptrace_curl_delete_selected_message">The selected saved commands will be permanently removed.</string>
+    <string name="apptrace_curl_edit_saved_command">Edit saved command</string>
+    <string name="apptrace_curl_command_lower_label">cURL command</string>
+    <string name="apptrace_curl_delete_saved">Delete saved cURL</string>
+    <string name="apptrace_curl_delete_saved_title">Delete saved cURL?</string>
+    <string name="apptrace_curl_delete_saved_message">This saved command will be permanently removed.</string>
+
+    <!-- Database & Preferences -->
+    <string name="apptrace_db_empty_search_subtitle">Try clearing your search filter.</string>
+    <string name="apptrace_db_table_meta_keys">%1$s • %2$d keys</string>
+    <string name="apptrace_db_table_meta_rows">%1$s • %2$d rows</string>
+    <string name="apptrace_db_search_keys_hint">Search keys or values…</string>
+    <string name="apptrace_db_filter_rows_hint">Filter rows…</string>
+    <string name="apptrace_db_keys_count">%1$d keys</string>
+    <string name="apptrace_db_items_count">%1$d items</string>
+
+    <!-- Studio & Visits -->
+    <string name="apptrace_studio_waiting_visit">Waiting for visit data</string>
+    <string name="apptrace_studio_visit_live">Visit %1$d · Live</string>
+    <string name="apptrace_studio_visit_number">Visit %1$d</string>
+    <string name="apptrace_studio_no_details">No captured details</string>
+    <string name="apptrace_studio_session_live">Session #%1$d · Live</string>
+    <string name="apptrace_studio_session_idle">Session Idle</string>
+    <string name="apptrace_studio_history_count">History (%1$d)</string>
+    <string name="apptrace_studio_history">History</string>
+    <string name="apptrace_studio_module_leaks">Memory Leaks</string>
+    <string name="apptrace_studio_module_lifecycle">Lifecycle Screens</string>
+    <string name="apptrace_studio_module_compose">Compose Invocations</string>
+    <string name="apptrace_studio_history_title">Session History — %1$s</string>
+    <string name="apptrace_studio_history_subtitle">Active session + %1$d past sessions</string>
+    <string name="apptrace_studio_active_session">ACTIVE SESSION</string>
+    <string name="apptrace_studio_clear_history">Clear History</string>
+    <string name="apptrace_studio_past_sessions">PAST SESSIONS (%1$d)</string>
+    <string name="apptrace_studio_no_past_sessions">No previous session history recorded yet.</string>
+    <string name="apptrace_studio_clear_history_title">Clear session history?</string>
+    <string name="apptrace_studio_clear_history_message">Past visit history for %1$s will be permanently removed. The active session will continue.</string>
+    <string name="apptrace_studio_optional_modules">OPTIONAL JITPACK MODULES</string>
+    <string name="apptrace_studio_optional_modules_subtitle">Add only the modules your app needs. Included modules are auto-detected and shown in the bottom bar.</string>
+
+    <!-- OEM Capability -->
+    <string name="apptrace_oem_capability_title">Dynamic Island Capability</string>
+    <string name="apptrace_oem_section_device">Device &amp; Operating System</string>
+    <string name="apptrace_oem_manufacturer">Manufacturer</string>
+    <string name="apptrace_oem_brand">Brand</string>
+    <string name="apptrace_oem_model">Model</string>
+    <string name="apptrace_oem_os_version">OS Version</string>
+    <string name="apptrace_oem_section_detection">Native OEM Feature Detection</string>
+    <string name="apptrace_oem_feature_name">Feature Name</string>
+    <string name="apptrace_oem_type">Type</string>
+    <string name="apptrace_oem_confidence">Confidence</string>
+    <string name="apptrace_oem_section_integration">Third-Party Integration &amp; Presentation</string>
+    <string name="apptrace_oem_integration_api">Integration API</string>
+    <string name="apptrace_oem_recommended_mode">Recommended Mode</string>
+    <string name="apptrace_oem_region_availability">Region Availability</string>
+    <string name="apptrace_oem_limitations">Limitations</string>
+
+    <!-- Lifecycle & Recomposition Details -->
+    <string name="apptrace_lifecycle_full_name">Full Name</string>
+    <string name="apptrace_lifecycle_timestamp">Timestamp</string>
+    <string name="apptrace_lifecycle_foreground_duration">Foreground Duration</string>
+    <string name="apptrace_recomp_tag">Tag</string>
+    <string name="apptrace_recomp_invocations">Invocations / Recompositions</string>
+    <string name="apptrace_recomp_rate">Rate</string>
+    <string name="apptrace_recomp_average_interval">Average Interval</string>
+    <string name="apptrace_recomp_first_seen">First Seen</string>
+    <string name="apptrace_recomp_last_seen">Last Seen</string>
+
+    <!-- Settings -->
+    <string name="apptrace_settings_theme_subtitle">Switch light or dark inspector UI</string>
+    <string name="apptrace_settings_notifications_subtitle">%1$s • Live shade summary</string>
+    <string name="apptrace_settings_bubble_subtitle">Display over other apps (%1$s)</string>
+    <string name="apptrace_settings_needs_permissions">NEEDS PERMISSIONS</string>
+    <string name="apptrace_settings_needs_notification">NEEDS NOTIFICATION</string>
+    <string name="apptrace_settings_needs_overlay">NEEDS OVERLAY</string>
+    <string name="apptrace_settings_security_section">Security &amp; Biometrics</string>
+    <string name="apptrace_settings_biometric_subtitle">Require %1$s to open AppTrace</string>
+    <string name="apptrace_settings_lock_timeout_subtitle">Grace period after leaving AppTrace</string>
+    <string name="apptrace_settings_biometric_enable_prompt">Verify identity to enable biometric lock</string>
+    <string name="apptrace_settings_biometric_disable_prompt">Verify identity to disable biometric lock</string>
+    <string name="apptrace_settings_capture_section">Capture &amp; Privacy</string>
+    <string name="apptrace_settings_anr_threshold">ANR Watchdog Threshold</string>
+    <string name="apptrace_settings_anr_threshold_subtitle">Capture main thread stalls longer than</string>
+    <string name="apptrace_settings_log_retention">Log Retention</string>
+    <string name="apptrace_settings_log_retention_subtitle">Keep cached logs &amp; crashes across restarts, auto-clear after</string>
+    <string name="apptrace_settings_redact_headers">Redact Sensitive Headers</string>
+    <string name="apptrace_settings_redact_masking">Masking %1$s</string>
+    <string name="apptrace_settings_redact_showing_raw">Showing raw values (%1$s)</string>
+    <string name="apptrace_settings_vibration_subtitle">Haptic alert on crash or ANR capture</string>
+    <string name="apptrace_settings_confirm_clear_subtitle">Clear feed immediately without confirmation</string>
+    <string name="apptrace_settings_network_sim_section">Network Simulation</string>
+    <string name="apptrace_settings_network_sim_subtitle">Throttle latency or simulate offline / 500 errors on every OkHttp call</string>
+    <string name="apptrace_settings_studio_section">AppTrace Device Studio</string>
+    <string name="apptrace_settings_open_studio">Open Device Studio</string>
+    <string name="apptrace_settings_open_studio_subtitle">Logcat, Memory Leaks &amp; Live Profiler</string>
+    <string name="apptrace_settings_notif_sheet_subtitle">Required to show live network, crash, and ANR summaries</string>
+    <string name="apptrace_settings_notif_perm_title">Notifications (%1$s)</string>
+    <string name="apptrace_settings_notif_perm_body">Keeps a silent summary notification in the system tray so you can open AppTrace anytime.</string>
+    <string name="apptrace_settings_notif_bubble_perm_body">Required to post the persistent floating inspector bubble and live updates.</string>
+    <string name="apptrace_settings_unit_sec">%1$ds</string>
+    <string name="apptrace_settings_unit_min_short">%1$dm</string>
+    <string name="apptrace_settings_unit_min_long">%1$d min</string>
+    <string name="apptrace_settings_unit_hour">%1$dh</string>
+    <string name="apptrace_settings_unit_day">%1$dd</string>
 </resources>

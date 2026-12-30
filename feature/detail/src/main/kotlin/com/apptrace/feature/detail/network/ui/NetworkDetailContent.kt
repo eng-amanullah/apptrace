@@ -695,8 +695,7 @@ fun NetworkDetailContent(
                                         endpointMocks = endpointMocks,
                                         palette = palette,
                                         isMockToggleDisabled = isMockTabLocked,
-                                        modifier = Modifier.fillParentMaxHeight(),
-                                            onDraftChanged = { draft -> mockDraft = draft },
+                                        onDraftChanged = { draft -> mockDraft = draft },
                                             onEnabledChanged = { enabled ->
                                                 inlineMockEnabled = enabled
                                             },

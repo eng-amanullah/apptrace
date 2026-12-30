@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
@@ -104,14 +105,14 @@ fun RecompositionContent(
 ) {
     val filters = RecompositionTracker.FILTERS
     val chipRowState = rememberLazyListState()
-    var activeFilter by remember { mutableStateOf(value = "ALL") }
+    var activeFilter by remember { mutableStateOf(value = AppTraceConstants.HTTP_METHOD_ALL) }
     var selectedEntry by remember { mutableStateOf<RecompositionEntry?>(value = null) }
     val expandedGroups = rememberSaveable(saver = SaveableBooleanMap.saver) { mutableStateMapOf() }
     val groupEnabled = LocalAppTraceSettings.current.groupRecompositionItemsEnabled
 
     val countsByFilter = remember(key1 = entries) {
         buildMap {
-            put("ALL", entries.size)
+            put(AppTraceConstants.HTTP_METHOD_ALL, entries.size)
             entries.forEach { entry ->
                 val label = entry.stability.label
                 put(label, (get(label) ?: 0) + 1)
@@ -122,7 +123,7 @@ fun RecompositionContent(
     val filtered = remember(key1 = entries, key2 = activeFilter, key3 = searchQuery) {
         val q = searchQuery.trim()
         entries.filter { entry ->
-            val statusOk = (activeFilter == "ALL") || (entry.stability.label == activeFilter)
+            val statusOk = (activeFilter == AppTraceConstants.HTTP_METHOD_ALL) || (entry.stability.label == activeFilter)
             val queryOk = q.isEmpty() ||
                 entry.name.containsIgnoreCase(other = q) ||
                 entry.tag.containsIgnoreCase(other = q)
@@ -130,20 +131,22 @@ fun RecompositionContent(
         }
     }
 
-    val groupedEntries = remember(key1 = filtered, key2 = groupEnabled) {
-        if (groupEnabled) {
-            filtered.groupBy { it.tag.ifBlank { "Compose" } }.entries.toList()
-        } else {
-            emptyList()
-        }
+    val allRecompGroups = remember(key1 = filtered) {
+        filtered.groupBy { it.tag.ifBlank { "Compose" } }
     }
-    val multiItemGroupKeys = remember(key1 = groupedEntries) {
-        groupedEntries.filter { it.value.size > 1 }.map { it.key }
+    val canGroup = remember(key1 = allRecompGroups) {
+        allRecompGroups.values.any { it.size > 1 }
+    }
+    val multiItemGroupKeys = remember(key1 = allRecompGroups) {
+        allRecompGroups.filterValues { it.size > 1 }.keys.toList()
+    }
+    val groupedEntries = remember(key1 = allRecompGroups, key2 = groupEnabled) {
+        if (groupEnabled) allRecompGroups.entries.toList() else emptyList()
     }
 
     val listState = rememberLazyListState()
     CommonScaffold(
-        title = "Recompositions",
+        title = stringResource(id = R.string.apptrace_studio_tab_compose),
         palette = palette,
         showTopBar = false,
         showScrollbar = false,
@@ -190,33 +193,37 @@ fun RecompositionContent(
                         fontWeight = FontWeight.SemiBold,
                         color = if (unstableCount > 0) palette.error else palette.success,
                     )
-                    if (groupEnabled && multiItemGroupKeys.isNotEmpty()) {
-                        val anyExpanded = multiItemGroupKeys.any { expandedGroups[it] == true }
-                        CommonStripIconButton(
-                            icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
-                            contentDescription = stringResource(
-                                id = if (anyExpanded) {
-                                    R.string.apptrace_feed_collapse_all
-                                } else {
-                                    R.string.apptrace_feed_expand_all
-                                },
-                            ),
-                            active = false,
-                            palette = palette,
-                            onClick = {
-                                val expandTarget = !anyExpanded
-                                multiItemGroupKeys.forEach { key ->
-                                    expandedGroups[key] = expandTarget
-                                }
+                    val isExpandEnabled = groupEnabled && canGroup
+                    val anyExpanded = isExpandEnabled && multiItemGroupKeys.any { expandedGroups[it] == true }
+
+                    CommonStripIconButton(
+                        icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
+                        contentDescription = stringResource(
+                            id = if (anyExpanded) {
+                                R.string.apptrace_feed_collapse_all
+                            } else {
+                                R.string.apptrace_feed_expand_all
                             },
-                        )
-                    }
+                        ),
+                        active = false,
+                        enabled = isExpandEnabled,
+                        palette = palette,
+                        onClick = {
+                            if (!isExpandEnabled) return@CommonStripIconButton
+                            val expandTarget = !anyExpanded
+                            multiItemGroupKeys.forEach { key ->
+                                expandedGroups[key] = expandTarget
+                            }
+                        },
+                    )
                     CommonStripIconButton(
                         icon = Icons.Rounded.Layers,
                         contentDescription = stringResource(id = R.string.apptrace_feed_toggle_grouped),
-                        active = groupEnabled,
+                        active = groupEnabled && canGroup,
+                        enabled = canGroup,
                         palette = palette,
                         onClick = {
+                            if (!canGroup) return@CommonStripIconButton
                             val target = !groupEnabled
                             onIntent(
                                 InspectorIntent.UpdateSettings { cur ->

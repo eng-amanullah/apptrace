@@ -38,6 +38,8 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.BubbleSize
 import com.apptrace.domain.model.ItemPosition
 import com.apptrace.domain.model.NetworkSimulationMode
+import com.apptrace.domain.model.withScrollJumpEnabled
+import com.apptrace.domain.model.withScrollJumpPosition
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
 import com.apptrace.feature.settings.composable.ChoiceChipButton
@@ -170,43 +172,49 @@ fun SettingsContent(
                         },
                     )
 
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(space = 8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(id = R.string.apptrace_settings_scroll_jump_position),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.onSurface,
-                        )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
-                            modifier = Modifier.fillMaxWidth(),
+                    val scrollJumpEnabled = settings.actionItemPosition != ItemPosition.OFF
+                    SettingsSwitchRow(
+                        title = stringResource(id = R.string.apptrace_settings_scroll_jump_position),
+                        subtitle = stringResource(id = R.string.apptrace_settings_scroll_jump_position_subtitle),
+                        checked = scrollJumpEnabled,
+                        palette = palette,
+                        onCheckedChange = { enabled ->
+                            onIntent(
+                                InspectorIntent.UpdateSettings(
+                                    transform = { cur -> cur.withScrollJumpEnabled(enabled = enabled) },
+                                ),
+                            )
+                        },
+                    )
+
+                    if (scrollJumpEnabled) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                         ) {
-                            ItemPosition.entries.forEach { pos ->
-                                ChoiceChipButton(
-                                    label = stringResource(id = pos.labelResId()),
-                                    active = settings.actionItemPosition == pos,
-                                    palette = palette,
-                                    modifier = Modifier.weight(weight = 1f),
-                                    onClick = {
-                                        onIntent(
-                                            InspectorIntent.UpdateSettings(
-                                                transform = { cur -> cur.copy(actionItemPosition = pos) },
-                                            ),
-                                        )
-                                    },
-                                )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                ItemPosition.entries.filter { it != ItemPosition.OFF }.forEach { pos ->
+                                    ChoiceChipButton(
+                                        label = stringResource(id = pos.labelResId()),
+                                        active = settings.actionItemPosition == pos,
+                                        palette = palette,
+                                        modifier = Modifier.weight(weight = 1f),
+                                        onClick = {
+                                            onIntent(
+                                                InspectorIntent.UpdateSettings(
+                                                    transform = { cur -> cur.withScrollJumpPosition(position = pos) },
+                                                ),
+                                            )
+                                        },
+                                    )
+                                }
                             }
                         }
-                        Text(
-                            text = stringResource(id = R.string.apptrace_settings_scroll_jump_position_subtitle),
-                            fontSize = 12.sp,
-                            color = palette.onSurfaceVariant,
-                        )
                     }
                 }
                 HorizontalDivider(thickness = 1.dp, color = dividerColor)

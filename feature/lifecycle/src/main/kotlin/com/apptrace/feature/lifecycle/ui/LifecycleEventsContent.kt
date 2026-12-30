@@ -1,6 +1,7 @@
 package com.apptrace.feature.lifecycle.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,10 +17,12 @@ import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.UnfoldLess
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,8 +31,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
@@ -102,7 +108,7 @@ fun LifecycleEventsContent(
 ) {
     val events = ActivityLifecycleTracker.EVENTS
     val chipRowState = rememberLazyListState()
-    var activeEvent by remember { mutableStateOf(value = "ALL") }
+    var activeEvent by remember { mutableStateOf(value = AppTraceConstants.HTTP_METHOD_ALL) }
     var selectedEntry by remember { mutableStateOf<LifecycleEventEntry?>(value = null) }
     val expandedGroups = rememberSaveable(saver = SaveableBooleanMap.saver) { mutableStateMapOf() }
     val groupEnabled = LocalAppTraceSettings.current.groupLifecycleItemsEnabled
@@ -112,7 +118,7 @@ fun LifecycleEventsContent(
 
     val countsByEvent = remember(key1 = entries) {
         buildMap {
-            put("ALL", entries.size)
+            put(AppTraceConstants.HTTP_METHOD_ALL, entries.size)
             entries.forEach { entry ->
                 put(entry.event, (get(entry.event) ?: 0) + 1)
             }
@@ -122,7 +128,7 @@ fun LifecycleEventsContent(
     val filtered = remember(key1 = entries, key2 = activeEvent, key3 = searchQuery) {
         val q = searchQuery.trim()
         entries.filter { entry ->
-            val stateOk = (activeEvent == "ALL") || (entry.event == activeEvent)
+            val stateOk = (activeEvent == AppTraceConstants.HTTP_METHOD_ALL) || (entry.event == activeEvent)
             val queryOk = q.isEmpty() ||
                     entry.activityName.containsIgnoreCase(other = q) ||
                     entry.fullName.containsIgnoreCase(other = q) ||
@@ -131,20 +137,39 @@ fun LifecycleEventsContent(
         }
     }
 
-    val groupedEntries = remember(key1 = filtered, key2 = groupEnabled) {
+    var visibleCount by rememberSaveable { mutableIntStateOf(value = AppTraceConstants.DEFAULT_PAGE_SIZE) }
+    LaunchedEffect(key1 = activeEvent, key2 = searchQuery) {
+        visibleCount = AppTraceConstants.DEFAULT_PAGE_SIZE
+    }
+
+    val paginatedFiltered = remember(key1 = filtered, key2 = visibleCount) {
+        filtered.take(n = visibleCount)
+    }
+
+    val allLifecycleGroups = remember(key1 = filtered) {
+        filtered.groupBy { "${it.kind}:${it.fullName}" }
+    }
+    val canGroup = remember(key1 = allLifecycleGroups) {
+        allLifecycleGroups.values.any { it.size > 1 }
+    }
+    val multiItemGroupKeys = remember(key1 = allLifecycleGroups) {
+        allLifecycleGroups.filterValues { it.size > 1 }.keys.toList()
+    }
+
+    val groupedEntries = remember(key1 = allLifecycleGroups, key2 = groupEnabled) {
         if (groupEnabled) {
-            filtered.groupBy { "${it.kind}:${it.fullName}" }.entries.toList()
+            allLifecycleGroups.entries.toList()
         } else {
             emptyList()
         }
     }
-    val multiItemGroupKeys = remember(key1 = groupedEntries) {
-        groupedEntries.filter { it.value.size > 1 }.map { it.key }
+    val paginatedGroupedEntries = remember(key1 = groupedEntries, key2 = visibleCount) {
+        groupedEntries.take(n = visibleCount)
     }
 
     val listState = rememberLazyListState()
     CommonScaffold(
-        title = "Lifecycle",
+        title = stringResource(id = R.string.apptrace_studio_tab_lifecycle),
         palette = palette,
         showTopBar = false,
         showScrollbar = false,
@@ -166,41 +191,44 @@ fun LifecycleEventsContent(
             )
 
             if (filtered.isNotEmpty()) {
+                val isExpandEnabled = groupEnabled && canGroup
+                val anyExpanded = isExpandEnabled && multiItemGroupKeys.any { expandedGroups[it] == true }
                 CommonSummaryBar(
                     title = stringResource(
                         id = R.string.apptrace_studio_lifecycle_count,
-                        filtered.size
+                        filtered.size,
                     ),
                     palette = palette,
                     verticalPadding = 4.dp,
                     trailing = {
-                        if (groupEnabled && multiItemGroupKeys.isNotEmpty()) {
-                            val anyExpanded = multiItemGroupKeys.any { expandedGroups[it] == true }
-                            CommonStripIconButton(
-                                icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
-                                contentDescription = stringResource(
-                                    id = if (anyExpanded) {
-                                        R.string.apptrace_feed_collapse_all
-                                    } else {
-                                        R.string.apptrace_feed_expand_all
-                                    },
-                                ),
-                                active = false,
-                                palette = palette,
-                                onClick = {
-                                    val expandTarget = !anyExpanded
-                                    multiItemGroupKeys.forEach { key ->
-                                        expandedGroups[key] = expandTarget
-                                    }
+                        CommonStripIconButton(
+                            icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
+                            contentDescription = stringResource(
+                                id = if (anyExpanded) {
+                                    R.string.apptrace_feed_collapse_all
+                                } else {
+                                    R.string.apptrace_feed_expand_all
                                 },
-                            )
-                        }
+                            ),
+                            active = false,
+                            enabled = isExpandEnabled,
+                            palette = palette,
+                            onClick = {
+                                if (!isExpandEnabled) return@CommonStripIconButton
+                                val expandTarget = !anyExpanded
+                                multiItemGroupKeys.forEach { key ->
+                                    expandedGroups[key] = expandTarget
+                                }
+                            },
+                        )
                         CommonStripIconButton(
                             icon = Icons.Rounded.Layers,
                             contentDescription = stringResource(id = R.string.apptrace_feed_toggle_grouped),
-                            active = groupEnabled,
+                            active = groupEnabled && canGroup,
+                            enabled = canGroup,
                             palette = palette,
                             onClick = {
+                                if (!canGroup) return@CommonStripIconButton
                                 val target = !groupEnabled
                                 onIntent(
                                     InspectorIntent.UpdateSettings { cur ->
@@ -252,7 +280,7 @@ fun LifecycleEventsContent(
                     ) {
                         if (groupEnabled) {
                             itemsIndexed(
-                                items = groupedEntries,
+                                items = paginatedGroupedEntries,
                                 key = { index, groupEntry -> "${groupEntry.key}_${groupEntry.value.firstOrNull()?.id ?: index}" },
                             ) { _, groupEntry ->
                                 val key = groupEntry.key
@@ -300,7 +328,7 @@ fun LifecycleEventsContent(
                             }
                         } else {
                             itemsIndexed(
-                                items = filtered,
+                                items = paginatedFiltered,
                                 key = { index, entry -> "${entry.id}_$index" },
                             ) { _, entry ->
                                 LifecycleEventRow(
@@ -320,6 +348,25 @@ fun LifecycleEventsContent(
                                     },
                                 )
                                 HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                            }
+                        }
+
+                        if (filtered.size > visibleCount) {
+                            item(key = "lifecycle_load_more") {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { visibleCount += AppTraceConstants.DEFAULT_PAGE_SIZE }
+                                        .padding(vertical = 12.dp),
+                                ) {
+                                    Text(
+                                        text = "Load More (${filtered.size - visibleCount} remaining)",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = palette.primary,
+                                    )
+                                }
                             }
                         }
                     }

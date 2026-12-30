@@ -16,11 +16,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.island.oem.model.AppTracePresentationMethod
 import com.apptrace.core.ui.island.oem.model.OemDynamicIslandCapability
@@ -46,7 +48,7 @@ fun OemCapabilityContent(
     val listState = rememberLazyListState()
 
     CommonScaffold(
-        title = "Dynamic Island Capability",
+        title = stringResource(id = R.string.apptrace_oem_capability_title),
         subtitle = "${capability.manufacturer} ${capability.model}",
         palette = palette,
         onBackClick = onBackClick,
@@ -67,37 +69,37 @@ fun OemCapabilityContent(
         ) {
                 item(key = "device_info") {
                     CapabilitySectionCard(
-                        title = "Device & Operating System",
+                        title = stringResource(id = R.string.apptrace_oem_section_device),
                         palette = palette,
                     ) {
-                        CapabilityDetailRow(label = "Manufacturer", value = capability.manufacturer, palette = palette)
-                        CapabilityDetailRow(label = "Brand", value = capability.brand, palette = palette)
-                        CapabilityDetailRow(label = "Model", value = capability.model, palette = palette)
-                        CapabilityDetailRow(label = "OS Version", value = capability.osVersion, palette = palette)
+                        CapabilityDetailRow(label = stringResource(id = R.string.apptrace_oem_manufacturer), value = capability.manufacturer, palette = palette)
+                        CapabilityDetailRow(label = stringResource(id = R.string.apptrace_oem_brand), value = capability.brand, palette = palette)
+                        CapabilityDetailRow(label = stringResource(id = R.string.apptrace_oem_model), value = capability.model, palette = palette)
+                        CapabilityDetailRow(label = stringResource(id = R.string.apptrace_oem_os_version), value = capability.osVersion, palette = palette)
                     }
                 }
 
                 item(key = "oem_feature") {
                     CapabilitySectionCard(
-                        title = "Native OEM Feature Detection",
+                        title = stringResource(id = R.string.apptrace_oem_section_detection),
                         palette = palette,
                     ) {
-                        CapabilityDetailRow(label = "Feature Name", value = capability.featureName, palette = palette)
-                        CapabilityDetailRow(label = "Type", value = capability.featureType.label, palette = palette)
-                        CapabilityDetailRow(label = "Status", value = capability.featureStatus.label, palette = palette)
-                        CapabilityDetailRow(label = "Confidence", value = "${capability.confidenceScore}%", palette = palette)
+                        CapabilityDetailRow(label = stringResource(id = R.string.apptrace_oem_feature_name), value = capability.featureName, palette = palette)
+                        CapabilityDetailRow(label = stringResource(id = R.string.apptrace_oem_type), value = capability.featureType.label, palette = palette)
+                        CapabilityDetailRow(label = stringResource(id = R.string.apptrace_detail_status), value = capability.featureStatus.label, palette = palette)
+                        CapabilityDetailRow(label = stringResource(id = R.string.apptrace_oem_confidence), value = "${capability.confidenceScore}%", palette = palette)
                     }
                 }
 
                 item(key = "integration") {
                     CapabilitySectionCard(
-                        title = "Third-Party Integration & Presentation",
+                        title = stringResource(id = R.string.apptrace_oem_section_integration),
                         palette = palette,
                     ) {
-                        CapabilityDetailRow(label = "Integration API", value = capability.integrationStatus.label, palette = palette)
-                        CapabilityDetailRow(label = "Recommended Mode", value = capability.recommendedPresentation.label, palette = palette)
-                        CapabilityDetailRow(label = "Region Availability", value = capability.regionAvailability, palette = palette)
-                        CapabilityDetailRow(label = "Limitations", value = capability.limitations, palette = palette)
+                        CapabilityDetailRow(label = stringResource(id = R.string.apptrace_oem_integration_api), value = capability.integrationStatus.label, palette = palette)
+                        CapabilityDetailRow(label = stringResource(id = R.string.apptrace_oem_recommended_mode), value = capability.recommendedPresentation.label, palette = palette)
+                        CapabilityDetailRow(label = stringResource(id = R.string.apptrace_oem_region_availability), value = capability.regionAvailability, palette = palette)
+                        CapabilityDetailRow(label = stringResource(id = R.string.apptrace_oem_limitations), value = capability.limitations, palette = palette)
                     }
                 }
             }

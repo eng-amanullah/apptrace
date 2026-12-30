@@ -8,11 +8,13 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonBottomSheet
 import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -44,7 +46,7 @@ internal fun LifecycleEventDetailSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(space = 2.dp)) {
                         Text(
-                            text = "Full Name",
+                            text = stringResource(id = R.string.apptrace_lifecycle_full_name),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = palette.onSurfaceVariant,
@@ -58,7 +60,7 @@ internal fun LifecycleEventDetailSheet(
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(space = 2.dp)) {
                         Text(
-                            text = "Timestamp",
+                            text = stringResource(id = R.string.apptrace_lifecycle_timestamp),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = palette.onSurfaceVariant,
@@ -73,7 +75,7 @@ internal fun LifecycleEventDetailSheet(
                     if (entry.durationMs != null) {
                         Column(verticalArrangement = Arrangement.spacedBy(space = 2.dp)) {
                             Text(
-                                text = "Foreground Duration",
+                                text = stringResource(id = R.string.apptrace_lifecycle_foreground_duration),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = palette.onSurfaceVariant,
@@ -89,7 +91,7 @@ internal fun LifecycleEventDetailSheet(
                 }
             }
             CommonButton(
-                text = "Copy Details",
+                text = stringResource(id = R.string.apptrace_copy_details),
                 palette = palette,
                 onClick = onCopy,
                 modifier = Modifier

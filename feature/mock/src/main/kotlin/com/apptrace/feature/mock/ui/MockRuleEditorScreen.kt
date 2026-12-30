@@ -76,6 +76,7 @@ import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
+import com.apptrace.core.ui.common.CommonTextField
 import com.apptrace.core.ui.components.MockConflictBottomSheet
 import com.apptrace.core.ui.components.MockRuleEditorActions
 import com.apptrace.core.ui.components.MockRuleHeaderInput
@@ -381,18 +382,19 @@ fun MockRuleEditorScreen(
                                         }
                                     }
                                 }
-                                LabeledCompactInput(
+                                CommonTextField(
                                     label = "Path Pattern",
                                     value = state.pattern.value,
                                     onValueChange = { state.pattern.value = it },
                                     placeholder = "/api/v1/...",
                                     palette = palette,
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    LabeledCompactInput(
+                                    CommonTextField(
                                         label = "Status Code",
                                         value = state.status.value,
                                         onValueChange = {
@@ -404,7 +406,7 @@ fun MockRuleEditorScreen(
                                         keyboardType = KeyboardType.Number,
                                         modifier = Modifier.weight(weight = 1f),
                                     )
-                                    LabeledCompactInput(
+                                    CommonTextField(
                                         label = "Latency Delay (ms)",
                                         value = state.delay.value,
                                         onValueChange = {
@@ -512,7 +514,7 @@ fun MockRuleEditorScreen(
                                                 .fillMaxWidth()
                                                 .height(intrinsicSize = IntrinsicSize.Min),
                                         ) {
-                                            CompactEditorInput(
+                                            CommonTextField(
                                                 value = header.key,
                                                 onValueChange = {
                                                     state.headers[index] = header.copy(key = it)
@@ -524,7 +526,7 @@ fun MockRuleEditorScreen(
                                                     .weight(weight = 1f)
                                                     .fillMaxHeight(),
                                             )
-                                            CompactEditorInput(
+                                            CommonTextField(
                                                 value = header.value,
                                                 onValueChange = {
                                                     state.headers[index] = header.copy(value = it)

@@ -5,7 +5,7 @@ package com.apptrace.core.common.constants
  */
 object AppTraceConstants {
     const val DEFAULT_MAX_LOGS = 500
-    const val DEFAULT_PAGE_SIZE = 20
+    const val DEFAULT_PAGE_SIZE = 100
     const val DEFAULT_MAX_BODY_LENGTH = Int.MAX_VALUE
     const val DEFAULT_ANR_THRESHOLD_MS = 180_000L
     const val SLOW_REQUEST_THRESHOLD_MS = 1_000L
@@ -32,14 +32,46 @@ object AppTraceConstants {
     const val HEADER_CONTENT_TYPE = "content-type"
     const val MIME_JSON = "application/json"
     const val MIME_MARKDOWN = "text/markdown"
+    const val MIME_PLAIN_TEXT = "text/plain"
+    const val MIME_XML = "application/xml"
+    const val MIME_HTML = "text/html"
+    const val MIME_TEXT_ANY = "text/*"
+    const val MIME_ANY = "*/*"
+    const val HTTP_METHOD_ALL = "ALL"
     const val HTTP_METHOD_GET = "GET"
     const val HTTP_METHOD_POST = "POST"
     const val HTTP_METHOD_ANY = "ANY"
 
+    const val EXTRA_FROM_BUBBLE = "apptrace_from_bubble"
+    const val CURL_DATABASE_NAME = "apptrace_curl_history.db"
+    const val EXPORTS_DIR_NAME = "apptrace_exports"
+    const val FILE_PROVIDER_SUFFIX = ".apptrace.fileprovider"
+
+    const val LABEL_URL = "URL"
+    const val LABEL_SSL = "SSL"
+    const val LABEL_CURL = "cURL"
+    const val LABEL_JSON = "JSON"
+    const val LABEL_TEXT = "Text"
+    const val LABEL_XML = "XML"
+    const val LABEL_HTML = "HTML"
+    const val LABEL_EMPTY = "Empty"
+    const val LABEL_LEAK = "LEAK"
+    const val LABEL_LIVE = "LIVE"
+    const val LABEL_CACHE_DIR = "cacheDir"
+    const val LABEL_FILES_DIR = "filesDir"
+    const val LABEL_BIOMETRIC_PROMPT = "BiometricPrompt"
+    const val LABEL_FLAG_KEY_PLACEHOLDER = "flag_key"
+    const val META_MAIN_THREAD_WATCHDOG = "Main Thread Watchdog"
+    const val DEFAULT_MOCK_STATUS_TEXT = "200"
+    const val DEFAULT_MOCK_DELAY_TEXT = "0"
+    const val EXPORT_SUBJECT_SUMMARY = "AppTrace Summary"
+    const val EXPORT_SUBJECT_SESSION_LOG = "AppTrace Session Log"
+    const val EXPORT_SUBJECT_HAR = "AppTrace HAR Archive"
+
     const val DEFAULT_INTERFACE_ID = "classic"
 
-    val HTTP_METHODS = listOf("ALL", "GET", "POST", "PUT", "PATCH", "DELETE")
-    val MOCK_HTTP_METHODS = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "ANY")
+    val HTTP_METHODS = listOf(HTTP_METHOD_ALL, HTTP_METHOD_GET, HTTP_METHOD_POST, "PUT", "PATCH", "DELETE")
+    val MOCK_HTTP_METHODS = listOf(HTTP_METHOD_GET, HTTP_METHOD_POST, "PUT", "PATCH", "DELETE", HTTP_METHOD_ANY)
 
     val DEFAULT_REDACTED_HEADERS = setOf(
         "authorization",

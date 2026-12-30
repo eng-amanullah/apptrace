@@ -1,7 +1,5 @@
 package com.apptrace.core.ui.common
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,18 +74,10 @@ fun CommonExpandableGroupCard(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 if (!badgeLabel.isNullOrBlank()) {
-                    Text(
-                        text = badgeLabel,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = accentColor,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .width(width = 52.dp)
-                            .clip(shape = RoundedCornerShape(size = 6.dp))
-                            .background(color = accentColor.copy(alpha = 0.14f))
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                    CommonRowBadge(
+                        label = badgeLabel,
+                        textColor = accentColor,
+                        backgroundColor = accentColor.copy(alpha = 0.14f),
                     )
                 }
                 Column(

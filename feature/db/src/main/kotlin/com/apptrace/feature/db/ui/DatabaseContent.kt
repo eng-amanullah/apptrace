@@ -3,6 +3,7 @@ package com.apptrace.feature.db.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -114,9 +115,7 @@ fun DatabaseContent(
 
             HorizontalPager(
                 state = categoryPagerState,
-                beyondViewportPageCount = (categoryPagerState.pageCount - 1).coerceAtLeast(
-                    minimumValue = 0
-                ),
+                beyondViewportPageCount = 1,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(weight = 1f),
@@ -162,7 +161,7 @@ fun DatabaseContent(
                                 stringResource(id = R.string.apptrace_no_db_tables)
                             },
                             subtitle = if (dbSearch.isNotBlank()) {
-                                "Try clearing your search filter."
+                                stringResource(id = R.string.apptrace_db_empty_search_subtitle)
                             } else if (isPrefs) {
                                 stringResource(id = R.string.apptrace_db_no_preferences_subtitle)
                             } else {
@@ -207,51 +206,61 @@ fun DatabaseContent(
                             visibleCount += AppTraceConstants.DEFAULT_PAGE_SIZE
                         }
                     }
-                    LazyColumn(
-                        state = listState,
-                        contentPadding = PaddingValues(all = 0.dp),
+                    Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(color = palette.surface)
-                            .verticalLazyScrollbar(
-                                state = listState,
-                                color = palette.primary,
-                                alignEnd = true,
-                            ),
+                            .background(color = palette.surface),
                     ) {
-                        item(key = "db_summary_$pageIndex") {
-                            CommonSummaryBar(
-                                title = if (isPrefs) "SharedPreferences / DataStore" else "Local Database",
-                                subtitle = "${visibleTables.size} ${if (isPrefs) "stores" else "tables"} · $totalRows rows",
-                                titleColor = palette.onSurface,
-                                useMonospaceTitle = true,
-                                verticalPadding = 12.dp,
-                                palette = palette,
-                                trailing = {
-                                    Text(
-                                        text = if (isPrefs) "Prefs" else "SQLite",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
+                        CommonSummaryBar(
+                            title = if (isPrefs) "SharedPreferences / DataStore" else "Local Database",
+                            subtitle = "${visibleTables.size} ${if (isPrefs) "stores" else "tables"} · $totalRows rows",
+                            titleColor = palette.onSurface,
+                            useMonospaceTitle = true,
+                            verticalPadding = 12.dp,
+                            palette = palette,
+                            trailing = {
+                                Text(
+                                    text = if (isPrefs) "Prefs" else "SQLite",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.primary,
+                                )
+                            },
+                        )
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = palette.outlineVariant.copy(alpha = 0.6f),
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(weight = 1f),
+                        ) {
+                            LazyColumn(
+                                state = listState,
+                                contentPadding = PaddingValues(all = 0.dp),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(color = palette.surface)
+                                    .verticalLazyScrollbar(
+                                        state = listState,
                                         color = palette.primary,
-                                    )
-                                },
-                            )
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = palette.outlineVariant.copy(alpha = 0.6f),
-                            )
-                        }
+                                        alignEnd = true,
+                                    ),
+                            ) {
 
                         itemsIndexed(
                             items = pagedTables,
                             key = { _, table -> "${pageIndex}_${table.name}" },
                         ) { index, table ->
+                            val hasRows = table.rows.isNotEmpty()
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
+                                    .clickable(enabled = hasRows) {
                                         onEvent(
                                             DatabaseEvent.SelectTable(
                                                 isPreferenceTab = isPrefs,
@@ -280,7 +289,7 @@ fun DatabaseContent(
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = palette.onSurface,
+                                        color = if (hasRows) palette.onSurface else palette.onSurfaceVariant.copy(alpha = 0.5f),
                                     )
                                     Text(
                                         text = table.effectiveColumns.joinToString(separator = ", "),
@@ -292,7 +301,7 @@ fun DatabaseContent(
                                     text = "${table.rows.size} rows",
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 12.sp,
-                                    color = palette.primary,
+                                    color = if (hasRows) palette.primary else palette.onSurfaceVariant.copy(alpha = 0.5f),
                                 )
                             }
                             HorizontalDivider(
@@ -305,6 +314,8 @@ fun DatabaseContent(
             }
         }
     }
+}
+}
 }
 
 private val previewLocalTables = listOf(

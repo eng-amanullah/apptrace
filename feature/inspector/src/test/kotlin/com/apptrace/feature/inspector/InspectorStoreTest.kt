@@ -326,6 +326,22 @@ class InspectorStoreTest {
     }
 
     @Test
+    fun openingDetailClearsAnyPreviousSavedTabSelection() = runTest(UnconfinedTestDispatcher()) {
+        val h = FakeHarness(backgroundScope)
+
+        h.store.dispatch(InspectorIntent.SelectNetworkDetailTab(sampleLog.id, tabIndex = 2))
+        h.store.dispatch(InspectorIntent.SelectEventDetailTab(sampleCrash.id, tabIndex = 1))
+        assertEquals(2, h.store.state.value.networkDetailTabs[sampleLog.id])
+        assertEquals(1, h.store.state.value.eventDetailTabs[sampleCrash.id])
+
+        h.store.dispatch(InspectorIntent.OpenNetworkDetail(sampleLog))
+        h.store.dispatch(InspectorIntent.OpenEventDetail(sampleCrash))
+
+        assertNull(h.store.state.value.networkDetailTabs[sampleLog.id])
+        assertNull(h.store.state.value.eventDetailTabs[sampleCrash.id])
+    }
+
+    @Test
     fun copyShareTextAndShareFileEmitExpectedEffects() = runTest(UnconfinedTestDispatcher()) {
         val h = FakeHarness(backgroundScope)
         val effects = mutableListOf<InspectorEffect>()

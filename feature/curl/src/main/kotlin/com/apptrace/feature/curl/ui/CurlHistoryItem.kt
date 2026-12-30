@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.network.CurlParser
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonRowBadge
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -127,7 +128,7 @@ internal fun CurlHistoryItem(
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .combinedClickable(
@@ -136,39 +137,25 @@ internal fun CurlHistoryItem(
                     )
                     .padding(all = 12.dp),
             ) {
+                CommonRowBadge(
+                    label = method,
+                    textColor = methodFg,
+                    backgroundColor = methodBg,
+                )
                 Column(
                     verticalArrangement = Arrangement.spacedBy(space = 4.dp),
                     modifier = Modifier.weight(weight = 1f),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(size = 6.dp),
-                            color = methodBg,
-                        ) {
-                            Text(
-                                text = method,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.SemiBold,
-                                color = methodFg,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            )
-                        }
-                        Text(
-                            text = path,
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Medium,
-                            color = palette.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Text(
+                        text = path,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Medium,
+                        color = palette.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Text(
                         text = subtitleText,
                         fontSize = 12.sp,

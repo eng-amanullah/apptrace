@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.AppTraceMessageBus
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
@@ -66,7 +67,7 @@ internal fun FileBrowserSection(palette: AppTracePalette, refreshKey: Int = 0) {
         ) {
             TextButton(onClick = { rootIsCache = true; previewTitle = null }) {
                 Text(
-                    text = "cacheDir",
+                    text = AppTraceConstants.LABEL_CACHE_DIR,
                     fontSize = 12.sp,
                     fontWeight = if (rootIsCache) FontWeight.Bold else FontWeight.Normal,
                     color = if (rootIsCache) palette.primary else palette.onSurfaceVariant,
@@ -74,7 +75,7 @@ internal fun FileBrowserSection(palette: AppTracePalette, refreshKey: Int = 0) {
             }
             TextButton(onClick = { rootIsCache = false; previewTitle = null }) {
                 Text(
-                    text = "filesDir",
+                    text = AppTraceConstants.LABEL_FILES_DIR,
                     fontSize = 12.sp,
                     fontWeight = if (!rootIsCache) FontWeight.Bold else FontWeight.Normal,
                     color = if (!rootIsCache) palette.primary else palette.onSurfaceVariant,

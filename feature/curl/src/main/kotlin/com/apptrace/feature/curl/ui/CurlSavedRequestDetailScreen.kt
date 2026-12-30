@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,8 +31,10 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.network.CurlParser
 import com.apptrace.core.network.NetworkReplayClient
 import com.apptrace.core.network.NetworkReplayResult
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.common.CommonScaffold
+import com.apptrace.core.ui.common.CommonTextField
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -69,7 +71,7 @@ fun CurlSavedRequestDetailScreen(
 
     val scrollState = rememberScrollState()
     CommonScaffold(
-        title = "Saved cURL",
+        title = stringResource(id = R.string.apptrace_curl_saved_tab),
         subtitle = request.state,
         palette = palette,
         onBackClick = onBack,
@@ -86,20 +88,24 @@ fun CurlSavedRequestDetailScreen(
                 .padding(all = 16.dp),
         ) {
             Text(
-                text = if (isEditing) "Edit saved command" else "Request",
+                text = stringResource(
+                    id = if (isEditing) {
+                        R.string.apptrace_curl_edit_saved_command
+                    } else {
+                        R.string.apptrace_detail_tab_request
+                    },
+                ),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = palette.onSurface,
             )
             if (isEditing) {
-                OutlinedTextField(
+                CommonTextField(
                     value = editValue,
                     onValueChange = { editValue = it },
-                    label = { Text(text = "cURL command") },
-                    textStyle = androidx.compose.ui.text.TextStyle(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                    ),
+                    label = stringResource(id = R.string.apptrace_curl_command_lower_label),
+                    palette = palette,
+                    singleLine = false,
                     minLines = 8,
                     maxLines = 18,
                     modifier = Modifier.fillMaxWidth(),
@@ -121,7 +127,7 @@ fun CurlSavedRequestDetailScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     CommonButton(
-                        text = "Edit",
+                        text = stringResource(id = R.string.apptrace_action_edit),
                         palette = palette,
                         onClick = {
                             editValue = command
@@ -131,7 +137,13 @@ fun CurlSavedRequestDetailScreen(
                         modifier = Modifier.weight(weight = 1f),
                     )
                     CommonButton(
-                        text = if (isSending) "Sending..." else "Run cURL",
+                        text = stringResource(
+                            id = if (isSending) {
+                                R.string.apptrace_sending_ellipsis
+                            } else {
+                                R.string.apptrace_curl_run
+                            },
+                        ),
                         palette = palette,
                         enabled = !isSending && parsedCurl != null,
                         onClick = {
@@ -162,7 +174,10 @@ fun CurlSavedRequestDetailScreen(
                     onClick = { showDeleteConfirm = true },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(text = "Delete saved cURL", color = palette.error)
+                    Text(
+                        text = stringResource(id = R.string.apptrace_curl_delete_saved),
+                        color = palette.error,
+                    )
                 }
             } else {
                 Row(
@@ -170,7 +185,7 @@ fun CurlSavedRequestDetailScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     CommonButton(
-                        text = "Update",
+                        text = stringResource(id = R.string.apptrace_update),
                         palette = palette,
                         enabled = editValue.isNotBlank(),
                         onClick = {
@@ -192,7 +207,10 @@ fun CurlSavedRequestDetailScreen(
                         },
                         modifier = Modifier.weight(weight = 1f),
                     ) {
-                        Text(text = "Cancel", color = palette.onSurfaceVariant)
+                        Text(
+                            text = stringResource(id = R.string.apptrace_cancel),
+                            color = palette.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -210,8 +228,8 @@ fun CurlSavedRequestDetailScreen(
 
     if (showDeleteConfirm) {
         DeleteConfirmBottomSheet(
-            title = "Delete saved cURL?",
-            message = "This saved command will be permanently removed.",
+            title = stringResource(id = R.string.apptrace_curl_delete_saved_title),
+            message = stringResource(id = R.string.apptrace_curl_delete_saved_message),
             palette = palette,
             onConfirm = {
                 showDeleteConfirm = false

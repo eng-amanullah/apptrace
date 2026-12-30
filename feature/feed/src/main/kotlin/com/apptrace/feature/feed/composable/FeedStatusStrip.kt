@@ -53,6 +53,8 @@ internal fun FeedStatusStrip(
     onToggleGrouped: () -> Unit,
     onToggleUnseenOnly: () -> Unit,
     modifier: Modifier = Modifier,
+    hasEntries: Boolean = true,
+    canGroup: Boolean = true,
 ) {
     Column(
         modifier = modifier
@@ -64,9 +66,11 @@ internal fun FeedStatusStrip(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Row(
+                modifier = Modifier
+                    .weight(weight = 1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
             ) {
@@ -77,6 +81,8 @@ internal fun FeedStatusStrip(
                         .background(color = palette.primary),
                 )
                 Text(
+                    modifier = Modifier
+                        .fillMaxWidth(),
                     text = stringResource(id = R.string.apptrace_feed_unseen_count, unseenCount),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -100,7 +106,7 @@ internal fun FeedStatusStrip(
                         },
                     ),
                     active = false,
-                    enabled = showExpandAll,
+                    enabled = isGrouped && showExpandAll,
                     palette = palette,
                     onClick = onToggleExpandAll,
                 )
@@ -108,13 +114,15 @@ internal fun FeedStatusStrip(
                     icon = if (isCompact) Icons.Rounded.ViewAgenda else Icons.Rounded.ViewHeadline,
                     contentDescription = stringResource(id = R.string.apptrace_feed_toggle_compact),
                     active = isCompact,
+                    enabled = hasEntries,
                     palette = palette,
                     onClick = onToggleCompact,
                 )
                 CommonStripIconButton(
                     icon = Icons.Rounded.Layers,
                     contentDescription = stringResource(id = R.string.apptrace_feed_toggle_grouped),
-                    active = isGrouped,
+                    active = isGrouped && canGroup,
+                    enabled = canGroup,
                     palette = palette,
                     onClick = onToggleGrouped,
                 )
@@ -122,6 +130,7 @@ internal fun FeedStatusStrip(
                     icon = Icons.Rounded.MarkChatUnread,
                     contentDescription = stringResource(id = R.string.apptrace_feed_unseen_only),
                     active = onlyUnseen,
+                    enabled = unseenCount > 0,
                     palette = palette,
                     onClick = onToggleUnseenOnly,
                 )

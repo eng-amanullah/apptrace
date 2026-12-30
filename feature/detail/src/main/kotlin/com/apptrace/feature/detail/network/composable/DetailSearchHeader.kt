@@ -17,11 +17,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -58,9 +60,15 @@ internal fun DetailSearchHeader(
         ) {
             Text(
                 text = when {
-                    (matchCount == null) || (searchQuery.trim() != trimmedQuery) -> "Searching…"
-                    resolvedMatchCount > 0 -> "${activeMatchIndex.coerceAtMost(maximumValue = resolvedMatchCount - 1) + 1} / $resolvedMatchCount matches"
-                    else -> "0 matches"
+                    (matchCount == null) || (searchQuery.trim() != trimmedQuery) -> stringResource(
+                        id = R.string.apptrace_searching_ellipsis,
+                    )
+                    resolvedMatchCount > 0 -> stringResource(
+                        id = R.string.apptrace_matches_progress,
+                        activeMatchIndex.coerceAtMost(maximumValue = resolvedMatchCount - 1) + 1,
+                        resolvedMatchCount,
+                    )
+                    else -> stringResource(id = R.string.apptrace_matches_zero)
                 },
                 fontFamily = FontFamily.Monospace,
                 fontSize = 12.sp,
@@ -78,7 +86,7 @@ internal fun DetailSearchHeader(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowUp,
-                        contentDescription = "Previous match",
+                        contentDescription = stringResource(id = R.string.apptrace_previous_match),
                         tint = if (resolvedMatchCount > 0) palette.onSurface else palette.onSurfaceVariant.copy(alpha = 0.4f),
                         modifier = Modifier.size(size = 20.dp),
                     )
@@ -90,7 +98,7 @@ internal fun DetailSearchHeader(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = "Next match",
+                        contentDescription = stringResource(id = R.string.apptrace_next_match),
                         tint = if (resolvedMatchCount > 0) palette.onSurface else palette.onSurfaceVariant.copy(alpha = 0.4f),
                         modifier = Modifier.size(size = 20.dp),
                     )

@@ -61,11 +61,18 @@ internal fun CurlSavedTab(
         filterSavedCurlRequests(history = history, searchQuery = searchQuery)
     }
     var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
-    var expandedItemId by remember { mutableStateOf<Long?>(null) }
-    val expandedGroups = rememberSaveable(saver = SaveableBooleanMap.saver) { mutableStateMapOf() }
+    val expandedItemIds = rememberSaveable(saver = SaveableBooleanMap.saver) { mutableStateMapOf<String, Boolean>() }
+    val expandedGroups = rememberSaveable(saver = SaveableBooleanMap.saver) { mutableStateMapOf<String, Boolean>() }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+
+    val rawGroupedRequests = remember(filteredHistory) {
+        groupCurlRequestsByEndpoint(filteredHistory)
+    }
+    val canGroup = remember(rawGroupedRequests) {
+        rawGroupedRequests.any { it.requests.size > 1 }
+    }
     val groupedRequests = remember(filteredHistory, groupByEndpoint) {
-        if (groupByEndpoint) groupCurlRequestsByEndpoint(filteredHistory) else emptyList()
+        if (groupByEndpoint) rawGroupedRequests else emptyList()
     }
     val multiItemGroupKeys = remember(groupedRequests) {
         groupedRequests.filter(::shouldShowCurlGroup).map(CurlEndpointGroup::key)
@@ -74,17 +81,12 @@ internal fun CurlSavedTab(
     val allSelected = allIds.isNotEmpty() && selectedIds.containsAll(allIds)
     val handleLoad = onLoad ?: onOpen
     val handleDelete: (StoredCurlRequest) -> Unit = { target ->
-        if (expandedItemId == target.id) {
-            expandedItemId = null
-        }
+        expandedItemIds.remove(target.id.toString())
         onDeleteSelected(setOf(target.id))
     }
 
     LaunchedEffect(allIds) {
         selectedIds = selectedIds.intersect(allIds)
-        if (expandedItemId != null && expandedItemId !in allIds) {
-            expandedItemId = null
-        }
     }
     BackHandler(enabled = selectedIds.isNotEmpty()) {
         selectedIds = emptySet()
@@ -93,8 +95,8 @@ internal fun CurlSavedTab(
     if (history.isEmpty()) {
         CommonEmptyState(
             icon = Icons.Rounded.Code,
-            title = "No saved cURL requests",
-            subtitle = "Send a cURL request to keep it here for later.",
+            title = stringResource(id = R.string.apptrace_curl_saved_empty_title),
+            subtitle = stringResource(id = R.string.apptrace_curl_saved_empty_subtitle),
             palette = palette,
             modifier = Modifier.fillMaxSize(),
         )
@@ -119,36 +121,38 @@ internal fun CurlSavedTab(
                     onDeleteClick = { showDeleteConfirm = true },
                 )
             } else {
+                val anyExpanded = multiItemGroupKeys.isNotEmpty() && multiItemGroupKeys.any { expandedGroups[it] == true }
+                val isExpandEnabled = groupByEndpoint && multiItemGroupKeys.isNotEmpty()
                 CommonSummaryBar(
                     title = stringResource(id = R.string.apptrace_curl_saved_count, filteredHistory.size),
                     palette = palette,
                     verticalPadding = 4.dp,
                     trailing = {
-                        if (groupByEndpoint && multiItemGroupKeys.isNotEmpty()) {
-                            val anyExpanded = multiItemGroupKeys.any { expandedGroups[it] == true }
-                            CommonStripIconButton(
-                                icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
-                                contentDescription = stringResource(
-                                    id = if (anyExpanded) {
-                                        R.string.apptrace_feed_collapse_all
-                                    } else {
-                                        R.string.apptrace_feed_expand_all
-                                    },
-                                ),
-                                active = false,
-                                palette = palette,
-                                onClick = {
-                                    val expandTarget = !anyExpanded
-                                    multiItemGroupKeys.forEach { key ->
-                                        expandedGroups[key] = expandTarget
-                                    }
+                        CommonStripIconButton(
+                            icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
+                            contentDescription = stringResource(
+                                id = if (anyExpanded) {
+                                    R.string.apptrace_feed_collapse_all
+                                } else {
+                                    R.string.apptrace_feed_expand_all
                                 },
-                            )
-                        }
+                            ),
+                            active = false,
+                            enabled = isExpandEnabled,
+                            palette = palette,
+                            onClick = {
+                                if (!isExpandEnabled) return@CommonStripIconButton
+                                val expandTarget = !anyExpanded
+                                multiItemGroupKeys.forEach { key ->
+                                    expandedGroups[key] = expandTarget
+                                }
+                            },
+                        )
                         CommonStripIconButton(
                             icon = Icons.Rounded.Layers,
                             contentDescription = stringResource(id = R.string.apptrace_feed_toggle_grouped),
-                            active = groupByEndpoint,
+                            active = groupByEndpoint && canGroup,
+                            enabled = canGroup,
                             palette = palette,
                             onClick = onToggleGrouped,
                         )
@@ -176,14 +180,11 @@ internal fun CurlSavedTab(
                     if (selectedIds.isNotEmpty()) {
                         selectedIds = selectedIds.toggle(item.id)
                     } else {
-                        expandedItemId = toggleExpandedCurlId(
-                            currentExpandedId = expandedItemId,
-                            clickedId = item.id,
-                        )
+                        val key = item.id.toString()
+                        expandedItemIds[key] = !(expandedItemIds[key] ?: false)
                     }
                 }
                 val onItemLongClick: (StoredCurlRequest) -> Unit = { item ->
-                    expandedItemId = null
                     selectedIds = selectedIds.toggle(item.id)
                 }
 
@@ -198,7 +199,7 @@ internal fun CurlSavedTab(
                                 group = group,
                                 palette = palette,
                                 selectedIds = selectedIds,
-                                expandedItemId = expandedItemId,
+                                isItemExpanded = { id -> expandedItemIds[id.toString()] == true },
                                 isExpanded = isGroupExpanded,
                                 onToggleExpanded = {
                                     expandedGroups[group.key] = !isGroupExpanded
@@ -215,7 +216,7 @@ internal fun CurlSavedTab(
                                 item = singleItem,
                                 palette = palette,
                                 isSelected = singleItem.id in selectedIds,
-                                isExpanded = singleItem.id == expandedItemId,
+                                isExpanded = expandedItemIds[singleItem.id.toString()] == true,
                                 onClick = { onItemClick(singleItem) },
                                 onLongClick = { onItemLongClick(singleItem) },
                                 onLoad = handleLoad,
@@ -230,7 +231,7 @@ internal fun CurlSavedTab(
                             item = item,
                             palette = palette,
                             isSelected = item.id in selectedIds,
-                            isExpanded = item.id == expandedItemId,
+                            isExpanded = expandedItemIds[item.id.toString()] == true,
                             onClick = { onItemClick(item) },
                             onLongClick = { onItemLongClick(item) },
                             onLoad = handleLoad,
@@ -246,14 +247,12 @@ internal fun CurlSavedTab(
     if (showDeleteConfirm) {
         val selectedCount = selectedIds.size
         DeleteConfirmBottomSheet(
-            title = "Delete $selectedCount saved cURL ${if (selectedCount == 1) "request" else "requests"}?",
-            message = "The selected saved commands will be permanently removed.",
+            title = stringResource(id = R.string.apptrace_curl_delete_selected_title, selectedCount),
+            message = stringResource(id = R.string.apptrace_curl_delete_selected_message),
             palette = palette,
             onConfirm = {
                 showDeleteConfirm = false
-                if (expandedItemId in selectedIds) {
-                    expandedItemId = null
-                }
+                selectedIds.forEach { id -> expandedItemIds.remove(id.toString()) }
                 onDeleteSelected(selectedIds)
                 selectedIds = emptySet()
             },

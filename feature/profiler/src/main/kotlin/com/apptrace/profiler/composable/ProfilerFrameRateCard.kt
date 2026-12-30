@@ -16,10 +16,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonAutoResizedText
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -105,12 +109,19 @@ internal fun ProfilerFrameRateCard(
                         verticalArrangement = Arrangement.spacedBy(space = 4.dp),
                         modifier = Modifier.padding(all = 12.dp),
                     ) {
-                        Text(
+                        CommonAutoResizedText(
+                            modifier = Modifier
+                                .fillMaxWidth(),
+                            textAlign = TextAlign.Center,
                             text = stringResource(id = R.string.apptrace_profiler_slow_frames),
-                            fontSize = 12.sp,
-                            color = palette.onSurfaceVariant,
+                            color = palette.onSurfaceVariant
                         )
+
                         Text(
+                            modifier = Modifier
+                                .fillMaxWidth(),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
                             text = slowFrames.toString(),
                             fontFamily = FontFamily.Monospace,
                             fontSize = 24.sp,
@@ -129,12 +140,18 @@ internal fun ProfilerFrameRateCard(
                         verticalArrangement = Arrangement.spacedBy(space = 4.dp),
                         modifier = Modifier.padding(all = 12.dp),
                     ) {
-                        Text(
+                        CommonAutoResizedText(
+                            modifier = Modifier
+                                .fillMaxWidth(),
+                            textAlign = TextAlign.Center,
                             text = stringResource(id = R.string.apptrace_profiler_total_frames),
-                            fontSize = 12.sp,
-                            color = palette.onSurfaceVariant,
+                            color = palette.onSurfaceVariant
                         )
                         Text(
+                            modifier = Modifier
+                                .fillMaxWidth(),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
                             text = totalFrames.toString(),
                             fontFamily = FontFamily.Monospace,
                             fontSize = 24.sp,

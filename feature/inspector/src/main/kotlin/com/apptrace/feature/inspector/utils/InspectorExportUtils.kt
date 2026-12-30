@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import com.apptrace.core.ui.common.AppTraceMessageBus
 import androidx.core.content.FileProvider
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.utils.sanitizeExportFileName
 import com.apptrace.core.ui.R
 import java.io.File
@@ -19,7 +20,7 @@ internal fun shareExportFile(
     content: String,
 ) {
     runCatching {
-        val dir = File(context.cacheDir, "apptrace_exports").apply { mkdirs() }
+        val dir = File(context.cacheDir, AppTraceConstants.EXPORTS_DIR_NAME).apply { mkdirs() }
         cleanupOldExports(dir = dir)
         val contentBytes = content.toByteArray(charset = Charsets.UTF_8)
         require(value = contentBytes.size <= EXPORT_MAX_BYTES) {
@@ -36,7 +37,7 @@ internal fun shareExportFile(
         file.writeBytes(array = contentBytes)
         val uri = FileProvider.getUriForFile(
             context,
-            "${context.packageName}.apptrace.fileprovider",
+            "${context.packageName}${AppTraceConstants.FILE_PROVIDER_SUFFIX}",
             file,
         )
         val intent = Intent(Intent.ACTION_SEND).apply {

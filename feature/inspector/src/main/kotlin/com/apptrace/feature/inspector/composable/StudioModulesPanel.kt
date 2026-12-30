@@ -25,12 +25,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.version.AppTraceVersion
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -70,14 +72,14 @@ internal fun StudioModulesPanel(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 Text(
-                    text = "OPTIONAL JITPACK MODULES",
+                    text = stringResource(id = R.string.apptrace_studio_optional_modules),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 0.8.sp,
                     color = palette.primary,
                 )
                 Text(
-                    text = "Add only the modules your app needs. Included modules are auto-detected and shown in the bottom bar.",
+                    text = stringResource(id = R.string.apptrace_studio_optional_modules_subtitle),
                     fontSize = 12.sp,
                     color = palette.onSurfaceVariant,
                 )
@@ -127,11 +129,13 @@ internal fun StudioModulesPanel(
                                 color = palette.onSurface,
                             )
                             Text(
-                                text = when {
-                                    isEnabled -> "ACTIVE"
-                                    isInstalled -> "DISABLED"
-                                    else -> "NOT ADDED"
-                                },
+                                text = stringResource(
+                                    id = when {
+                                        isEnabled -> R.string.apptrace_status_active_upper
+                                        isInstalled -> R.string.apptrace_status_disabled_upper
+                                        else -> R.string.apptrace_status_not_added_upper
+                                    },
+                                ),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = when {
@@ -160,7 +164,7 @@ internal fun StudioModulesPanel(
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                             ) {
                                 Text(
-                                    text = "Open",
+                                    text = stringResource(id = R.string.apptrace_studio_open),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = palette.primary,
@@ -172,7 +176,9 @@ internal fun StudioModulesPanel(
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         ) {
                             Text(
-                                text = if (isEnabled) "Hide" else "Show",
+                                text = stringResource(
+                                    id = if (isEnabled) R.string.apptrace_hide else R.string.apptrace_show,
+                                ),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isEnabled) palette.onSurfaceVariant else palette.primary,
@@ -215,7 +221,7 @@ internal fun StudioModulesPanel(
                                         .size(size = 14.dp),
                                 )
                                 Text(
-                                    text = "Copy",
+                                    text = stringResource(id = R.string.apptrace_studio_copy),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = palette.primary,

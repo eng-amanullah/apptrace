@@ -5,13 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonRowBadge
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.AppTraceTone
@@ -78,6 +77,7 @@ fun NetworkFeedCard(
         else -> AppTraceTone.INFO
     }
     val statusColor = palette.toneFg(tone = tone)
+    val statusBg = palette.toneBg(tone = tone)
     val pathColor = if (log.isServerOrNetworkError || log.isClientError) statusColor else palette.onSurface
     val badge = log.statusCode?.toString()
         ?: if (log.error != null) stringResource(id = R.string.apptrace_status_err) else "..."
@@ -149,33 +149,18 @@ fun NetworkFeedCard(
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
-                    modifier = Modifier.width(width = 48.dp),
-                ) {
-                    if (!isSeen) {
-                        Box(
-                            modifier = Modifier
-                                .size(size = 6.dp)
-                                .clip(shape = CircleShape)
-                                .background(color = palette.primary),
-                        )
-                    }
-                    Text(
-                        text = badge,
-                        color = statusColor,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        style = TextStyle(fontFeatureSettings = "tnum"),
-                        maxLines = 1,
-                    )
-                }
+                CommonRowBadge(
+                    label = badge,
+                    textColor = statusColor,
+                    backgroundColor = statusBg,
+                    showIndicatorDot = !isSeen,
+                    indicatorDotColor = palette.primary,
+                )
                 Column(
                     verticalArrangement = Arrangement.spacedBy(space = 4.dp),
                     modifier = Modifier.weight(weight = 1f),
@@ -232,30 +217,14 @@ fun NetworkFeedCard(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
-                modifier = Modifier
-                    .width(width = 52.dp)
-                    .padding(top = 2.dp),
-            ) {
-                if (!isSeen) {
-                    Box(
-                        modifier = Modifier
-                            .size(size = 8.dp)
-                            .clip(shape = CircleShape)
-                            .background(color = palette.primary),
-                    )
-                }
-                Text(
-                    text = badge,
-                    color = statusColor,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    style = TextStyle(fontFeatureSettings = "tnum"),
-                    maxLines = 1,
-                )
-            }
+            CommonRowBadge(
+                label = badge,
+                textColor = statusColor,
+                backgroundColor = statusBg,
+                showIndicatorDot = !isSeen,
+                indicatorDotColor = palette.primary,
+                modifier = Modifier.padding(top = 2.dp),
+            )
 
             Column(
                 verticalArrangement = Arrangement.spacedBy(space = 4.dp),
@@ -321,21 +290,47 @@ fun NetworkFeedCard(
                             modifier = Modifier.weight(weight = 1f),
                         )
                     }
-                    when {
-                        log.isMocked -> {
-                            Text(
-                                text = stringResource(id = R.string.apptrace_badge_mocked),
-                                color = palette.primary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(start = 8.dp),
-                            )
-                        }
-                        isCachedOnly -> {
+                    if (log.isMocked) {
+                        Text(
+                            text = stringResource(id = R.string.apptrace_badge_mocked),
+                            color = palette.primary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                ) {
+                    val timeText = if (isCachedOnly) {
+                        AppTraceFormat.time(epochMillis = log.cachedFromMillis ?: log.requestTimeMillis)
+                    } else {
+                        AppTraceFormat.time(epochMillis = log.requestTimeMillis)
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(weight = 1f),
+                    ) {
+                        Text(
+                            text = timeText,
+                            color = if (isCachedOnly) palette.primary else palette.onSurfaceVariant,
+                            fontSize = 12.sp,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontWeight = if (isCachedOnly) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                        if (isCachedOnly) {
                             Surface(
-                                shape = RoundedCornerShape(size = 6.dp),
+                                shape = RoundedCornerShape(size = 4.dp),
                                 color = palette.primary.copy(alpha = if (palette.isDark) 0.20f else 0.12f),
-                                modifier = Modifier.padding(start = 8.dp),
                             ) {
                                 Text(
                                     text = if (cacheMaxAge != null) {
@@ -347,38 +342,15 @@ fun NetworkFeedCard(
                                         stringResource(id = R.string.apptrace_badge_cached)
                                     },
                                     color = palette.primary,
-                                    fontSize = 10.sp,
+                                    fontSize = 9.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     style = TextStyle(fontFeatureSettings = "tnum"),
                                     maxLines = 1,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
                                 )
                             }
                         }
                     }
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp),
-                ) {
-                    val timeText = if (isCachedOnly) {
-                        AppTraceFormat.time(epochMillis = log.cachedFromMillis ?: log.requestTimeMillis)
-                    } else {
-                        AppTraceFormat.time(epochMillis = log.requestTimeMillis)
-                    }
-                    Text(
-                        text = timeText,
-                        color = if (isCachedOnly) palette.primary else palette.onSurfaceVariant,
-                        fontSize = 12.sp,
-                        style = TextStyle(fontFeatureSettings = "tnum"),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontWeight = if (isCachedOnly) FontWeight.SemiBold else FontWeight.Normal,
-                        modifier = Modifier.weight(weight = 1f),
-                    )
                     Text(
                         text = durationText,
                         color = palette.onSurfaceVariant,

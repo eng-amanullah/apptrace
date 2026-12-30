@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -58,6 +57,7 @@ import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonRowBadge
 import com.apptrace.core.ui.common.CommonCardListShimmer
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
@@ -222,42 +222,43 @@ fun MocksContent(
                                     color = palette.primary,
                                 )
                             }
-                            val multiRuleGroups = if (groupByEndpoint) {
-                                visibleGroups.filter { it.size > 1 }
-                            } else {
-                                emptyList()
+                            val canGroup = mockRules.groupBy { it.pathPattern.trim().lowercase(java.util.Locale.US) }.values.any { it.size > 1 }
+                            val multiRuleGroups = visibleGroups.filter { it.size > 1 }
+                            val anyExpanded = multiRuleGroups.isNotEmpty() && multiRuleGroups.any { group ->
+                                val key = group.first().pathPattern.trim().lowercase(java.util.Locale.US)
+                                expandedOverrides[key] ?: group.any { it.enabled }
                             }
-                            if (multiRuleGroups.isNotEmpty()) {
-                                val anyExpanded = multiRuleGroups.any { group ->
-                                    val key = group.first().pathPattern.trim().lowercase(java.util.Locale.US)
-                                    expandedOverrides[key] ?: group.any { it.enabled }
-                                }
-                                CommonStripIconButton(
-                                    icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
-                                    contentDescription = stringResource(
-                                        id = if (anyExpanded) {
-                                            R.string.apptrace_feed_collapse_all
-                                        } else {
-                                            R.string.apptrace_feed_expand_all
-                                        },
-                                    ),
-                                    active = false,
-                                    palette = palette,
-                                    onClick = {
-                                        val expandTarget = !anyExpanded
-                                        multiRuleGroups.forEach { group ->
-                                            val key = group.first().pathPattern.trim().lowercase(java.util.Locale.US)
-                                            expandedOverrides[key] = expandTarget
-                                        }
+                            val isExpandEnabled = groupByEndpoint && (multiRuleGroups.isNotEmpty() || canGroup)
+
+                            CommonStripIconButton(
+                                icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
+                                contentDescription = stringResource(
+                                    id = if (anyExpanded) {
+                                        R.string.apptrace_feed_collapse_all
+                                    } else {
+                                        R.string.apptrace_feed_expand_all
                                     },
-                                )
-                            }
+                                ),
+                                active = false,
+                                enabled = isExpandEnabled,
+                                palette = palette,
+                                onClick = {
+                                    if (!isExpandEnabled) return@CommonStripIconButton
+                                    val expandTarget = !anyExpanded
+                                    multiRuleGroups.forEach { group ->
+                                        val key = group.first().pathPattern.trim().lowercase(java.util.Locale.US)
+                                        expandedOverrides[key] = expandTarget
+                                    }
+                                },
+                            )
                             CommonStripIconButton(
                                 icon = Icons.Rounded.Layers,
                                 contentDescription = stringResource(id = R.string.apptrace_feed_toggle_grouped),
-                                active = groupByEndpoint,
+                                active = groupByEndpoint && canGroup,
+                                enabled = canGroup,
                                 palette = palette,
                                 onClick = {
+                                    if (!canGroup) return@CommonStripIconButton
                                     val target = !groupByEndpoint
                                     onIntent(
                                         InspectorIntent.UpdateSettings { cur ->
@@ -390,6 +391,16 @@ fun MocksContent(
                                                 else -> palette.onSurfaceVariant
                                             }
                                         }
+                                        val statusBg = if (!rule.enabled) {
+                                            palette.surfaceContainer
+                                        } else {
+                                            when {
+                                                rule.statusCode in 200..299 -> palette.successSoft
+                                                rule.statusCode in 400..499 -> palette.warningSoft
+                                                rule.statusCode >= 500 -> palette.errorSoft
+                                                else -> palette.surfaceContainer
+                                            }
+                                        }
                                         val titleColor =
                                             if (rule.enabled && rule.statusCode >= 400) {
                                                 statusColor
@@ -438,13 +449,10 @@ fun MocksContent(
                                                 )
                                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                                         ) {
-                                            Text(
-                                                text = rule.statusCode.toString(),
-                                                color = statusColor,
-                                                fontSize = 16.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                style = TextStyle(fontFeatureSettings = "tnum"),
-                                                modifier = Modifier.width(width = 44.dp),
+                                            CommonRowBadge(
+                                                label = rule.statusCode.toString(),
+                                                textColor = statusColor,
+                                                backgroundColor = statusBg,
                                             )
 
                                             Column(

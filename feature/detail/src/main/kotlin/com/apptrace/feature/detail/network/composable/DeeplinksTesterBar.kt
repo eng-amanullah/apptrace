@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,17 +16,18 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonTextField
+import com.apptrace.core.ui.common.DEFAULT_INPUT_HEIGHT
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -58,13 +60,11 @@ internal fun DeeplinksTesterBar(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
-            OutlinedTextField(
+            CommonTextField(
                 value = customUriText,
                 onValueChange = onUriTextChange,
-                placeholder = { Text("Custom URI / Deeplink", fontSize = 12.sp) },
-                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
-                singleLine = true,
-                shape = RoundedCornerShape(size = 8.dp),
+                placeholder = stringResource(id = R.string.apptrace_deeplink_custom_uri),
+                palette = palette,
                 modifier = Modifier.weight(weight = 1f),
             )
             Button(
@@ -78,7 +78,8 @@ internal fun DeeplinksTesterBar(
                     containerColor = palette.primary,
                     contentColor = palette.onPrimary,
                 ),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                modifier = Modifier.height(height = DEFAULT_INPUT_HEIGHT),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
@@ -87,7 +88,7 @@ internal fun DeeplinksTesterBar(
                         .padding(end = 4.dp)
                         .size(size = 16.dp),
                 )
-                Text(text = "Launch", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(text = stringResource(id = R.string.apptrace_launch), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

@@ -1,7 +1,9 @@
 package com.apptrace.core.ui.common
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -16,7 +18,7 @@ fun DeleteConfirmBottomSheet(
     title: String,
     message: String,
     palette: AppTracePalette,
-    confirmLabel: String = "Delete",
+    confirmLabel: String = stringResource(id = R.string.apptrace_studio_delete),
     onConfirm: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
@@ -26,7 +28,7 @@ fun DeleteConfirmBottomSheet(
         palette = palette,
         primaryLabel = confirmLabel,
         onPrimaryClick = onConfirm,
-        secondaryLabel = "Cancel",
+        secondaryLabel = stringResource(id = R.string.apptrace_cancel),
         useErrorButtonColor = true,
         onDismissRequest = onDismissRequest,
     )

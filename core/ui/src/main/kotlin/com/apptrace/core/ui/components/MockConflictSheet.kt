@@ -10,12 +10,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.extensions.equalsIgnoreCase
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonWarningBottomSheet
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -56,13 +58,13 @@ fun MockConflictBottomSheet(
     onDismissRequest: () -> Unit,
 ) {
     CommonWarningBottomSheet(
-        title = "Only one mock can be active",
-        subtitle = "Only one mocked response can be sent per endpoint at a time.",
-        message = "Enabling this mock will disable the currently active mock for the same endpoint:",
+        title = stringResource(id = R.string.apptrace_mock_conflict_title),
+        subtitle = stringResource(id = R.string.apptrace_mock_conflict_subtitle),
+        message = stringResource(id = R.string.apptrace_mock_conflict_body),
         palette = palette,
-        primaryLabel = "Switch mock",
+        primaryLabel = stringResource(id = R.string.apptrace_mock_conflict_switch),
         onPrimaryClick = onSwitchToTarget,
-        secondaryLabel = "Cancel",
+        secondaryLabel = stringResource(id = R.string.apptrace_cancel),
         onDismissRequest = onDismissRequest,
         extraContent = {
             Column(
@@ -84,7 +86,7 @@ fun MockConflictBottomSheet(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                         ) {
                             Text(
-                                text = "CURRENTLY ACTIVE • HTTP ${active.statusCode}",
+                                text = stringResource(id = R.string.apptrace_mock_conflict_current_label, active.statusCode),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = palette.warning,
@@ -113,7 +115,7 @@ fun MockConflictBottomSheet(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     ) {
                         Text(
-                            text = "REPLACE WITH • HTTP ${targetRule.statusCode}",
+                            text = stringResource(id = R.string.apptrace_mock_conflict_replace_label, targetRule.statusCode),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = palette.primary,
