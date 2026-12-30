@@ -10,6 +10,7 @@ import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.Locale
 import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -186,7 +187,7 @@ object ActivityLifecycleTracker {
                 id = nextId.getAndIncrement(),
                 activityName = clean.substringAfterLast('.').ifBlank { clean },
                 fullName = clean,
-                event = event.uppercase(),
+                event = event.uppercase(Locale.US),
                 timestampMillis = timestampMillis,
                 durationMs = durationMs,
                 kind = LifecycleEventEntry.KIND_SCREEN,

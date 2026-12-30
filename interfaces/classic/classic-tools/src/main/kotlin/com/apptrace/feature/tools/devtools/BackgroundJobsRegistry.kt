@@ -110,7 +110,7 @@ object BackgroundJobsRegistry {
         )
     }
 
-    internal fun mapWorkStateName(stateName: String?): BackgroundJobStatus = when (stateName?.uppercase()) {
+    internal fun mapWorkStateName(stateName: String?): BackgroundJobStatus = when (stateName?.uppercase(Locale.US)) {
         "RUNNING" -> BackgroundJobStatus.RUNNING
         "SUCCEEDED" -> BackgroundJobStatus.SUCCEEDED
         "FAILED" -> BackgroundJobStatus.FAILED

@@ -2,6 +2,7 @@ package com.apptrace.feature.feed.util
 
 import com.apptrace.domain.model.TraceEventType
 import com.apptrace.feature.inspector.mvi.UnifiedFeedItem
+import java.util.Locale
 
 /**
  * Grouped representation of matching [UnifiedFeedItem]s (same HTTP endpoint, event name,
@@ -59,7 +60,7 @@ fun groupFeedItems(
                     .filterIsInstance<UnifiedFeedItem.Network>()
                     .mapNotNull { it.log.statusCode?.toString() ?: if (it.log.error != null) "ERR" else null }
                     .distinct()
-                    .take(n = 2)
+                    .take(2)
                 val secondaryLabel = when {
                     statusCodes.size == 1 && latest.log.statusCode == 200 -> "200 OK"
                     statusCodes.isNotEmpty() -> statusCodes.joinToString(separator = " / ")
@@ -75,8 +76,8 @@ fun groupFeedItems(
                 }
                 FeedGroup(
                     key = key,
-                    badge = latest.log.method.uppercase(),
-                    title = "${latest.log.method.uppercase()} $path",
+                    badge = latest.log.method.uppercase(Locale.US),
+                    title = "${latest.log.method.uppercase(Locale.US)} $path",
                     subtitle = "Latest: $statusText$durText",
                     items = list,
                     isError = hasError,
@@ -140,17 +141,17 @@ private fun isGroupingEnabledFor(
 
 internal fun feedGroupKey(item: UnifiedFeedItem): String = when (item) {
     is UnifiedFeedItem.Network -> {
-        val path = normalizedEndpointPath(url = item.log.url).lowercase()
-        "NET:${item.log.method.uppercase()}:$path"
+        val path = normalizedEndpointPath(url = item.log.url).lowercase(Locale.US)
+        "NET:${item.log.method.uppercase(Locale.US)}:$path"
     }
 
     is UnifiedFeedItem.Event -> {
         val event = item.event
-        val title = event.title.trim().lowercase()
+        val title = event.title.trim().lowercase(Locale.US)
         when (event.type) {
             TraceEventType.CRASH -> "CRASH:$title"
             TraceEventType.ANR -> "ANR:$title"
-            TraceEventType.EVENT -> "EVT:$title:${event.meta.trim().lowercase()}"
+            TraceEventType.EVENT -> "EVT:$title:${event.meta.trim().lowercase(Locale.US)}"
         }
     }
 }

@@ -208,7 +208,7 @@ object LogcatParser {
                 entry.message.contains(other = q, ignoreCase = true)
             if (!queryOk) return@forEach
             counts["ALL"] = (counts["ALL"] ?: 0) + 1
-            val bucket = when (entry.level.uppercase()) {
+            val bucket = when (entry.level.uppercase(java.util.Locale.US)) {
                 "A", "F", "E" -> "E"
                 "W" -> "W"
                 "I" -> "I"

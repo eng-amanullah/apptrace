@@ -2,6 +2,7 @@ package com.apptrace.feature.curl.data
 
 import com.apptrace.core.network.CurlParser
 import java.net.URI
+import java.util.Locale
 
 internal data class CurlEndpointGroup(
     val key: String,
@@ -24,7 +25,7 @@ internal fun groupCurlRequestsByEndpoint(
             endpointLabels[key] = "Unrecognized cURL"
         } else {
             val endpoint = normalizeCurlEndpoint(parsed.url)
-            val key = parsed.method.uppercase() + " " + endpoint
+            val key = parsed.method.uppercase(Locale.US) + " " + endpoint
             grouped.getOrPut(key) { mutableListOf() }.add(request)
             endpointLabels[key] = key
         }
@@ -43,9 +44,9 @@ private fun normalizeCurlEndpoint(url: String): String =
     runCatching {
         val uri = URI(url)
         buildString {
-            append(uri.scheme?.lowercase() ?: "http")
+            append(uri.scheme?.lowercase(Locale.US) ?: "http")
             append("://")
-            append(uri.host?.lowercase() ?: uri.rawAuthority.orEmpty())
+            append(uri.host?.lowercase(Locale.US) ?: uri.rawAuthority.orEmpty())
             if (uri.port != -1) append(":").append(uri.port)
             append(uri.rawPath?.ifBlank { "/" } ?: "/")
         }
