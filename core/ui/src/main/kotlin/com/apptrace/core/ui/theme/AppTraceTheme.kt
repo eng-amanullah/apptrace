@@ -67,7 +67,7 @@ data class AppTracePalette(
         AppTraceTone.ERROR -> errorSoft
     }
 
-    fun methodColor(method: String): Color = when (method.uppercase()) {
+    fun methodColor(method: String): Color = when (method.uppercase(java.util.Locale.US)) {
         "GET" -> info
         "POST" -> success
         "PUT", "PATCH" -> warning

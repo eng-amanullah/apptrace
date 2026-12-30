@@ -147,7 +147,7 @@ fun DeviceStudioVisitHistorySheet(
             "profiler" -> "Profiler"
             "lifecycle" -> "Lifecycle Screens"
             "recomposition" -> "Compose Invocations"
-            else -> toolKey.replaceFirstChar { it.uppercase() }
+            else -> toolKey.replaceFirstChar { it.uppercase(java.util.Locale.US) }
         }
     }
 

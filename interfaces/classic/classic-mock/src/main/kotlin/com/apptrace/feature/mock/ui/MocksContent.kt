@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -229,7 +229,7 @@ fun MocksContent(
                             }
                             if (multiRuleGroups.isNotEmpty()) {
                                 val anyExpanded = multiRuleGroups.any { group ->
-                                    val key = group.first().pathPattern.trim().lowercase()
+                                    val key = group.first().pathPattern.trim().lowercase(java.util.Locale.US)
                                     expandedOverrides[key] ?: group.any { it.enabled }
                                 }
                                 CommonStripIconButton(
@@ -246,7 +246,7 @@ fun MocksContent(
                                     onClick = {
                                         val expandTarget = !anyExpanded
                                         multiRuleGroups.forEach { group ->
-                                            val key = group.first().pathPattern.trim().lowercase()
+                                            val key = group.first().pathPattern.trim().lowercase(java.util.Locale.US)
                                             expandedOverrides[key] = expandTarget
                                         }
                                     },
@@ -292,17 +292,17 @@ fun MocksContent(
                     )
                 }
             } else {
-                items(
+                itemsIndexed(
                     items = pagedGroups,
-                    key = { group ->
+                    key = { index, group ->
                         if (groupByEndpoint) {
-                            group.first().pathPattern.trim().lowercase()
+                            "${group.firstOrNull()?.pathPattern?.trim()?.lowercase(java.util.Locale.US)}_${index}"
                         } else {
-                            "rule_${group.first().id}"
+                            "rule_${group.firstOrNull()?.id ?: index}"
                         }
                     },
-                ) { group ->
-                    val groupKey = group.first().pathPattern.trim().lowercase()
+                ) { _, group ->
+                    val groupKey = group.firstOrNull()?.pathPattern?.trim()?.lowercase(java.util.Locale.US).orEmpty()
                     val endpointPath = group.first().pathPattern.trim()
                     val groupActiveCount = group.count { it.enabled }
                     val hasActiveRule = groupActiveCount > 0

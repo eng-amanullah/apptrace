@@ -132,7 +132,7 @@ class NetworkDetailViewModel : ViewModel() {
         onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         val normalizedHeaders = log.responseHeaders
-            .mapKeys { entry -> entry.key.trim().lowercase() }
+            .mapKeys { entry -> entry.key.trim().lowercase(java.util.Locale.US) }
             .filterKeys { key -> key.isNotEmpty() }
             .ifEmpty {
                 mapOf(AppTraceConstants.HEADER_CONTENT_TYPE to (log.contentType ?: AppTraceConstants.MIME_JSON))

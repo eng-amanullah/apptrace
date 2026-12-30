@@ -53,7 +53,7 @@ object HarFormatter {
                                 dateFormat.format(Date(log.requestTimeMillis))
                             )
                             put("time", log.durationMs ?: 0L)
-                            val httpVersion = when (log.protocol?.lowercase()) {
+                            val httpVersion = when (log.protocol?.lowercase(Locale.US)) {
                                 "h2", "http/2" -> "HTTP/2.0"
                                 "http/1.0" -> "HTTP/1.0"
                                 else -> "HTTP/1.1"

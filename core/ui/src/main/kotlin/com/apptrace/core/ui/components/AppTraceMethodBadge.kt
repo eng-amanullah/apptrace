@@ -19,7 +19,7 @@ fun AppTraceMethodBadge(
     palette: AppTracePalette,
     modifier: Modifier = Modifier,
 ) {
-    val upper = method.uppercase()
+    val upper = method.uppercase(java.util.Locale.US)
     val color = palette.methodColor(upper)
     val opaqueBg = color.copy(alpha = if (palette.isDark) 0.22F else 0.14F)
         .compositeOver(background = palette.surface)

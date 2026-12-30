@@ -125,7 +125,7 @@ internal fun isReplayFormChanged(
     isLargeBody: Boolean,
     useOriginalLargeBody: Boolean,
 ): Boolean {
-    if (currentMethod != originalMethod.uppercase()) return true
+    if (currentMethod != originalMethod.uppercase(java.util.Locale.US)) return true
     if (currentUrl != originalUrl) return true
     if (useOriginalLargeBody != isLargeBody) return true
     val expectedBody = if (isLargeBody) "" else originalBody.orEmpty()
@@ -187,10 +187,10 @@ internal fun ReplayTabContent(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val methodOptions = remember(key1 = log.method) {
-        val current = log.method.uppercase()
+        val current = log.method.uppercase(java.util.Locale.US)
         if (current in HTTP_METHODS) HTTP_METHODS else listOf(current) + HTTP_METHODS
     }
-    var method by remember(key1 = log.id) { mutableStateOf(value = log.method.uppercase()) }
+    var method by remember(key1 = log.id) { mutableStateOf(value = log.method.uppercase(java.util.Locale.US)) }
     var url by remember(key1 = log.id) { mutableStateOf(value = log.url) }
 
     // Structured Header Rows
@@ -302,7 +302,7 @@ internal fun ReplayTabContent(
                 }
                 OutlinedButton(
                     onClick = {
-                        method = log.method.uppercase()
+                        method = log.method.uppercase(java.util.Locale.US)
                         url = log.url
                         editableHeaders.clear()
                         log.requestHeaders.entries.forEach { (k, v) ->

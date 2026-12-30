@@ -1,6 +1,7 @@
 package com.apptrace.core.config
 
 import com.apptrace.core.common.constants.AppTraceConstants
+import java.util.Locale
 import com.apptrace.core.common.extensions.redactJsonFields
 import com.apptrace.core.common.extensions.redactKeysCaseInsensitive
 import com.apptrace.core.common.extensions.redactQueryParams
@@ -90,6 +91,6 @@ object AnalyticsIntegrations {
         CLEVERTAP -> "clevertap"
         BRAZE -> "braze"
         MOENGAGE -> "moengage"
-        else -> metaLabel.lowercase().replace(" ", "_")
+        else -> metaLabel.lowercase(Locale.US).replace(" ", "_")
     }
 }

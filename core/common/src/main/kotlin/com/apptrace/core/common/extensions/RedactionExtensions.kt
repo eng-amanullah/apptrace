@@ -1,6 +1,7 @@
 package com.apptrace.core.common.extensions
 
 import com.apptrace.core.common.constants.AppTraceConstants
+import java.util.Locale
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -27,13 +28,13 @@ fun String.redactQueryParams(
 
     val baseUrl = substring(0, queryStart + 1)
     val queryString = substring(queryStart + 1)
-    val loweredKeys = keysToRedact.map { it.lowercase() }.toSet()
+    val loweredKeys = keysToRedact.map { it.lowercase(Locale.US) }.toSet()
 
     val redactedQuery = queryString.split('&').joinToString("&") { param ->
         val eqIndex = param.indexOf('=')
         if (eqIndex > 0) {
             val key = param.substring(0, eqIndex)
-            if (key.lowercase() in loweredKeys) {
+            if (key.lowercase(Locale.US) in loweredKeys) {
                 "$key=$placeholder"
             } else {
                 param
@@ -56,7 +57,7 @@ fun String?.redactJsonFields(
     placeholder: String = AppTraceConstants.REDACTED_PLACEHOLDER,
 ): String? {
     if (isNullOrBlank() || fieldsToRedact.isEmpty() || !isJsonCandidate()) return this
-    val loweredFields = fieldsToRedact.map { it.lowercase() }.toSet()
+    val loweredFields = fieldsToRedact.map { it.lowercase(Locale.US) }.toSet()
 
     return runCatching {
         val element = jsonLenient.parseToJsonElement(this)
@@ -73,7 +74,7 @@ private fun redactJsonElement(
         is JsonObject -> {
             val newMap = mutableMapOf<String, JsonElement>()
             for ((key, value) in element) {
-                if (key.lowercase() in loweredFields) {
+                if (key.lowercase(Locale.US) in loweredFields) {
                     newMap[key] = JsonPrimitive(placeholder)
                 } else {
                     newMap[key] = redactJsonElement(value, loweredFields, placeholder)

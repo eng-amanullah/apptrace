@@ -44,7 +44,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         val islandModeName = prefs.getString(KEY_DYNAMIC_ISLAND_MODE, DynamicIslandMode.AUTO.name)
         val interfaceId = prefs.getString(KEY_INTERFACE_STYLE, AppTraceConstants.DEFAULT_INTERFACE_ID)
             ?.trim()
-            ?.lowercase()
+            ?.lowercase(java.util.Locale.US)
             ?.ifEmpty { null }
             ?: AppTraceConstants.DEFAULT_INTERFACE_ID
 
@@ -115,7 +115,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
                 .putString(KEY_DOCK, s.bubbleDockPosition.name)
                 .putBoolean(KEY_DYNAMIC_ISLAND_ENABLED, s.dynamicIslandEnabled)
                 .putString(KEY_DYNAMIC_ISLAND_MODE, s.dynamicIslandMode.name)
-                .putString(KEY_INTERFACE_STYLE, s.interfaceId.trim().lowercase())
+                .putString(KEY_INTERFACE_STYLE, s.interfaceId.trim().lowercase(java.util.Locale.US))
         }
     }
 

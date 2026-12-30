@@ -212,8 +212,8 @@ private fun AnnotatedString.Builder.appendHighlighted(
         pop()
         return
     }
-    val lowerText = text.lowercase()
-    val lowerQuery = cleanQuery.lowercase()
+    val lowerText = text.lowercase(java.util.Locale.US)
+    val lowerQuery = cleanQuery.lowercase(java.util.Locale.US)
     var cursor = 0
     while (cursor < text.length) {
         val hit = lowerText.indexOf(lowerQuery, startIndex = cursor)

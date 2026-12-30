@@ -23,7 +23,7 @@ object AppFileBrowser {
     fun listEntries(dir: File): List<AppFileEntry> {
         if (!dir.exists() || !dir.isDirectory) return emptyList()
         return dir.listFiles().orEmpty()
-            .sortedWith(compareByDescending<File> { it.isDirectory }.thenBy { it.name.lowercase() })
+            .sortedWith(compareByDescending<File> { it.isDirectory }.thenBy { it.name.lowercase(java.util.Locale.US) })
             .map { file ->
                 AppFileEntry(
                     name = file.name,

@@ -35,7 +35,7 @@ object DeeplinkExtractor {
                 .removeSuffix("\"")
                 .removeSuffix("'")
             if (clean.length > 5 && seenUrls.add(clean)) {
-                val scheme = if (clean.contains("://")) clean.substringBefore("://").lowercase() else "url"
+                val scheme = if (clean.contains("://")) clean.substringBefore("://").lowercase(java.util.Locale.US) else "url"
                 result.add(DetectedDeeplink(url = clean, scheme = scheme, source = source))
             }
             return result.size < maxResults

@@ -174,7 +174,7 @@ class AndroidLocalDbScanner(
         name.endsWith("-wal") || name.endsWith("-shm") || name.endsWith("-journal")
 
     private fun isSensitiveName(name: String): Boolean {
-        val lower = name.lowercase()
+        val lower = name.lowercase(java.util.Locale.US)
         return lower.contains("secure") ||
             lower.contains("secret") ||
             lower.contains("token") ||

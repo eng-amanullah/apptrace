@@ -38,7 +38,7 @@ object CurlParser {
                 "-X", "--request" -> {
                     val next = tokens.getOrNull(index = i + 1)
                     if (next != null) {
-                        method = next.uppercase()
+                        method = next.uppercase(java.util.Locale.US)
                         i += 2
                         continue
                     }

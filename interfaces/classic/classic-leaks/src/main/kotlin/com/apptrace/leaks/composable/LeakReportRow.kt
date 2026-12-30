@@ -183,7 +183,7 @@ fun LeakReportRow(
 }
 
 private fun getFixHintForLeak(report: LeakReport): String {
-    val name = report.className.lowercase()
+    val name = report.className.lowercase(java.util.Locale.US)
     return when {
         name.endsWith("activity") ->
             "Unregister broadcast receivers, location/sensor listeners, and static view references in onDestroy(). Ensure async CoroutineScope/Handler callbacks do not outlive Activity."

@@ -1,6 +1,7 @@
 package com.apptrace.core.common.extensions
 
 import com.apptrace.core.common.constants.AppTraceConstants
+import java.util.Locale
 
 /**
  * Returns a copy of this map with any keys present in [keysToRedact]
@@ -11,8 +12,8 @@ fun Map<String, String>.redactKeysCaseInsensitive(
     placeholder: String = AppTraceConstants.REDACTED_PLACEHOLDER,
 ): Map<String, String> {
     if (keysToRedact.isEmpty()) return toMap()
-    val lowered = keysToRedact.map { it.lowercase() }.toSet()
+    val lowered = keysToRedact.map { it.lowercase(Locale.US) }.toSet()
     return mapValues { (key, value) ->
-        if (key.lowercase() in lowered) placeholder else value
+        if (key.lowercase(Locale.US) in lowered) placeholder else value
     }
 }

@@ -40,7 +40,7 @@ fun SimpleLogRowCard(
     onToggleExpand: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (levelLabelRes, badgeBg, badgeFg) = when (entry.level.uppercase()) {
+    val (levelLabelRes, badgeBg, badgeFg) = when (entry.level.uppercase(java.util.Locale.US)) {
         "E", "A", "F" -> Triple(R.string.apptrace_simple_log_level_error, palette.errorSoft, palette.onErrorSoft)
         "W" -> Triple(R.string.apptrace_simple_log_level_warn, palette.warningSoft, palette.warning)
         "I" -> Triple(R.string.apptrace_simple_log_level_info, palette.primaryTint, palette.onPrimaryTint)

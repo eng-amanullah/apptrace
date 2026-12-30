@@ -185,7 +185,7 @@ internal fun BiometricLockGateContent(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = stringResource(id = R.string.apptrace_lock_gate_enrolled_title).uppercase(),
+                            text = stringResource(id = R.string.apptrace_lock_gate_enrolled_title).uppercase(java.util.Locale.US),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 0.6.sp,

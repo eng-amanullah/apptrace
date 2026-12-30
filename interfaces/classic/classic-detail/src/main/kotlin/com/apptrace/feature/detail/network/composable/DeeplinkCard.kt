@@ -116,7 +116,7 @@ internal fun DeeplinkCard(
                     color = badgeBg,
                 ) {
                     Text(
-                        text = "${deeplink.scheme.lowercase()}://",
+                        text = "${deeplink.scheme.lowercase(java.util.Locale.US)}://",
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
                         fontFamily = FontFamily.Monospace,

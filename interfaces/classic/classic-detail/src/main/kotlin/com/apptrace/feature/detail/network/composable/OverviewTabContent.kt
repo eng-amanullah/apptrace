@@ -328,8 +328,8 @@ fun LazyListScope.overviewTabContent(
 
     item {
         val traceHeaders = (log.requestHeaders.entries + log.responseHeaders.entries)
-            .filter { it.key.lowercase() in AppTraceConstants.CORRELATION_HEADER_KEYS }
-            .distinctBy { it.key.lowercase() to it.value }
+            .filter { it.key.lowercase(java.util.Locale.US) in AppTraceConstants.CORRELATION_HEADER_KEYS }
+            .distinctBy { it.key.lowercase(java.util.Locale.US) to it.value }
 
         CommonCard(
             title = stringResource(id = R.string.apptrace_detail_connection_title),

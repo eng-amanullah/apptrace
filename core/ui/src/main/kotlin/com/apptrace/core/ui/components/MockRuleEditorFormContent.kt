@@ -103,7 +103,7 @@ class MockRuleEditorFormState internal constructor(
     fun toRule(existingRule: MockRule?): MockRule {
         val normalizedHeaders = headers
             .map { entry ->
-                entry.key.trim().lowercase() to entry.value.trim()
+                entry.key.trim().lowercase(java.util.Locale.US) to entry.value.trim()
             }
             .filter { (key, _) -> key.isNotEmpty() }
             .associate { (key, value) -> key to value }
@@ -112,7 +112,7 @@ class MockRuleEditorFormState internal constructor(
             }
         return MockRule(
             id = existingRule?.id ?: UUID.randomUUID().toString(),
-            method = method.value.trim().uppercase().ifEmpty { "GET" },
+            method = method.value.trim().uppercase(java.util.Locale.US).ifEmpty { "GET" },
             pathPattern = pattern.value.trim().ifEmpty { "/" },
             statusCode = status.value.trim().toIntOrNull() ?: 200,
             delayMs = delay.value.trim().toLongOrNull()?.coerceAtLeast(0L) ?: 0L,
