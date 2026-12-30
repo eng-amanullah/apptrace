@@ -299,6 +299,11 @@ AppTrace.trackRecomposition(name = "ProductCard", tag = "Home")
 AppTrace.watchLeak(target, reason = "View detached")
 AppTrace.recordScreen(name = "HomeScreen", event = "RESUMED")
 
+// Register custom crash listener to export crashes to external monitoring services
+AppTrace.setOnCrashListener { throwable, event ->
+    Log.e("MyApp", "Crash recorded: ${event.title}", throwable)
+}
+
 AppTrace.addMockRule(rule)
 AppTrace.toggleMockRule(rule.id)
 AppTrace.removeMockRule(rule.id)
@@ -311,6 +316,36 @@ AppTrace.requestNotificationPermission(activity)
 AppTrace.refreshNotification()
 AppTrace.pruneExpiredLogs()
 AppTrace.clearAll()
+```
+
+### Custom Crash Listener API
+
+Host applications can register an `AppTraceCrashListener` callback to receive live crash events captured automatically by AppTrace's uncaught exception handler or logged manually via `AppTrace.logCrash()`. This enables forwarding crash details and formatted stack traces to custom backend APIs or external error tracking services:
+
+**Kotlin:**
+```kotlin
+import com.apptrace.domain.listener.AppTraceCrashListener
+
+// Dynamic runtime registration
+AppTrace.setOnCrashListener { throwable, event ->
+    // Access structured TraceEvent (event.title, event.subtitle, event.stackTrace, event.timestampMillis)
+    CustomCrashReporter.send(throwable = throwable, stackTrace = event.stackTrace)
+}
+
+// Or pass via AppTrace.init()
+AppTrace.init(
+    context = applicationContext,
+    onCrashListener = AppTraceCrashListener { throwable, event ->
+        // Handle crash event
+    }
+)
+```
+
+**Java:**
+```java
+AppTrace.INSTANCE.setOnCrashListener((throwable, event) -> {
+    System.err.println("Crash captured: " + event.getTitle());
+});
 ```
 
 ### Optional Tools Hooks
