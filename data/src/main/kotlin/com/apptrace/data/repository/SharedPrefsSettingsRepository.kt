@@ -77,7 +77,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             groupCurlItemsEnabled = prefs.getBoolean(KEY_GROUP_CURL_ITEMS, false),
             bubbleDockPosition = BubbleDockPosition.entries.firstOrNull { it.name == dockName }
                 ?: BubbleDockPosition.BOTTOM_RIGHT,
-            dynamicIslandEnabled = prefs.getBoolean(KEY_DYNAMIC_ISLAND_ENABLED, true),
+            dynamicIslandEnabled = prefs.getBoolean(KEY_DYNAMIC_ISLAND_ENABLED, false),
             dynamicIslandMode = DynamicIslandMode.entries.firstOrNull { it.name == islandModeName }
                 ?: DynamicIslandMode.AUTO,
             interfaceId = interfaceId,

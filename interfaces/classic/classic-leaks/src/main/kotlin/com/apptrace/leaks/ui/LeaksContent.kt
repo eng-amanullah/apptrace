@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
@@ -272,10 +273,12 @@ fun LeaksContent(
                         ),
                 ) {
                         if (groupEnabled) {
-                            items(
+                            itemsIndexed(
                                 items = groupedLeaks,
-                                key = { it.key },
-                            ) { (className, reports) ->
+                                key = { index, groupEntry -> "${groupEntry.key}_${groupEntry.value.firstOrNull()?.id ?: index}" },
+                            ) { _, groupEntry ->
+                                val className = groupEntry.key
+                                val reports = groupEntry.value
                                 if (reports.size > 1) {
                                     val isExpanded = expandedGroups[className] ?: false
                                     LeakGroupCard(
@@ -293,7 +296,7 @@ fun LeaksContent(
                                         },
                                     )
                                 } else {
-                                    val report = reports.first()
+                                    val report = reports.firstOrNull() ?: return@itemsIndexed
                                     LeakReportRow(
                                         report = report,
                                         palette = palette,

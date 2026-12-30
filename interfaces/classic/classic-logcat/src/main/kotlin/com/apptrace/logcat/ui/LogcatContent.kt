@@ -305,7 +305,7 @@ fun LogcatContent(
                         if (groupEnabled) {
                             itemsIndexed(
                                 items = groupedEntries,
-                                key = { _, pair -> pair.key },
+                                key = { index, pair -> "${pair.key}_${pair.value.firstOrNull()?.raw?.hashCode() ?: index}" },
                             ) { _, (tag, groupList) ->
                                 if (groupList.size > 1) {
                                     val isExpanded = expandedGroups[tag] ?: false

@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -460,10 +460,10 @@ fun SimpleLiveStreamScreen(
                     }
                 }
             } else if (groupedMode) {
-                items(
+                itemsIndexed(
                     items = groupedItems,
-                    key = { it.key },
-                ) { group ->
+                    key = { index, group -> "${group.key}_${group.items.firstOrNull()?.id ?: index}" },
+                ) { _, group ->
                     val isExpanded = expandedGroups[group.key] == true
                     SimpleEndpointGroupCard(
                         group = group,
@@ -475,10 +475,10 @@ fun SimpleLiveStreamScreen(
                     )
                 }
             } else {
-                items(
+                itemsIndexed(
                     items = filteredItems,
-                    key = { it.id },
-                ) { item ->
+                    key = { index, item -> "${item.id}_$index" },
+                ) { _, item ->
                     val isExpanded = expandedCards[item.id] == true
                     SimpleFeedCard(
                         item = item,

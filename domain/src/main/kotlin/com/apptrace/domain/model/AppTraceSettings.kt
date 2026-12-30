@@ -93,7 +93,7 @@ data class AppTraceSettings(
     val bubbleDockPosition: BubbleDockPosition = BubbleDockPosition.BOTTOM_RIGHT,
     val actionItemPosition: ItemPosition = ItemPosition.CENTER,
     val networkSimulationMode: NetworkSimulationMode = NetworkSimulationMode.NONE,
-    val dynamicIslandEnabled: Boolean = true,
+    val dynamicIslandEnabled: Boolean = false,
     val dynamicIslandMode: DynamicIslandMode = DynamicIslandMode.AUTO,
     val interfaceId: String = AppTraceConstants.DEFAULT_INTERFACE_ID,
 )

@@ -265,7 +265,7 @@ class AppTraceDataTest {
         assertEquals(false, settings.settings.value.groupRecompositionItemsEnabled)
         assertEquals(false, settings.settings.value.groupLeaksItemsEnabled)
         assertEquals(false, settings.settings.value.groupLogcatItemsEnabled)
-        assertEquals(true, settings.settings.value.dynamicIslandEnabled)
+        assertEquals(false, settings.settings.value.dynamicIslandEnabled)
         assertEquals(DynamicIslandMode.AUTO, settings.settings.value.dynamicIslandMode)
         assertEquals(AppTraceConstants.DEFAULT_INTERFACE_ID, settings.settings.value.interfaceId)
         settings.update {
@@ -282,7 +282,7 @@ class AppTraceDataTest {
                 groupRecompositionItemsEnabled = true,
                 groupLeaksItemsEnabled = true,
                 groupLogcatItemsEnabled = true,
-                dynamicIslandEnabled = false,
+                dynamicIslandEnabled = true,
                 dynamicIslandMode = DynamicIslandMode.ACCESSIBILITY_OVERLAY_ONLY,
                 interfaceId = "simple",
             )
@@ -299,7 +299,7 @@ class AppTraceDataTest {
         assertEquals(true, settings.settings.value.groupRecompositionItemsEnabled)
         assertEquals(true, settings.settings.value.groupLeaksItemsEnabled)
         assertEquals(true, settings.settings.value.groupLogcatItemsEnabled)
-        assertEquals(false, settings.settings.value.dynamicIslandEnabled)
+        assertEquals(true, settings.settings.value.dynamicIslandEnabled)
         assertEquals(DynamicIslandMode.ACCESSIBILITY_OVERLAY_ONLY, settings.settings.value.dynamicIslandMode)
         assertEquals("simple", settings.settings.value.interfaceId)
     }

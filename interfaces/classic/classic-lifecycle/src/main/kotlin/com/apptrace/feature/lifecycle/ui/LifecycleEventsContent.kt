@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
@@ -36,17 +36,17 @@ import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonStripIconButton
 import com.apptrace.core.ui.common.CommonSummaryBar
-import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
+import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.scrollbar.verticalLazyScrollbar
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
-import com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker
-import com.apptrace.feature.lifecycle.tracker.LifecycleEventEntry
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
+import com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker
+import com.apptrace.feature.lifecycle.tracker.LifecycleEventEntry
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -77,7 +77,10 @@ fun LifecycleEventsScreen(
     if (showClearConfirm) {
         DeleteConfirmBottomSheet(
             title = stringResource(id = R.string.apptrace_studio_lifecycle_clear_title),
-            message = stringResource(id = R.string.apptrace_studio_lifecycle_clear_message, entries.size),
+            message = stringResource(
+                id = R.string.apptrace_studio_lifecycle_clear_message,
+                entries.size
+            ),
             palette = palette,
             confirmLabel = stringResource(id = R.string.apptrace_studio_clear),
             onConfirm = {
@@ -121,9 +124,9 @@ fun LifecycleEventsContent(
         entries.filter { entry ->
             val stateOk = (activeEvent == "ALL") || (entry.event == activeEvent)
             val queryOk = q.isEmpty() ||
-                entry.activityName.containsIgnoreCase(other = q) ||
-                entry.fullName.containsIgnoreCase(other = q) ||
-                entry.event.containsIgnoreCase(other = q)
+                    entry.activityName.containsIgnoreCase(other = q) ||
+                    entry.fullName.containsIgnoreCase(other = q) ||
+                    entry.event.containsIgnoreCase(other = q)
             stateOk && queryOk
         }
     }
@@ -150,105 +153,110 @@ fun LifecycleEventsContent(
     ) {
         Column(
             modifier = Modifier
-            .fillMaxSize()
-            .background(color = palette.surface),
-    ) {
-        LifecycleFilterRow(
-            events = events,
-            activeEvent = activeEvent,
-            listState = chipRowState,
-            palette = palette,
-            eventCount = { event -> countsByEvent[event] ?: 0 },
-            onSelectEvent = { event -> activeEvent = event },
-        )
-
-        if (filtered.isNotEmpty()) {
-            CommonSummaryBar(
-                title = stringResource(id = R.string.apptrace_studio_lifecycle_count, filtered.size),
+                .fillMaxSize()
+                .background(color = palette.surface),
+        ) {
+            LifecycleFilterRow(
+                events = events,
+                activeEvent = activeEvent,
+                listState = chipRowState,
                 palette = palette,
-                verticalPadding = 4.dp,
-                trailing = {
-                    if (groupEnabled && multiItemGroupKeys.isNotEmpty()) {
-                        val anyExpanded = multiItemGroupKeys.any { expandedGroups[it] == true }
-                        CommonStripIconButton(
-                            icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
-                            contentDescription = stringResource(
-                                id = if (anyExpanded) {
-                                    R.string.apptrace_feed_collapse_all
-                                } else {
-                                    R.string.apptrace_feed_expand_all
-                                },
-                            ),
-                            active = false,
-                            palette = palette,
-                            onClick = {
-                                val expandTarget = !anyExpanded
-                                multiItemGroupKeys.forEach { key ->
-                                    expandedGroups[key] = expandTarget
-                                }
-                            },
-                        )
-                    }
-                    CommonStripIconButton(
-                        icon = Icons.Rounded.Layers,
-                        contentDescription = stringResource(id = R.string.apptrace_feed_toggle_grouped),
-                        active = groupEnabled,
-                        palette = palette,
-                        onClick = {
-                            val target = !groupEnabled
-                            onIntent(
-                                InspectorIntent.UpdateSettings { cur ->
-                                    cur.copy(groupLifecycleItemsEnabled = target)
+                eventCount = { event -> countsByEvent[event] ?: 0 },
+                onSelectEvent = { event -> activeEvent = event },
+            )
+
+            if (filtered.isNotEmpty()) {
+                CommonSummaryBar(
+                    title = stringResource(
+                        id = R.string.apptrace_studio_lifecycle_count,
+                        filtered.size
+                    ),
+                    palette = palette,
+                    verticalPadding = 4.dp,
+                    trailing = {
+                        if (groupEnabled && multiItemGroupKeys.isNotEmpty()) {
+                            val anyExpanded = multiItemGroupKeys.any { expandedGroups[it] == true }
+                            CommonStripIconButton(
+                                icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
+                                contentDescription = stringResource(
+                                    id = if (anyExpanded) {
+                                        R.string.apptrace_feed_collapse_all
+                                    } else {
+                                        R.string.apptrace_feed_expand_all
+                                    },
+                                ),
+                                active = false,
+                                palette = palette,
+                                onClick = {
+                                    val expandTarget = !anyExpanded
+                                    multiItemGroupKeys.forEach { key ->
+                                        expandedGroups[key] = expandTarget
+                                    }
                                 },
                             )
-                        },
-                    )
-                },
-            )
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = palette.outlineVariant.copy(alpha = 0.6f),
-            )
-        }
+                        }
+                        CommonStripIconButton(
+                            icon = Icons.Rounded.Layers,
+                            contentDescription = stringResource(id = R.string.apptrace_feed_toggle_grouped),
+                            active = groupEnabled,
+                            palette = palette,
+                            onClick = {
+                                val target = !groupEnabled
+                                onIntent(
+                                    InspectorIntent.UpdateSettings { cur ->
+                                        cur.copy(groupLifecycleItemsEnabled = target)
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = palette.outlineVariant.copy(alpha = 0.6f),
+                )
+            }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(weight = 1f),
-        ) {
-            if (filtered.isEmpty()) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(all = 24.dp),
-                ) {
-                    CommonEmptyState(
-                        icon = Icons.Rounded.History,
-                        title = stringResource(id = R.string.apptrace_studio_lifecycle_empty_title),
-                        subtitle = stringResource(id = R.string.apptrace_studio_lifecycle_empty_subtitle),
-                        palette = palette,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            } else {
-                val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
-                LazyColumn(
-                    state = listState,
-                    contentPadding = PaddingValues(all = 0.dp),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalLazyScrollbar(
-                            state = listState,
-                            color = palette.primary,
-                            alignEnd = true,
-                        ),
-                ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(weight = 1f),
+            ) {
+                if (filtered.isEmpty()) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(all = 24.dp),
+                    ) {
+                        CommonEmptyState(
+                            icon = Icons.Rounded.History,
+                            title = stringResource(id = R.string.apptrace_studio_lifecycle_empty_title),
+                            subtitle = stringResource(id = R.string.apptrace_studio_lifecycle_empty_subtitle),
+                            palette = palette,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                } else {
+                    val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = PaddingValues(all = 0.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalLazyScrollbar(
+                                state = listState,
+                                color = palette.primary,
+                                alignEnd = true,
+                            ),
+                    ) {
                         if (groupEnabled) {
-                            items(
+                            itemsIndexed(
                                 items = groupedEntries,
-                                key = { it.key },
-                            ) { (key, groupList) ->
+                                key = { index, groupEntry -> "${groupEntry.key}_${groupEntry.value.firstOrNull()?.id ?: index}" },
+                            ) { _, groupEntry ->
+                                val key = groupEntry.key
+                                val groupList = groupEntry.value
                                 if (groupList.size > 1) {
                                     val isExpanded = expandedGroups[key] ?: false
                                     LifecycleGroupCard(
@@ -259,7 +267,8 @@ fun LifecycleEventsContent(
                                         onToggleExpanded = { expandedGroups[key] = !isExpanded },
                                         onEntryClick = { entry -> selectedEntry = entry },
                                         onEntryCopy = { entry ->
-                                            val durationPart = entry.durationMs?.let { " ($it ms)" }.orEmpty()
+                                            val durationPart =
+                                                entry.durationMs?.let { " ($it ms)" }.orEmpty()
                                             onIntent(
                                                 InspectorIntent.CopyText(
                                                     label = entry.activityName,
@@ -269,14 +278,15 @@ fun LifecycleEventsContent(
                                         },
                                     )
                                 } else {
-                                    val entry = groupList.first()
+                                    val entry = groupList.firstOrNull() ?: return@itemsIndexed
                                     LifecycleEventRow(
                                         entry = entry,
                                         formattedTime = timeFormatter.format(Date(entry.timestampMillis)),
                                         palette = palette,
                                         onClick = { selectedEntry = entry },
                                         onCopy = {
-                                            val durationPart = entry.durationMs?.let { " ($it ms)" }.orEmpty()
+                                            val durationPart =
+                                                entry.durationMs?.let { " ($it ms)" }.orEmpty()
                                             onIntent(
                                                 InspectorIntent.CopyText(
                                                     label = entry.activityName,
@@ -289,17 +299,18 @@ fun LifecycleEventsContent(
                                 }
                             }
                         } else {
-                            items(
+                            itemsIndexed(
                                 items = filtered,
-                                key = { it.id },
-                            ) { entry ->
+                                key = { index, entry -> "${entry.id}_$index" },
+                            ) { _, entry ->
                                 LifecycleEventRow(
                                     entry = entry,
                                     formattedTime = timeFormatter.format(Date(entry.timestampMillis)),
                                     palette = palette,
                                     onClick = { selectedEntry = entry },
                                     onCopy = {
-                                        val durationPart = entry.durationMs?.let { " (${it} ms)" }.orEmpty()
+                                        val durationPart =
+                                            entry.durationMs?.let { " (${it} ms)" }.orEmpty()
                                         onIntent(
                                             InspectorIntent.CopyText(
                                                 label = entry.activityName,
@@ -337,12 +348,36 @@ fun LifecycleEventsContent(
 }
 
 private val previewLifecycleEntries = listOf(
-    LifecycleEventEntry(1L, "MainActivity", "com.apptrace.sample.MainActivity", "RESUMED", 1_700_000_002_000L),
-    LifecycleEventEntry(2L, "CheckoutActivity", "com.apptrace.sample.CheckoutActivity", "PAUSED", 1_700_000_001_500L, durationMs = 4_230L),
-    LifecycleEventEntry(3L, "CheckoutActivity", "com.apptrace.sample.CheckoutActivity", "CREATED", 1_699_999_997_200L),
+    LifecycleEventEntry(
+        1L,
+        "MainActivity",
+        "com.apptrace.sample.MainActivity",
+        "RESUMED",
+        1_700_000_002_000L
+    ),
+    LifecycleEventEntry(
+        2L,
+        "CheckoutActivity",
+        "com.apptrace.sample.CheckoutActivity",
+        "PAUSED",
+        1_700_000_001_500L,
+        durationMs = 4_230L
+    ),
+    LifecycleEventEntry(
+        3L,
+        "CheckoutActivity",
+        "com.apptrace.sample.CheckoutActivity",
+        "CREATED",
+        1_699_999_997_200L
+    ),
 )
 
-@Preview(name = "LifecycleEventsContent — Light", showBackground = true, widthDp = 390, heightDp = 640)
+@Preview(
+    name = "LifecycleEventsContent — Light",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 640
+)
 @Composable
 private fun LifecycleEventsLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
@@ -354,7 +389,12 @@ private fun LifecycleEventsLightPreview() {
     }
 }
 
-@Preview(name = "LifecycleEventsContent — Dark", showBackground = true, widthDp = 390, heightDp = 640)
+@Preview(
+    name = "LifecycleEventsContent — Dark",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 640
+)
 @Composable
 private fun LifecycleEventsDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {

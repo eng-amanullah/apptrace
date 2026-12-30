@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Layers
@@ -263,10 +264,12 @@ fun RecompositionContent(
                         ),
                 ) {
                         if (groupEnabled) {
-                            items(
+                            itemsIndexed(
                                 items = groupedEntries,
-                                key = { it.key },
-                            ) { (tag, groupList) ->
+                                key = { index, groupEntry -> "${groupEntry.key}_${groupEntry.value.firstOrNull()?.name ?: index}" },
+                            ) { _, groupEntry ->
+                                val tag = groupEntry.key
+                                val groupList = groupEntry.value
                                 if (groupList.size > 1) {
                                     val isExpanded = expandedGroups[tag] ?: false
                                     RecompositionGroupCard(
@@ -287,7 +290,7 @@ fun RecompositionContent(
                                         },
                                     )
                                 } else {
-                                    val entry = groupList.first()
+                                    val entry = groupList.firstOrNull() ?: return@itemsIndexed
                                     RecompositionRow(
                                         entry = entry,
                                         palette = palette,

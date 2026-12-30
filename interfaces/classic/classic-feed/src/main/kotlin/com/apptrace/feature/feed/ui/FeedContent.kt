@@ -511,10 +511,11 @@ fun FeedContent(
                         if (anyGroupingEnabled) {
                             itemsIndexed(
                                 items = groupedItems,
-                                key = { _, group -> group.key },
+                                key = { index, group -> "${group.key}_${group.items.firstOrNull()?.id ?: index}" },
                             ) { _, group ->
                                 if (!group.isGrouped) {
-                                    when (val single = group.items.first()) {
+                                    val single = group.items.firstOrNull() ?: return@itemsIndexed
+                                    when (single) {
                                         is UnifiedFeedItem.Network -> NetworkFeedCard(
                                             log = single.log,
                                             palette = palette,
@@ -618,7 +619,7 @@ fun FeedContent(
                         } else {
                             itemsIndexed(
                                 items = pagedItems,
-                                key = { _, item -> item.id },
+                                key = { index, item -> "${item.id}_$index" },
                             ) { _, item ->
                                 when (item) {
                                     is UnifiedFeedItem.Network -> NetworkFeedCard(
