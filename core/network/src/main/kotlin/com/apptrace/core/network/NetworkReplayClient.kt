@@ -15,6 +15,9 @@ data class NetworkReplayResult(
     val statusCode: Int? = null,
     val statusMessage: String = "",
     val durationMs: Long = 0L,
+    val responseHeaders: Map<String, String> = emptyMap(),
+    val responseBody: String = "",
+    val responseBytes: Long = 0L,
     val error: String? = null,
 ) {
     val isSuccess: Boolean get() = error == null && statusCode != null
@@ -35,6 +38,7 @@ object NetworkReplayClient {
     @Volatile
     var interceptorProvider: (() -> Interceptor)? = null
 
+    private const val MAX_PREVIEW_BYTES = 256L * 1024L
     private val skipHeaders = setOf("content-length", "host", "accept-encoding")
 
     fun buildRequest(
@@ -98,10 +102,20 @@ object NetworkReplayClient {
             )
             client.newCall(req).execute().use { res ->
                 val elapsed = (System.currentTimeMillis() - start).coerceAtLeast(0L)
+                val headersMap = res.headers.toMultimap()
+                    .mapValues { (_, values) -> values.joinToString(separator = ", ") }
+                val bodyText = runCatching {
+                    res.peekBody(MAX_PREVIEW_BYTES).string()
+                }.getOrDefault(defaultValue = "")
+                val bodyBytes = res.body?.contentLength()?.takeIf { it >= 0L }
+                    ?: bodyText.toByteArray(Charsets.UTF_8).size.toLong()
                 NetworkReplayResult(
                     statusCode = res.code,
                     statusMessage = res.message,
                     durationMs = elapsed,
+                    responseHeaders = headersMap,
+                    responseBody = bodyText,
+                    responseBytes = bodyBytes,
                 )
             }
         }.getOrElse { err ->

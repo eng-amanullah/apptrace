@@ -22,6 +22,9 @@ public class AppTraceJavaConsumerTest {
         AppTrace.INSTANCE.logEvent("java_event", "subtitle", "JavaMeta");
         AppTrace.INSTANCE.logEvent("java_event", "subtitle", "JavaMeta", "details");
 
+        AppTrace.INSTANCE.setOnCrashListener((throwable, event) -> {
+            // Java consumer callback verification
+        });
         AppTrace.INSTANCE.logCrash(new RuntimeException("Java Exception"));
         AppTrace.INSTANCE.logCrash(new RuntimeException("Java Exception"), "sub");
         AppTrace.INSTANCE.logCrash(new RuntimeException("Java Exception"), "sub", "JavaCrash");

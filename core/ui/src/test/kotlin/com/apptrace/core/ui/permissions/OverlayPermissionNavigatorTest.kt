@@ -43,4 +43,22 @@ class OverlayPermissionNavigatorTest {
         assertEquals("OPENED_APP_INFO", OverlayPermissionResult.OPENED_APP_INFO.name)
         assertEquals("OPENED_GENERAL_PERMISSION_LIST", OverlayPermissionResult.OPENED_GENERAL_PERMISSION_LIST.name)
     }
+
+    @Test
+    fun oemRegistry_xiaomiRouteUsesAppPermEditorActionMatchingComponent() {
+        val route = OemNavigationRegistry.resolveRouteFor(
+            manufacturer = "Xiaomi",
+            brand = "Redmi",
+            sdkInt = 36,
+        )
+        assertNotNull(route)
+        assertEquals("xiaomi_hyperos_perm_editor", route?.routeId)
+        assertEquals("miui.intent.action.APP_PERM_EDITOR", route?.intentAction)
+        assertEquals("com.miui.securitycenter", route?.intentPackage)
+        assertEquals(
+            "com.miui.permcenter.permissions.PermissionsEditorActivity",
+            route?.intentComponent,
+        )
+        assertEquals("extra_pkgname", route?.packageExtraKey)
+    }
 }

@@ -3,7 +3,6 @@ package com.apptrace.core.ui.permissions.overlay
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -12,10 +11,13 @@ import com.apptrace.core.ui.common.AppTraceMessageBus
 
 /**
  * Universal Display Over Other Apps permission navigation engine.
- * Coordinates pre-checks, debouncing, verified OEM route resolution, and cascade fallback launching.
+ * Coordinates pre-checks, debouncing, direct app-specific intents, verified OEM routes,
+ * and cascade fallback launching.
  */
 object OverlayPermissionNavigator {
 
+    internal const val ACTION_MANAGE_APP_OVERLAY_PERMISSION: String =
+        "android.settings.MANAGE_APP_OVERLAY_PERMISSION"
     private const val LAUNCH_DEBOUNCE_MS: Long = 1000L
     private var lastLaunchTimeMs: Long = 0L
 
@@ -45,7 +47,15 @@ object OverlayPermissionNavigator {
             AppTraceMessageBus.show(text = instructions, isLong = true)
         }
 
-        // 1. Try verified active OEM route first
+        // 1. Try direct single-app overlay screen where permitted by the OS/ROM.
+        //    (On stock Android 11+ / HyperOS 3 this requires INTERNAL_SYSTEM_WINDOW and throws
+        //    SecurityException, which is caught cleanly so we fall through immediately.)
+        val directAppOverlayIntent = createManageAppOverlayIntent(context)
+        if (tryLaunchIntent(context, directAppOverlayIntent)) {
+            return OverlayPermissionResult.OPENED_STANDARD_APP_PERMISSION
+        }
+
+        // 2. Try verified active OEM specific-app route (e.g. Xiaomi PermissionsEditorActivity).
         val activeOemRoute = OemNavigationRegistry.resolveActiveRoute()
         if (activeOemRoute != null) {
             val oemIntent = createIntentFromRoute(context, activeOemRoute)
@@ -54,25 +64,25 @@ object OverlayPermissionNavigator {
             }
         }
 
-        // 2. Try standard Android package-specific overlay intent
+        // 3. Try standard Android package-specific overlay intent
         val standardPackageIntent = createStandardPackageOverlayIntent(context)
         if (tryLaunchIntent(context, standardPackageIntent)) {
             return OverlayPermissionResult.OPENED_STANDARD_APP_PERMISSION
         }
 
-        // 3. Fallback to host app's App Info settings page directly
+        // 4. Fallback to host app's App Info settings page directly
         val appInfoIntent = createAppInfoIntent(context)
         if (tryLaunchIntent(context, appInfoIntent)) {
             return OverlayPermissionResult.OPENED_APP_INFO
         }
 
-        // 4. Fallback to general overlay permission list screen
+        // 5. Fallback to general overlay permission list screen
         val generalOverlayIntent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
         if (tryLaunchIntent(context, generalOverlayIntent)) {
             return OverlayPermissionResult.OPENED_GENERAL_PERMISSION_LIST
         }
 
-        // 5. Fallback to general system settings
+        // 6. Fallback to general system settings
         val systemSettingsIntent = Intent(Settings.ACTION_SETTINGS)
         if (tryLaunchIntent(context, systemSettingsIntent)) {
             return OverlayPermissionResult.OPENED_GENERAL_PERMISSION_LIST
@@ -85,12 +95,22 @@ object OverlayPermissionNavigator {
         return OverlayPermissionResult.NAVIGATION_FAILED
     }
 
+    internal fun createManageAppOverlayIntent(context: Context): Intent {
+        return Intent(
+            ACTION_MANAGE_APP_OVERLAY_PERMISSION,
+            Uri.fromParts("package", context.packageName, null),
+        )
+    }
+
     internal fun createIntentFromRoute(context: Context, route: OverlayRouteConfig): Intent {
         return Intent(route.intentAction).apply {
             if (!route.intentPackage.isNullOrBlank() && !route.intentComponent.isNullOrBlank()) {
                 setClassName(route.intentPackage, route.intentComponent)
             } else if (!route.intentPackage.isNullOrBlank()) {
                 setPackage(route.intentPackage)
+            }
+            if (route.intentAction == Settings.ACTION_MANAGE_OVERLAY_PERMISSION) {
+                data = Uri.fromParts("package", context.packageName, null)
             }
             if (!route.packageExtraKey.isNullOrBlank()) {
                 putExtra(route.packageExtraKey, context.packageName)
@@ -119,10 +139,6 @@ object OverlayPermissionNavigator {
     private fun tryLaunchIntent(context: Context, intent: Intent): Boolean {
         if (context !is Activity) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        val resolved = context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
-        if (resolved == null) {
-            return false
         }
         return runCatching { context.startActivity(intent) }.isSuccess
     }

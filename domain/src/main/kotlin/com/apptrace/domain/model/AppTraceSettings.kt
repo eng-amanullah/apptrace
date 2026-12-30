@@ -13,6 +13,7 @@ enum class BubbleDockPosition {
 
 @Serializable
 enum class ItemPosition(val label: String) {
+    OFF(label = "Off"),
     TOP(label = "Top"),
     CENTER(label = "Center"),
     BOTTOM(label = "Bottom"),
@@ -92,4 +93,7 @@ data class AppTraceSettings(
     val bubbleDockPosition: BubbleDockPosition = BubbleDockPosition.BOTTOM_RIGHT,
     val actionItemPosition: ItemPosition = ItemPosition.CENTER,
     val networkSimulationMode: NetworkSimulationMode = NetworkSimulationMode.NONE,
+    val dynamicIslandEnabled: Boolean = true,
+    val dynamicIslandMode: DynamicIslandMode = DynamicIslandMode.AUTO,
+    val interfaceId: String = AppTraceConstants.DEFAULT_INTERFACE_ID,
 )

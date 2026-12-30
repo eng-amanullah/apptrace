@@ -22,6 +22,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -36,6 +37,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.scrollbar.CommonScrollJumpControls
+import com.apptrace.core.ui.common.scrollbar.rememberJumpAlignment
+import com.apptrace.core.ui.common.scrollbar.shouldShowScrollJumpControls
+import com.apptrace.core.ui.common.scrollbar.verticalLazyScrollbar
+import com.apptrace.core.ui.common.scrollbar.verticalScrollScrollbar
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -50,6 +56,7 @@ import com.apptrace.domain.model.ItemPosition
  * - Dark mode: surface (`#191B24`) header with `#E1E1EE` text and hairline divider.
  * - Optional [headerBottomContent] slot for seamless underline tab bars or inline drawers.
  * - Optional [showTopBar] flag (default = `true`) to toggle top app bar visibility.
+ * - Optional [showScrollbar] flag (default = `true`) to draw a right-edge scrollbar when [listState] or [scrollState] is provided.
  * - Optional [showScrollJumpControls] flag (default = `false`) to automatically overlay jump controls aligned to user's setting.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,6 +74,7 @@ fun CommonScaffold(
     headerBottomContent: (@Composable () -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
     showTopBar: Boolean = true,
+    showScrollbar: Boolean = true,
     showScrollJumpControls: Boolean = false,
     listState: LazyListState? = null,
     scrollState: ScrollState? = null,
@@ -85,6 +93,12 @@ fun CommonScaffold(
     Scaffold(
         modifier = modifier,
         containerColor = palette.surface,
+        // Nested tab screens hide the top bar inside an outer scaffold that already applies system insets.
+        contentWindowInsets = if (showTopBar) {
+            ScaffoldDefaults.contentWindowInsets
+        } else {
+            WindowInsets(left = 0, top = 0, right = 0, bottom = 0)
+        },
         topBar = {
             if (showTopBar) {
                 DisableSelection {
@@ -178,9 +192,29 @@ fun CommonScaffold(
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             content(innerPadding)
-            if (showScrollJumpControls) {
-                val jumpAlignment = rememberJumpAlignment()
-                val effectivePosition = LocalAppTraceSettings.current.actionItemPosition
+            if (showScrollbar && (listState != null || scrollState != null)) {
+                val scrollbarModifier = when {
+                    listState != null -> Modifier.verticalLazyScrollbar(
+                        state = listState,
+                        color = palette.primary,
+                        alignEnd = true,
+                    )
+                    scrollState != null -> Modifier.verticalScrollScrollbar(
+                        state = scrollState,
+                        color = palette.primary,
+                    )
+                    else -> Modifier
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues = innerPadding)
+                        .then(other = scrollbarModifier),
+                )
+            }
+            val effectivePosition = LocalAppTraceSettings.current.actionItemPosition
+            if (shouldShowScrollJumpControls(enabled = showScrollJumpControls, globalPosition = effectivePosition)) {
+                val jumpAlignment = rememberJumpAlignment(itemPosition = effectivePosition)
                 val topPad = if (effectivePosition == ItemPosition.TOP) fabPadding + innerPadding.calculateTopPadding() else 0.dp
                 val botPad = if (effectivePosition == ItemPosition.BOTTOM) fabPadding + innerPadding.calculateBottomPadding() else 0.dp
 

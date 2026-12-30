@@ -18,12 +18,12 @@ object OemNavigationRegistry {
             osFamily = "HyperOS / MIUI",
             minSdk = 23,
             maxSdk = 36,
-            intentAction = "miui.intent.action.PERMISSION_APP_EDITOR_ACTIVITY",
+            intentAction = "miui.intent.action.APP_PERM_EDITOR",
             intentPackage = "com.miui.securitycenter",
             intentComponent = "com.miui.permcenter.permissions.PermissionsEditorActivity",
             packageExtraKey = "extra_pkgname",
             status = OemVerificationStatus.VERIFIED,
-            referenceInfo = "AOSP Xiaomi SecurityCenter PermissionsEditorActivity",
+            referenceInfo = "Xiaomi SecurityCenter PermissionsEditorActivity (miui.intent.action.APP_PERM_EDITOR)",
         ),
         // Huawei / Honor (EMUI / MagicOS)
         OverlayRouteConfig(
@@ -83,21 +83,36 @@ object OemNavigationRegistry {
     )
 
     fun resolveActiveRoute(): OverlayRouteConfig? {
-        val currentSdk = Build.VERSION.SDK_INT
+        return resolveRouteFor(
+            manufacturer = OemDetector.manufacturer,
+            brand = OemDetector.brand,
+            sdkInt = Build.VERSION.SDK_INT,
+        )
+    }
+
+    internal fun resolveRouteFor(
+        manufacturer: String,
+        brand: String,
+        sdkInt: Int,
+    ): OverlayRouteConfig? {
         return VERIFIED_ROUTES.firstOrNull { route ->
-            currentSdk in route.minSdk..route.maxSdk &&
-                    (route.status == OemVerificationStatus.VERIFIED || route.status == OemVerificationStatus.PARTIALLY_VERIFIED) &&
-                    isManufacturerSupported(route)
+            sdkInt in route.minSdk..route.maxSdk &&
+                (route.status == OemVerificationStatus.VERIFIED || route.status == OemVerificationStatus.PARTIALLY_VERIFIED) &&
+                isManufacturerSupported(route = route, manufacturer = manufacturer, brand = brand)
         }
     }
 
-    private fun isManufacturerSupported(route: OverlayRouteConfig): Boolean {
+    private fun isManufacturerSupported(
+        route: OverlayRouteConfig,
+        manufacturer: String,
+        brand: String,
+    ): Boolean {
         if (route.manufacturer.equals("Android", ignoreCase = true)) {
             return true
         }
-        return route.supportedBrands.any { brand ->
-            OemDetector.manufacturer.contains(brand, ignoreCase = true) ||
-                    OemDetector.brand.contains(brand, ignoreCase = true)
+        return route.supportedBrands.any { target ->
+            manufacturer.contains(target, ignoreCase = true) ||
+                brand.contains(target, ignoreCase = true)
         }
     }
 }

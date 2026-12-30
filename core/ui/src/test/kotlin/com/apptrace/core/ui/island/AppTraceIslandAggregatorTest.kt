@@ -79,4 +79,55 @@ class AppTraceIslandAggregatorTest {
         assertEquals(AppTraceIslandEventPriority.CRITICAL, active?.priority)
         assertEquals("NullPointerException", active?.title)
     }
+
+    @Test
+    fun categoryCountersTrackApiCrashAndEventsAndResetOnClear() {
+        AppTraceIslandAggregator.processNetworkLog(
+            NetworkLog(
+                id = "n1",
+                method = "GET",
+                url = "https://api.example.com/ok",
+                requestTimeMillis = 1000L,
+                statusCode = 200,
+            ),
+        )
+        AppTraceIslandAggregator.processNetworkLog(
+            NetworkLog(
+                id = "n2",
+                method = "POST",
+                url = "https://api.example.com/fail",
+                requestTimeMillis = 1001L,
+                statusCode = 500,
+            ),
+        )
+        AppTraceIslandAggregator.processTraceEvent(
+            TraceEvent(
+                id = "c1",
+                type = TraceEventType.CRASH,
+                title = "IllegalStateException",
+                subtitle = "MainActivity",
+                timestampMillis = 1002L,
+            ),
+        )
+        AppTraceIslandAggregator.processTraceEvent(
+            TraceEvent(
+                id = "e1",
+                type = TraceEventType.EVENT,
+                title = "checkout_tapped",
+                subtitle = "CartScreen",
+                timestampMillis = 1003L,
+            ),
+        )
+
+        assertEquals(2, AppTraceIslandAggregator.apiCount.value)
+        assertEquals(1, AppTraceIslandAggregator.crashCount.value)
+        assertEquals(1, AppTraceIslandAggregator.eventCount.value)
+        assertEquals(4, AppTraceIslandAggregator.activeEventCount.value)
+
+        AppTraceIslandAggregator.clear()
+        assertEquals(0, AppTraceIslandAggregator.apiCount.value)
+        assertEquals(0, AppTraceIslandAggregator.crashCount.value)
+        assertEquals(0, AppTraceIslandAggregator.eventCount.value)
+        assertEquals(0, AppTraceIslandAggregator.activeEventCount.value)
+    }
 }

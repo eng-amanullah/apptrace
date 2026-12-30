@@ -1,12 +1,14 @@
 package com.apptrace.data.repository
 
 import android.content.Context
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.language.AppTraceLanguage
 import com.apptrace.domain.model.AppTraceSettings
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.BubbleDockPosition
 import com.apptrace.domain.model.BubbleSize
 import com.apptrace.domain.model.BubbleViewMode
+import com.apptrace.domain.model.DynamicIslandMode
 import com.apptrace.domain.model.FloatingMode
 import com.apptrace.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +41,12 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         val dockName = prefs.getString(KEY_DOCK, BubbleDockPosition.BOTTOM_RIGHT.name)
         val modeName = prefs.getString(KEY_FLOATING_MODE, FloatingMode.SYSTEM_BUBBLE.name)
         val sizeName = prefs.getString(KEY_BUBBLE_SIZE, BubbleSize.LARGE.name)
+        val islandModeName = prefs.getString(KEY_DYNAMIC_ISLAND_MODE, DynamicIslandMode.AUTO.name)
+        val interfaceId = prefs.getString(KEY_INTERFACE_STYLE, AppTraceConstants.DEFAULT_INTERFACE_ID)
+            ?.trim()
+            ?.lowercase()
+            ?.ifEmpty { null }
+            ?: AppTraceConstants.DEFAULT_INTERFACE_ID
 
         return AppTraceSettings(
             language = AppTraceLanguage.entries.firstOrNull { it.code == langCode } ?: AppTraceLanguage.ENGLISH,
@@ -69,6 +77,10 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             groupCurlItemsEnabled = prefs.getBoolean(KEY_GROUP_CURL_ITEMS, false),
             bubbleDockPosition = BubbleDockPosition.entries.firstOrNull { it.name == dockName }
                 ?: BubbleDockPosition.BOTTOM_RIGHT,
+            dynamicIslandEnabled = prefs.getBoolean(KEY_DYNAMIC_ISLAND_ENABLED, true),
+            dynamicIslandMode = DynamicIslandMode.entries.firstOrNull { it.name == islandModeName }
+                ?: DynamicIslandMode.AUTO,
+            interfaceId = interfaceId,
         )
     }
 
@@ -101,6 +113,9 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
                 .putBoolean(KEY_GROUP_LOGCAT_ITEMS, s.groupLogcatItemsEnabled)
                 .putBoolean(KEY_GROUP_CURL_ITEMS, s.groupCurlItemsEnabled)
                 .putString(KEY_DOCK, s.bubbleDockPosition.name)
+                .putBoolean(KEY_DYNAMIC_ISLAND_ENABLED, s.dynamicIslandEnabled)
+                .putString(KEY_DYNAMIC_ISLAND_MODE, s.dynamicIslandMode.name)
+                .putString(KEY_INTERFACE_STYLE, s.interfaceId.trim().lowercase())
         }
     }
 
@@ -133,5 +148,8 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         private const val KEY_GROUP_LOGCAT_ITEMS = "group_logcat_items_enabled"
         private const val KEY_GROUP_CURL_ITEMS = "group_curl_items_enabled"
         private const val KEY_DOCK = "bubble_dock_position"
+        private const val KEY_DYNAMIC_ISLAND_ENABLED = "dynamic_island_enabled"
+        private const val KEY_DYNAMIC_ISLAND_MODE = "dynamic_island_mode"
+        private const val KEY_INTERFACE_STYLE = "interface_style"
     }
 }

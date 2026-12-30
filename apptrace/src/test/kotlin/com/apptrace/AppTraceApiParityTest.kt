@@ -59,6 +59,7 @@ class AppTraceApiParityTest {
             "method refreshNotification(): void",
             "method openAsBubble(Context,boolean): void",
             "method openAsBubble(Context): void",
+            "method setOnCrashListener(AppTraceCrashListener): void",
             "method openInspector(Context): void",
             "method getContainer(): AppTraceContainer",
             "method getConfig(): AppTraceConfig",

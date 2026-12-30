@@ -41,6 +41,17 @@ data class AppTracePalette(
     val infoSoft: Color,
     val error: Color,
     val errorSoft: Color,
+    val primaryTint: Color = if (isDark) Color(0xFF1B2440) else Color(0xFFEFF4FF),
+    val onPrimaryTint: Color = primary,
+    val onPrimaryContainer: Color = onPrimary,
+    val secondary: Color = if (isDark) Color(0xFFFFB599) else Color(0xFF9E3100),
+    val onSecondary: Color = if (isDark) Color(0xFF5D1900) else Color(0xFFFFFFFF),
+    val secondarySoft: Color = if (isDark) Color(0xFF422114) else Color(0xFFFFEDE7),
+    val onErrorSoft: Color = error,
+    val surfaceContainerLowest: Color = surface,
+    val surfaceContainerHigh: Color = if (isDark) Color(0xFF32343E) else Color(0xFFE1E1EE),
+    val inverseSurface: Color = if (isDark) Color(0xFFE1E1EE) else Color(0xFF191B24),
+    val inverseOnSurface: Color = if (isDark) Color(0xFF191B24) else Color(0xFFF7F8FC),
 ) {
     fun toneFg(tone: AppTraceTone): Color = when (tone) {
         AppTraceTone.SUCCESS -> success
@@ -70,6 +81,7 @@ data class AppTracePalette(
             primary = Color(0xFF004CCD),
             onPrimary = Color(0xFFFFFFFF),
             primaryContainer = Color(0xFF0F62FE),
+            onPrimaryContainer = Color(0xFFF3F3FF),
             background = Color(0xFFF7F8FC),
             surface = Color(0xFFFFFFFF),
             surfaceContainerLow = Color(0xFFF2F3FF),
@@ -92,6 +104,7 @@ data class AppTracePalette(
             primary = Color(0xFFB4C5FF),
             onPrimary = Color(0xFF002979),
             primaryContainer = Color(0xFF0F62FE),
+            onPrimaryContainer = Color(0xFFF3F3FF),
             background = Color(0xFF11131C),
             surface = Color(0xFF191B24),
             surfaceContainerLow = Color(0xFF1D1F28),
@@ -116,6 +129,8 @@ val LocalAppTracePalette = staticCompositionLocalOf { AppTracePalette.Light }
 @Composable
 fun AppTraceTheme(
     themeMode: AppTraceThemeMode = AppTraceThemeMode.SYSTEM,
+    lightPalette: AppTracePalette = AppTracePalette.Light,
+    darkPalette: AppTracePalette = AppTracePalette.Dark,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
@@ -123,11 +138,15 @@ fun AppTraceTheme(
         AppTraceThemeMode.LIGHT -> false
         AppTraceThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
-    val palette = if (dark) AppTracePalette.Dark else AppTracePalette.Light
+    val palette = if (dark) darkPalette else lightPalette
     val colorScheme = if (dark) {
         darkColorScheme(
             primary = palette.primary,
             onPrimary = palette.onPrimary,
+            primaryContainer = palette.primaryContainer,
+            onPrimaryContainer = palette.onPrimaryContainer,
+            secondary = palette.secondary,
+            onSecondary = palette.onSecondary,
             background = palette.background,
             surface = palette.surface,
             onSurface = palette.onSurface,
@@ -137,6 +156,10 @@ fun AppTraceTheme(
         lightColorScheme(
             primary = palette.primary,
             onPrimary = palette.onPrimary,
+            primaryContainer = palette.primaryContainer,
+            onPrimaryContainer = palette.onPrimaryContainer,
+            secondary = palette.secondary,
+            onSecondary = palette.onSecondary,
             background = palette.background,
             surface = palette.surface,
             onSurface = palette.onSurface,

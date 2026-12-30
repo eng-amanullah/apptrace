@@ -34,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.format.AppTraceFormat
+import com.apptrace.core.ui.common.scrollbar.verticalLazyScrollbar
 import com.apptrace.core.ui.components.CommonJsonShimmer
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -46,7 +47,20 @@ import kotlin.math.abs
 
 private const val LARGE_BODY_THRESHOLD = 50_000
 private const val BODY_CHUNK_STEP = 40_000
+private const val MAX_BODY_CHUNK_STEP = 250_000
+private const val BODY_PAGE_DELAY_MS = 32L
 private const val VIRTUAL_CHUNK_CHARS = 1_000
+
+internal fun computeNextBodyVisibleChars(
+    shown: Int,
+    total: Int,
+    baseStep: Int = BODY_CHUNK_STEP,
+): Int {
+    if (total <= shown) return total
+    val safeShown = shown.coerceAtLeast(minimumValue = 0)
+    val step = maxOf(baseStep * 2, safeShown * 2).coerceAtMost(maximumValue = MAX_BODY_CHUNK_STEP)
+    return (safeShown + step).coerceAtMost(maximumValue = total)
+}
 
 /**
  * Crash-free editable body card that handles small and multi-MB payloads safely:
@@ -72,6 +86,7 @@ fun CommonPagedBodyEditor(
         mutableIntStateOf(value = if (isLarge) totalLength else 0)
     }
     var editingChunkIndex by remember { mutableIntStateOf(value = -1) }
+    var editVersion by remember { mutableIntStateOf(value = 0) }
 
     LaunchedEffect(key1 = totalLength) {
         if (totalLength > LARGE_BODY_THRESHOLD && abs(n = totalLength - lastObservedLargeLen) > 1_000) {
@@ -88,8 +103,8 @@ fun CommonPagedBodyEditor(
 
     LaunchedEffect(key1 = lastObservedLargeLen, key2 = visibleChars) {
         if (!isLarge || visibleChars >= totalLength) return@LaunchedEffect
-        delay(timeMillis = 120L)
-        visibleChars = (visibleChars + BODY_CHUNK_STEP).coerceAtMost(maximumValue = totalLength)
+        delay(timeMillis = BODY_PAGE_DELAY_MS)
+        visibleChars = computeNextBodyVisibleChars(shown = visibleChars, total = totalLength)
     }
 
     Surface(
@@ -124,7 +139,7 @@ fun CommonPagedBodyEditor(
                     initialValue = emptyList(),
                     key1 = lastObservedLargeLen,
                     key2 = visibleChars,
-                    key3 = editingChunkIndex,
+                    key3 = Pair(editingChunkIndex, editVersion),
                 ) {
                     val end = visibleChars.coerceAtMost(maximumValue = totalLength)
                     this.value = withContext(context = Dispatchers.Default) {
@@ -179,6 +194,7 @@ fun CommonPagedBodyEditor(
                                                 append(value, endOffset, value.length)
                                             }
                                         }
+                                        editVersion++
                                         onValueChange(replaced)
                                     },
                                     textStyle = TextStyle(

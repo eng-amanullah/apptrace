@@ -6,7 +6,6 @@ import android.util.Log
 import java.io.File
 import java.security.KeyStore
 import java.security.NoSuchProviderException
-import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -49,8 +48,6 @@ internal object AppTraceCrypto {
     @Volatile
     private var isJvmUnitTestEnvironment = false
 
-    private val secureRandom = SecureRandom()
-
     /**
      * Encrypts [content] and atomically writes it to [file].
      * Fails closed if encryption fails on an Android device to avoid plaintext leakage.
@@ -89,15 +86,7 @@ internal object AppTraceCrypto {
             }
 
             val key = getOrCreateKey() ?: return ""
-            val ivStart = MAGIC.size
-            val ctStart = ivStart + GCM_IV_BYTES
-            if (raw.size <= ctStart) return ""
-
-            val iv = raw.copyOfRange(ivStart, ctStart)
-            val cipherBytes = raw.copyOfRange(ctStart, raw.size)
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
-            cipher.doFinal(cipherBytes).toString(Charsets.UTF_8)
+            decryptWithKey(key = key, raw = raw)
         }.getOrElse { err ->
             Log.w(TAG, "Decryption failed for ${file.name}: ${err.message}")
             ""
@@ -116,18 +105,42 @@ internal object AppTraceCrypto {
         }
 
         return runCatching {
-            val iv = ByteArray(GCM_IV_BYTES).also { secureRandom.nextBytes(it) }
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
-            val encrypted = cipher.doFinal(plainBytes)
-            ByteArray(MAGIC.size + iv.size + encrypted.size).apply {
-                System.arraycopy(MAGIC, 0, this, 0, MAGIC.size)
-                System.arraycopy(iv, 0, this, MAGIC.size, iv.size)
-                System.arraycopy(encrypted, 0, this, MAGIC.size + iv.size, encrypted.size)
-            }
+            encryptWithKey(key = key, plainBytes = plainBytes)
         }.onFailure { err ->
             Log.e(TAG, "Encryption failed: ${err.message}")
         }.getOrNull()
+    }
+
+    /**
+     * Encrypts [plainBytes] using a provider-generated GCM IV so Android Keystore keys with
+     * `randomizedEncryptionRequired = true` do not reject the call.
+     */
+    internal fun encryptWithKey(key: SecretKey, plainBytes: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, key)
+        val iv = cipher.iv
+        check(iv != null && iv.size == GCM_IV_BYTES) {
+            "Unexpected GCM IV length: ${iv?.size}"
+        }
+        val encrypted = cipher.doFinal(plainBytes)
+        return ByteArray(MAGIC.size + iv.size + encrypted.size).apply {
+            System.arraycopy(MAGIC, 0, this, 0, MAGIC.size)
+            System.arraycopy(iv, 0, this, MAGIC.size, iv.size)
+            System.arraycopy(encrypted, 0, this, MAGIC.size + iv.size, encrypted.size)
+        }
+    }
+
+    /** Decrypts an `ATENC1`-framed payload produced by [encryptWithKey]. */
+    internal fun decryptWithKey(key: SecretKey, raw: ByteArray): String {
+        val ivStart = MAGIC.size
+        val ctStart = ivStart + GCM_IV_BYTES
+        if (raw.size <= ctStart) return ""
+
+        val iv = raw.copyOfRange(ivStart, ctStart)
+        val cipherBytes = raw.copyOfRange(ctStart, raw.size)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
+        return cipher.doFinal(cipherBytes).toString(Charsets.UTF_8)
     }
 
     private fun hasMagicHeader(bytes: ByteArray): Boolean {

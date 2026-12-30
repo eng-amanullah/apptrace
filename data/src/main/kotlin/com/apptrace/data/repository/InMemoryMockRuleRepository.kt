@@ -1,6 +1,8 @@
 package com.apptrace.data.repository
 
 import com.apptrace.domain.model.MockRule
+import com.apptrace.domain.model.deduplicateMockRules
+import com.apptrace.domain.model.hasSameContentAs
 import com.apptrace.domain.repository.MockRuleRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +38,7 @@ class InMemoryMockRuleRepository(
                     val saved = AppTraceJsonStore.readList(file = file, serializer = MockRule.serializer())
                     if (saved.isNotEmpty()) {
                         _rules.update { current ->
-                            (current + saved).distinctBy { it.id }
+                            deduplicateMockRules(rules = current + saved)
                         }
                     }
                 } finally {
@@ -54,7 +56,7 @@ class InMemoryMockRuleRepository(
                 val saved = AppTraceJsonStore.readList(file = file, serializer = MockRule.serializer())
                 if (saved.isNotEmpty()) {
                     _rules.update { current ->
-                        (current + saved).distinctBy { it.id }
+                        deduplicateMockRules(rules = current + saved)
                     }
                 }
             } finally {
@@ -73,8 +75,21 @@ class InMemoryMockRuleRepository(
     override fun add(rule: MockRule) {
         var snapshot: List<MockRule> = emptyList()
         _rules.update { current ->
-            val withoutSame = current.filterNot { it.id == rule.id }
-            snapshot = listOf(rule) + withoutSame
+            val sameById = current.firstOrNull { it.id == rule.id }
+            val resolvedRule = if (sameById == null) {
+                val sameByContent = current.firstOrNull { it.hasSameContentAs(other = rule) }
+                if (sameByContent != null) {
+                    rule.copy(id = sameByContent.id)
+                } else {
+                    rule
+                }
+            } else {
+                rule
+            }
+            val withoutDuplicates = current.filterNot {
+                it.id == resolvedRule.id || it.hasSameContentAs(other = resolvedRule)
+            }
+            snapshot = listOf(resolvedRule) + withoutDuplicates
             snapshot
         }
         persist(snapshot)

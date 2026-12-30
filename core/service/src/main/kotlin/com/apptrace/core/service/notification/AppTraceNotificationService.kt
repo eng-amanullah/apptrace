@@ -32,10 +32,14 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.toColorInt
 import com.apptrace.core.service.R as ServiceR
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.theme.AppTraceBubbleAppearance
+import com.apptrace.core.ui.theme.AppTraceBubbleLayout
+import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.BubbleSize
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.TraceEvent
@@ -66,6 +70,9 @@ class AppTraceNotificationService(
     private val settingsRepository: SettingsRepository,
     private val openInspectorIntentFactory: (Context) -> Intent,
     private val bubbleInspectorIntentFactory: ((Context) -> Intent)? = null,
+    private val bubbleAppearanceProvider: (String) -> AppTraceBubbleAppearance = {
+        AppTraceBubbleAppearance.Classic
+    },
 ) : NotificationService {
 
     private val appContext = context.applicationContext
@@ -74,7 +81,10 @@ class AppTraceNotificationService(
     private var receiverRegistered = false
     private var lastBubbleEnabled = false
     private var lastBubbleSize: BubbleSize? = null
+    private var lastInterfaceId: String? = null
+    private var lastThemeMode: AppTraceThemeMode? = null
     private var isBubbleExpanded = false
+    private var pendingBubbleRefresh = false
     private var isRefreshingBubbleForResize = false
     private var resizeBubbleJob: Job? = null
     private var bubbleShortcutRegistered = false
@@ -91,6 +101,7 @@ class AppTraceNotificationService(
                 }
                 ACTION_BUBBLE_DISMISSED -> {
                     isBubbleExpanded = false
+                    pendingBubbleRefresh = false
                     _isBubbleShowing.value = false
                 }
                 ACTION_BUBBLE_EXPANDED -> {
@@ -100,6 +111,10 @@ class AppTraceNotificationService(
                 }
                 ACTION_BUBBLE_COLLAPSED -> {
                     isBubbleExpanded = false
+                    if (pendingBubbleRefresh && settingsRepository.settings.value.floatingBubbleEnabled) {
+                        pendingBubbleRefresh = false
+                        showBubble(autoExpand = false)
+                    }
                 }
             }
         }
@@ -137,7 +152,9 @@ class AppTraceNotificationService(
                         showSummary(logs, events)
                     }
 
-                    val bubbleSizeChanged = lastBubbleSize != null && lastBubbleSize != settings.bubbleSize
+                    val bubbleSizeChanged = (lastBubbleSize != null) && (lastBubbleSize != settings.bubbleSize)
+                    val appearanceChanged = ((lastInterfaceId != null) && (lastInterfaceId != settings.interfaceId)) ||
+                        ((lastThemeMode != null) && (lastThemeMode != settings.themeMode))
                     if (settings.floatingBubbleEnabled) {
                         if (bubbleSizeChanged && isBubbleExpanded) {
                             if (resizeBubbleJob?.isActive != true) {
@@ -145,6 +162,7 @@ class AppTraceNotificationService(
                                     isRefreshingBubbleForResize = true
                                     try {
                                         isBubbleExpanded = false
+                                        pendingBubbleRefresh = false
                                         _isBubbleShowing.value = false
                                         NotificationManagerCompat.from(appContext)
                                             .cancel(BUBBLE_NOTIFICATION_ID)
@@ -159,16 +177,35 @@ class AppTraceNotificationService(
                             }
                         } else if (resizeBubbleJob?.isActive != true && !isBubbleExpanded) {
                             // Update while collapsed; avoid restarting the activity while open.
+                            pendingBubbleRefresh = false
                             showBubble(autoExpand = false)
+                        } else if (appearanceChanged) {
+                            // Defer full bubble repost until collapse, but refresh the shortcut icon now.
+                            pendingBubbleRefresh = true
+                            val appearance = bubbleAppearanceProvider(settings.interfaceId)
+                            val isDarkMode = isBubbleDarkMode(settings.themeMode)
+                            val issueCount = currentIssueCount(events = events)
+                            val badgeBitmap = createBubbleBadgeBitmap(
+                                apiCount = logs.size,
+                                eventCount = events.count { it.type == TraceEventType.EVENT },
+                                issueCount = issueCount,
+                                isExpanded = isBubbleExpanded,
+                                appearance = appearance,
+                                isDarkMode = isDarkMode,
+                            )
+                            updateBubbleShortcut(icon = IconCompat.createWithBitmap(badgeBitmap))
                         }
                     } else {
                         resizeBubbleJob?.cancel()
                         resizeBubbleJob = null
                         isRefreshingBubbleForResize = false
+                        pendingBubbleRefresh = false
                         dismissBubble()
                     }
                     lastBubbleEnabled = settings.floatingBubbleEnabled
                     lastBubbleSize = settings.bubbleSize
+                    lastInterfaceId = settings.interfaceId
+                    lastThemeMode = settings.themeMode
                     syncTaskRemovedService(
                         enabled = settings.floatingBubbleEnabled && settings.autoCloseBubbleOnTaskRemoved,
                     )
@@ -300,7 +337,7 @@ class AppTraceNotificationService(
                     ),
                 )
             }
-        }.sortedByDescending { it.first }.take(n = 6).map { it.second }
+        }.asSequence().sortedByDescending { it.first }.take(n = 6).map { it.second }.toList()
 
         val flags =
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -421,52 +458,33 @@ class AppTraceNotificationService(
             flags,
         )
 
-        val leakCount = runCatching {
-            val clazz = Class.forName("com.apptrace.leaks.utils.LeakWatcher")
-            val instance = clazz.getField("INSTANCE").get(null)
-            @Suppress("UNCHECKED_CAST")
-            (clazz.getMethod("getLeaks").invoke(instance) as? StateFlow<List<*>>)
-                ?.value?.size ?: 0
-        }.getOrDefault(0)
+        val settings = settingsRepository.settings.value
+        val appearance = bubbleAppearanceProvider(settings.interfaceId)
+        val isDarkMode = isBubbleDarkMode(settings.themeMode)
         val apiCount = logs.size
         val eventCount = events.count { it.type == TraceEventType.EVENT }
-        val issueCount = events.count {
-            it.type == TraceEventType.CRASH || it.type == TraceEventType.ANR
-        } + leakCount
+        val issueCount = currentIssueCount(events = events)
         val badgeBitmap = createBubbleBadgeBitmap(
             apiCount = apiCount,
             eventCount = eventCount,
             issueCount = issueCount,
             isExpanded = isBubbleExpanded,
+            appearance = appearance,
+            isDarkMode = isDarkMode,
         )
         val icon = IconCompat.createWithBitmap(badgeBitmap)
 
         // Register the dynamic shortcut once (and refresh it once per update without double-calling
         // pushDynamicShortcut + updateShortcuts back-to-back, which triggers ShortcutService throttling
         // on rapid identical hits).
-        val shortcutIntent = openInspectorIntentFactory(appContext).apply {
-            action = Intent.ACTION_VIEW
-        }
-        val shortcut = ShortcutInfoCompat.Builder(appContext, BUBBLE_SHORTCUT_ID)
-            .setShortLabel(appContext.getString(R.string.apptrace_shortcut_short_label))
-            .setLongLabel(appContext.getString(R.string.apptrace_shortcut_long_label))
-            .setIcon(icon)
-            .setLongLived(true)
-            .setIntent(shortcutIntent)
-            .build()
-        runCatching {
-            if (!bubbleShortcutRegistered) {
-                ShortcutManagerCompat.pushDynamicShortcut(appContext, shortcut)
-                bubbleShortcutRegistered = true
-            } else {
-                ShortcutManagerCompat.updateShortcuts(appContext, listOf(shortcut))
-            }
-        }
+        updateBubbleShortcut(icon = icon)
 
         val (peekTitle, peekSubtitle) = buildBubblePeekLines(
             logs = logs,
             events = events,
             fallbackTitle = summary,
+            appearance = appearance,
+            isDarkMode = isDarkMode,
         )
         val now = System.currentTimeMillis()
         // Map line 1 -> senderName (top slot) and line 2 -> message (bottom slot)
@@ -481,11 +499,8 @@ class AppTraceNotificationService(
             .addMessage(peekSubtitle, now, bot)
 
         val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-        val canAutoBubble = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            manager?.bubblePreference == NotificationManager.BUBBLE_PREFERENCE_ALL
-        } else {
-            false
-        }
+        val canAutoBubble = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) &&
+            (manager?.bubblePreference == NotificationManager.BUBBLE_PREFERENCE_ALL)
 
         val desiredHeight = settingsRepository.settings.value.bubbleSize.heightDp
         val bubbleMetadata = NotificationCompat.BubbleMetadata.Builder(bubblePendingIntent, icon)
@@ -549,19 +564,64 @@ class AppTraceNotificationService(
             ?: return
         val stillActive = runCatching {
             manager.activeNotifications.any { it.id == BUBBLE_NOTIFICATION_ID }
-        }.getOrDefault(false)
+        }.getOrDefault(defaultValue = false)
         if (!stillActive) {
             _isBubbleShowing.value = false
         }
     }
 
-    private enum class BubbleBadgeKind { API, EVENT, CRASH }
+    private enum class BubbleBadgeKind { API, EVENT, CRASH, WARNING }
+
+    private fun currentIssueCount(events: List<TraceEvent>): Int {
+        val leakCount = runCatching {
+            val clazz = Class.forName("com.apptrace.leaks.utils.LeakWatcher")
+            val instance = clazz.getField("INSTANCE")[null]
+            @Suppress("UNCHECKED_CAST")
+            (clazz.getMethod("getLeaks").invoke(instance) as? StateFlow<List<*>>)
+                ?.value?.size ?: 0
+        }.getOrDefault(0)
+        return events.count {
+            it.type == TraceEventType.CRASH || it.type == TraceEventType.ANR
+        } + leakCount
+    }
+
+    private fun isBubbleDarkMode(themeMode: AppTraceThemeMode): Boolean = when (themeMode) {
+        AppTraceThemeMode.DARK -> true
+        AppTraceThemeMode.LIGHT -> false
+        AppTraceThemeMode.SYSTEM -> {
+            (appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        }
+    }
+
+    private fun updateBubbleShortcut(icon: IconCompat) {
+        val shortcutIntent = openInspectorIntentFactory(appContext).apply {
+            action = Intent.ACTION_VIEW
+        }
+        val shortcut = ShortcutInfoCompat.Builder(appContext, BUBBLE_SHORTCUT_ID)
+            .setShortLabel(appContext.getString(R.string.apptrace_shortcut_short_label))
+            .setLongLabel(appContext.getString(R.string.apptrace_shortcut_long_label))
+            .setIcon(icon)
+            .setLongLived(true)
+            .setIntent(shortcutIntent)
+            .build()
+        runCatching {
+            if (!bubbleShortcutRegistered) {
+                ShortcutManagerCompat.pushDynamicShortcut(appContext, shortcut)
+                bubbleShortcutRegistered = true
+            } else {
+                ShortcutManagerCompat.updateShortcuts(appContext, listOf(shortcut))
+            }
+        }
+    }
 
     private fun createBubbleBadgeBitmap(
         apiCount: Int,
         eventCount: Int,
         issueCount: Int,
         isExpanded: Boolean,
+        appearance: AppTraceBubbleAppearance,
+        isDarkMode: Boolean,
     ): Bitmap {
         val size = 192
         val bitmap = createBitmap(width = size, height = size)
@@ -569,9 +629,9 @@ class AppTraceNotificationService(
         val center = size / 2f
         val circleRadius = 74f
 
-        // Primary circle (#004CCD) with crisp white border
+        // Primary circle matching active interface palette with crisp white border
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = "#004CCD".toColorInt()
+            color = appearance.circleHex(isDarkMode = isDarkMode).toColorInt()
             style = Paint.Style.FILL
         }
         canvas.drawCircle(center, center, circleRadius, bgPaint)
@@ -583,10 +643,13 @@ class AppTraceNotificationService(
         }
         canvas.drawCircle(center, center, circleRadius - 2.75f, borderPaint)
 
-        // Centered AppTrace logo inside safe zone (clear of rim badges)
-        val logoDrawable = ContextCompat.getDrawable(appContext, R.drawable.ic_apptrace_logo)
+        // Centered interface icon inside safe zone (clear of rim badges)
+        val logoDrawable = ContextCompat.getDrawable(appContext, appearance.iconRes)?.mutate()
         if (logoDrawable != null) {
-            val logoHalf = 40
+            appearance.iconTint(isDarkMode = isDarkMode)?.let { tintHex ->
+                DrawableCompat.setTint(logoDrawable, tintHex.toColorInt())
+            }
+            val logoHalf = if (appearance.layout == AppTraceBubbleLayout.SIMPLE) 38 else 40
             logoDrawable.setBounds(
                 (center - logoHalf).toInt(),
                 (center - logoHalf).toInt(),
@@ -594,6 +657,24 @@ class AppTraceNotificationService(
                 (center + logoHalf).toInt(),
             )
             logoDrawable.draw(canvas)
+        }
+
+        if (appearance.layout == AppTraceBubbleLayout.SIMPLE) {
+            // Single top-right warning badge pill matching Stitch Simple Settings preview
+            if (issueCount > 0) {
+                drawCornerCountPill(
+                    canvas = canvas,
+                    count = issueCount,
+                    kind = BubbleBadgeKind.WARNING,
+                    bgColor = appearance.badgeHex(isDarkMode = isDarkMode).toColorInt(),
+                    contentColor = appearance.badgeContent(isDarkMode = isDarkMode).toColorInt(),
+                    anchorX = size - 10f,
+                    anchorY = 14f,
+                    alignRight = true,
+                    alignBottom = false,
+                )
+            }
+            return bitmap
         }
 
         // Left-center Event Count Badge (#B45309 amber pill with bolt icon)
@@ -653,10 +734,11 @@ class AppTraceNotificationService(
         alignRight: Boolean,
         alignBottom: Boolean,
         centerVertically: Boolean = false,
+        contentColor: Int = Color.WHITE,
     ) {
-        val label = if (count > 99) "99+" else "$count"
+        val label = if (count > 99) "99+" else count.toString()
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
+            color = contentColor
             textAlign = Paint.Align.LEFT
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textSize = 26f
@@ -689,14 +771,14 @@ class AppTraceNotificationService(
 
         // Draw crisp vector glyph (no font dependency)
         val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
+            color = contentColor
             style = Paint.Style.STROKE
             strokeWidth = 2.6f
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
         }
         val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
+            color = contentColor
             style = Paint.Style.FILL
         }
         val ix = rect.left + padH + iconW / 2f
@@ -741,7 +823,7 @@ class AppTraceNotificationService(
                 canvas.drawCircle(ix, iy - 4.6f, 2.7f, fillPaint)
                 // Antennae
                 val legPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.WHITE
+                    color = contentColor
                     style = Paint.Style.STROKE
                     strokeWidth = 2.0f
                     strokeCap = Paint.Cap.ROUND
@@ -767,6 +849,29 @@ class AppTraceNotificationService(
                 // Horizontal wing bar
                 canvas.drawLine(ix - 2.8f, iy + 1.8f, ix + 2.8f, iy + 1.8f, seamPaint)
             }
+
+            BubbleBadgeKind.WARNING -> {
+                // Warning triangle with cutout exclamation mark matching Icons.Rounded.Warning
+                val triangle = Path().apply {
+                    moveTo(ix, iy - 7.5f)
+                    lineTo(ix + 8f, iy + 6.5f)
+                    lineTo(ix - 8f, iy + 6.5f)
+                    close()
+                }
+                canvas.drawPath(triangle, fillPaint)
+                val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = bgColor
+                    style = Paint.Style.STROKE
+                    strokeWidth = 2.0f
+                    strokeCap = Paint.Cap.ROUND
+                }
+                val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = bgColor
+                    style = Paint.Style.FILL
+                }
+                canvas.drawLine(ix, iy - 2.8f, ix, iy + 1.6f, markPaint)
+                canvas.drawCircle(ix, iy + 4.1f, 1.1f, dotPaint)
+            }
         }
 
         val textX = rect.left + padH + iconW + gap
@@ -778,15 +883,15 @@ class AppTraceNotificationService(
         logs: List<NetworkLog>,
         events: List<TraceEvent>,
         fallbackTitle: String,
+        appearance: AppTraceBubbleAppearance,
+        isDarkMode: Boolean,
     ): Pair<CharSequence, CharSequence> {
         val latestLog = logs.maxByOrNull { it.requestTimeMillis }
         val latestEvent = events.maxByOrNull { it.timestampMillis }
         val useEvent = latestEvent != null &&
             (latestLog == null || latestEvent.timestampMillis >= latestLog.requestTimeMillis)
 
-        val isDarkMode = (appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        val colors = bubblePeekColors(isDarkMode = isDarkMode)
+        val colors = bubblePeekColors(isDarkMode = isDarkMode, appearance = appearance)
 
         val line1: String
         val line1Color: Int
@@ -814,7 +919,7 @@ class AppTraceNotificationService(
                 line1Color = (if (isError) colors.issueHex else colors.primaryHex).toColorInt()
                 line2 = formatBubblePeekSubtitle(durationMs = latestLog.durationMs)
             }
-            else -> return (if (fallbackTitle.isNotBlank()) fallbackTitle else "AppTrace Device Studio") to "Tap to inspect network & events"
+            else -> return fallbackTitle.ifBlank { "AppTrace Device Studio" } to "Tap to inspect network & events"
         }
 
         val styledTitle = SpannableStringBuilder(line1).apply {
@@ -941,19 +1046,22 @@ class AppTraceNotificationService(
             val subtitleHex: String,
         )
 
-        internal fun bubblePeekColors(isDarkMode: Boolean): BubblePeekColors = if (isDarkMode) {
+        internal fun bubblePeekColors(
+            isDarkMode: Boolean,
+            appearance: AppTraceBubbleAppearance = AppTraceBubbleAppearance.Classic,
+        ): BubblePeekColors = if (isDarkMode) {
             BubblePeekColors(
-                primaryHex = "#93C5FD",
-                issueHex = "#FCA5A5",
-                infoHex = "#7DD3FC",
-                subtitleHex = "#CBD5E1",
+                primaryHex = appearance.peekPrimaryDarkHex,
+                issueHex = appearance.peekIssueDarkHex,
+                infoHex = appearance.peekInfoDarkHex,
+                subtitleHex = appearance.peekSubtitleDarkHex,
             )
         } else {
             BubblePeekColors(
-                primaryHex = "#004CCD",
-                issueHex = "#BA1A1A",
-                infoHex = "#0369A1",
-                subtitleHex = "#424656",
+                primaryHex = appearance.peekPrimaryLightHex,
+                issueHex = appearance.peekIssueLightHex,
+                infoHex = appearance.peekInfoLightHex,
+                subtitleHex = appearance.peekSubtitleLightHex,
             )
         }
     }

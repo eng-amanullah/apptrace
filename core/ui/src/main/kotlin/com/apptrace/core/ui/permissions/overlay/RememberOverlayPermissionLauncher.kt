@@ -20,9 +20,6 @@ class OverlayPermissionLauncherState internal constructor(
     private val onPermissionResult: (granted: Boolean) -> Unit,
     private val launchAction: () -> OverlayPermissionResult,
 ) {
-    /** True when overlay permission is currently granted. */
-    val isGranted: Boolean get() = isGrantedState.value
-
     /** Launches overlay permission navigation settings for the host application. */
     fun launch(): OverlayPermissionResult {
         val result = launchAction()

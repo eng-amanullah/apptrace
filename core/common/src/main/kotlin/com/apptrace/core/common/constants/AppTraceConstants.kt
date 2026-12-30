@@ -12,6 +12,18 @@ object AppTraceConstants {
     const val DEFAULT_LOG_RETENTION_MINUTES = 1_440
     const val DEFAULT_MOCK_STATUS_CODE = 200
     const val LARGE_JSON_PRETTY_PRINT_LIMIT_CHARS = 50_000
+    const val ASYNC_JSON_SYNC_THRESHOLD_CHARS = 2_048
+    const val JSON_TREE_PAGE_SIZE = 50
+    const val JSON_TREE_MAX_COLLECT_PATHS = 500
+    const val JSON_SEARCH_HIGHLIGHT_MAX_MATCHES = 200
+    const val RAW_BODY_INITIAL_VISIBLE_CHARS = 6_000
+    const val RAW_BODY_CHUNK_CHARS = 450
+    const val RAW_BODY_CHUNK_SYNC_LIMIT_CHARS = 600
+    const val RAW_BODY_CHUNK_NEWLINE_LOOKAHEAD_CHARS = 160
+    const val RAW_BODY_AUTO_PAGINATE_STEP_MULTIPLIER = 4
+    const val RAW_BODY_SEARCH_SYNC_LIMIT_CHARS = 24_000
+    const val RAW_SEARCH_HIGHLIGHT_MAX_MATCHES = 500
+    const val RAW_SEARCH_MAX_MATCHES = 2_000
     const val REDACTED_PLACEHOLDER = "••••••"
 
     const val HTTP_SCHEME_PREFIX = "http://"
@@ -21,7 +33,10 @@ object AppTraceConstants {
     const val MIME_JSON = "application/json"
     const val MIME_MARKDOWN = "text/markdown"
     const val HTTP_METHOD_GET = "GET"
+    const val HTTP_METHOD_POST = "POST"
     const val HTTP_METHOD_ANY = "ANY"
+
+    const val DEFAULT_INTERFACE_ID = "classic"
 
     val HTTP_METHODS = listOf("ALL", "GET", "POST", "PUT", "PATCH", "DELETE")
     val MOCK_HTTP_METHODS = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "ANY")

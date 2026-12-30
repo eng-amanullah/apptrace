@@ -279,10 +279,13 @@ class MainActivity : FragmentActivity() {
                         .protocol(protocol = Protocol.HTTP_1_1)
                         .code(code = 200)
                         .message(message = "OK")
-                        .header(name = "Content-Type", value = "application/json;charset=UTF-8")
-                        .header(name = "X-Cache", value = "MISS")
+                        .apply {
+                            largeCatalogResponseHeaders.forEach { (name, value) ->
+                                header(name = name, value = value)
+                            }
+                        }
                         .body(
-                            body = buildHugeCatalogJson(itemCount = 7_500)
+                            body = buildHugeCatalogJson()
                                 .toResponseBody(contentType = jsonMediaType),
                         )
                         .build()
@@ -322,6 +325,9 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
 
         AppTrace.init(context = this)
+        AppTrace.setOnCrashListener { _, event ->
+            android.util.Log.d("AppTraceSample", "Crash captured for custom API export: ${event.title}")
+        }
         installLeakWatcherIfAvailable()
         handleIncomingDeeplink(intent = intent)
         val statusInitial = getString(CoreUiR.string.apptrace_sample_status_initial)
@@ -544,12 +550,15 @@ class MainActivity : FragmentActivity() {
                                     onClick = {
                                         scope.launch {
                                             val payload = withContext(context = Dispatchers.Default) {
-                                                buildLargeRequestPayloadJson(orderCount = 3_600)
+                                                buildLargeRequestPayloadJson()
                                             }
                                             val req = Request.Builder()
                                                 .url("https://api.example.com/demo/large-catalog")
-                                                .header(name = "Accept", value = "application/json")
-                                                .header(name = "Content-Type", value = "application/json")
+                                                .apply {
+                                                    largeCatalogRequestHeaders.forEach { (name, value) ->
+                                                        header(name = name, value = value)
+                                                    }
+                                                }
                                                 .post(body = payload.toRequestBody(contentType = jsonMediaType))
                                                 .build()
                                             triggerDemoRequest(label = "Large JSON", request = req)
@@ -1293,9 +1302,81 @@ class MainActivity : FragmentActivity() {
         )
     }
 
-    private fun buildLargeRequestPayloadJson(orderCount: Int): String = buildString(capacity = orderCount * 300) {
-        append("""{"batchId":"BATCH-SAMPLE-01","accountCode":"DEMO-1001","submittedAt":"2026-12-25T10:15:00Z","channel":"ANDROID_SAMPLE","totalTasks":$orderCount,"tasks":[""")
-        for (i in 1..orderCount) {
+    private val largeRequestTargetBytes = 5 * 1024 * 1024
+    private val largeResponseTargetBytes = 10 * 1024 * 1024
+
+    private val largeCatalogRequestHeaders = listOf(
+    "Accept" to "application/json",
+    "Content-Type" to "application/json",
+    "Accept-Language" to "en-US,en;q=0.9,bn;q=0.8",
+    "Accept-Encoding" to "gzip, deflate, br",
+    "Authorization" to "Bearer demo-large-catalog-token-abc123",
+    "X-Api-Key" to "pk_demo_large_catalog_987654",
+    "X-Client-Platform" to "android",
+    "X-Client-Version" to "1.0.4-demo",
+    "X-Client-Build" to "20261230",
+    "X-Device-Id" to "dev-large-json-test-01",
+    "X-Device-Model" to "Pixel 9 Pro",
+    "X-OS-Version" to "Android 15",
+    "X-App-Locale" to "en_US",
+    "X-App-Timezone" to "Asia/Dhaka",
+    "X-Network-Type" to "wifi",
+    "X-Carrier-Name" to "DemoTel",
+    "X-Session-Id" to "sess-9c8d7e6f-5a4b-3c2d",
+    "X-Request-Id" to "req-large-catalog-90210",
+    "X-Correlation-Id" to "corr-7f8a9b0c-1d2e-3f4a",
+    "X-Idempotency-Key" to "idem-catalog-sync-20261230",
+    "X-Feature-Flags" to "tree_v2,async_parse,lazy_headers",
+    "X-Tenant-Id" to "tenant-apptrace-demo",
+    "X-Workspace-Id" to "ws-sample-001",
+    "X-User-Role" to "qa-engineer",
+    "X-Debug-Mode" to "true",
+    "X-Caller-Screen" to "MainActivity",
+    "X-Catalog-Filter" to "active",
+    "X-Target-Payload-Bytes" to largeRequestTargetBytes.toString(),
+    "X-Retry-Attempt" to "0",
+    "X-Demo-Header-Note" to "large-request-30-headers",
+)
+
+private val largeCatalogResponseHeaders = listOf(
+    "Content-Type" to "application/json;charset=UTF-8",
+    "X-Cache" to "MISS",
+    "X-Request-Id" to "req-large-catalog-90210",
+    "X-Correlation-Id" to "corr-7f8a9b0c-1d2e-3f4a",
+    "X-Trace-Id" to "4bf92f3577b34da6a3ce929d0e0e4736",
+    "X-Span-Id" to "00f067aa0ba902b7",
+    "X-Server-Region" to "ap-southeast-1",
+    "X-Edge-Pop" to "SIN-04",
+    "X-Backend-Cluster" to "catalog-prod-blue",
+    "X-Backend-Node" to "catalog-node-17",
+    "X-Response-Time" to "184ms",
+    "X-Upstream-Latency" to "142ms",
+    "X-Serialization-Time" to "28ms",
+    "X-RateLimit-Limit" to "1000",
+    "X-RateLimit-Remaining" to "842",
+    "X-RateLimit-Reset" to "1735548600",
+    "X-Quota-Tier" to "enterprise",
+    "X-Catalog-Version" to "2026.12.30-rc2",
+    "X-Schema-Version" to "v4",
+    "X-Target-Payload-Bytes" to largeResponseTargetBytes.toString(),
+    "X-Compression" to "none",
+    "Cache-Control" to "private, max-age=60, must-revalidate",
+    "Vary" to "Accept-Encoding, Accept-Language",
+    "ETag" to "\"catalog-10mb-sha256-9a3f1c\"",
+    "Content-Language" to "en-US",
+    "Strict-Transport-Security" to "max-age=31536000; includeSubDomains",
+    "X-Content-Type-Options" to "nosniff",
+    "X-Frame-Options" to "DENY",
+    "X-XSS-Protection" to "0",
+    "X-Demo-Header-Note" to "large-response-30-headers",
+)
+
+private fun buildLargeRequestPayloadJson(): String =
+    buildString(capacity = largeRequestTargetBytes + 1_024) {
+        append("""{"batchId":"BATCH-SAMPLE-01","accountCode":"DEMO-1001","submittedAt":"2026-12-25T10:15:00Z","channel":"ANDROID_SAMPLE","tasks":[""")
+        var i = 0
+        while (length < largeRequestTargetBytes) {
+            i++
             if (i > 1) append(',')
             val points = 10 + (i * 13) % 200
             val source = if (i % 3 == 0) "MOBILE" else "WEB"
@@ -1303,24 +1384,28 @@ class MainActivity : FragmentActivity() {
                 """{"taskId":"TSK-${500000 + i}","owner":"user_${100 + (i % 50)}","source":"$source","category":"cat-${1 + (i % 12)}","points":$points,"priority":${i % 4},"retryCount":${i % 3},"notes":"Sample task item #$i generated locally by the AppTrace demo app for large payload testing."}""",
             )
         }
-        append("]}")
+        append("""],"totalTasks":$i}""")
     }
 
-    private fun buildHugeCatalogJson(itemCount: Int): String = buildString(capacity = itemCount * 900) {
-        append("""{"status":true,"totalCount":$itemCount,"generatedAt":"2026-12-25T10:15:00Z","currency":"USD","meta":{"page":1,"pageSize":$itemCount,"region":"us-east-1","cacheHit":false,"traceId":"tr-sample-0001"},"items":[""")
-        for (i in 1..itemCount) {
-            if (i > 1) append(',')
-            val available = i % 3 != 0
-            val price = 19 + (i * 17) % 500
-            val storageGb = 10 + (i * 5) % 500
-            val seats = 1 + (i * 3) % 100
-            val billingCycle = listOf("weekly", "monthly", "quarterly", "annual")[i % 4]
-            append(
-                """{"id":"ITEM-${80000 + i}","sku":"DEMO-$i","name":"Sample Plan #$i (${storageGb}GB, $seats seats)","category":"${if (i % 2 == 0) "team" else "starter"}","price":$price,"discountPrice":${(price * 0.9).toInt()},"available":$available,"featured":${i % 7 == 0},"billingCycle":"$billingCycle","description":"Synthetic catalog item #$i created for testing large JSON parsing, search, and tree scrolling inside AppTrace.","tags":["demo","sample","plan-$billingCycle","tier-${i % 4}"],"specs":{"storageGb":$storageGb,"maxSeats":$seats,"apiCallsPerMin":${(i * 100) % 10000},"autoSync":${i % 2 == 0}},"regions":{"usEast":true,"usWest":$available,"euCentral":true,"apEast":${i % 4 != 0}},"pricingTiers":[{"tier":"standard","amount":$price},{"tier":"annual","amount":${(price * 0.85).toInt()}},{"tier":"enterprise","amount":${(price * 0.75).toInt()}}]}""",
-            )
+    private fun buildHugeCatalogJson(): String =
+        buildString(capacity = largeResponseTargetBytes + 1_024) {
+            val billingCycles = arrayOf("weekly", "monthly", "quarterly", "annual")
+            append("""{"status":true,"generatedAt":"2026-12-25T10:15:00Z","currency":"USD","meta":{"page":1,"region":"us-east-1","cacheHit":false,"traceId":"tr-sample-0001"},"items":[""")
+            var i = 0
+            while (length < largeResponseTargetBytes) {
+                i++
+                if (i > 1) append(',')
+                val available = i % 3 != 0
+                val price = 19 + (i * 17) % 500
+                val storageGb = 10 + (i * 5) % 500
+                val seats = 1 + (i * 3) % 100
+                val billingCycle = billingCycles[i % 4]
+                append(
+                    """{"id":"ITEM-${80000 + i}","sku":"DEMO-$i","name":"Sample Plan #$i (${storageGb}GB, $seats seats)","category":"${if (i % 2 == 0) "team" else "starter"}","price":$price,"discountPrice":${(price * 0.9).toInt()},"available":$available,"featured":${i % 7 == 0},"billingCycle":"$billingCycle","description":"Synthetic catalog item #$i created for testing large JSON parsing, search, and tree scrolling inside AppTrace.","tags":["demo","sample","plan-$billingCycle","tier-${i % 4}"],"specs":{"storageGb":$storageGb,"maxSeats":$seats,"apiCallsPerMin":${(i * 100) % 10000},"autoSync":${i % 2 == 0}},"regions":{"usEast":true,"usWest":$available,"euCentral":true,"apEast":${i % 4 != 0}},"pricingTiers":[{"tier":"standard","amount":$price},{"tier":"annual","amount":${(price * 0.85).toInt()}},{"tier":"enterprise","amount":${(price * 0.75).toInt()}}]}""",
+                )
+            }
+            append("""],"totalCount":$i}""")
         }
-        append("]}")
-    }
 
     private fun installLeakWatcherIfAvailable() {
         runCatching {

@@ -25,6 +25,15 @@ object AppTraceIslandAggregator {
     private val _activeEventCount = MutableStateFlow(value = 0)
     val activeEventCount: StateFlow<Int> = _activeEventCount.asStateFlow()
 
+    private val _apiCount = MutableStateFlow(value = 0)
+    val apiCount: StateFlow<Int> = _apiCount.asStateFlow()
+
+    private val _crashCount = MutableStateFlow(value = 0)
+    val crashCount: StateFlow<Int> = _crashCount.asStateFlow()
+
+    private val _eventCount = MutableStateFlow(value = 0)
+    val eventCount: StateFlow<Int> = _eventCount.asStateFlow()
+
     private var config = AppTraceIslandConfig()
     private val eventHistory = mutableListOf<AppTraceIslandEvent>()
     private var lastEmittedTimeMs = 0L
@@ -118,6 +127,21 @@ object AppTraceIslandAggregator {
             eventHistory.removeAt(eventHistory.lastIndex)
         }
         _activeEventCount.value = eventHistory.size
+        when (event.category) {
+            AppTraceIslandCategory.HTTP_SUCCESS,
+            AppTraceIslandCategory.HTTP_ERROR,
+            AppTraceIslandCategory.MOCK,
+            -> _apiCount.value += 1
+
+            AppTraceIslandCategory.CRASH,
+            AppTraceIslandCategory.ANR,
+            -> _crashCount.value += 1
+
+            AppTraceIslandCategory.PERFORMANCE,
+            AppTraceIslandCategory.DATABASE,
+            AppTraceIslandCategory.ANALYTICS,
+            -> _eventCount.value += 1
+        }
 
         val current = _activeEvent.value
         val shouldEmit = current == null ||
@@ -133,6 +157,9 @@ object AppTraceIslandAggregator {
     fun clear() {
         eventHistory.clear()
         _activeEventCount.value = 0
+        _apiCount.value = 0
+        _crashCount.value = 0
+        _eventCount.value = 0
         _activeEvent.value = null
     }
 }

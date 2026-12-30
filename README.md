@@ -352,6 +352,7 @@ BackgroundJobsRegistry.record(
 - `:core:common`, `:core:network`, `:core:service`, `:core:ui` — shared utilities, OkHttp interceptor, notifications/bubble/crash/ANR services, design system & JSON tree viewer
 - `:domain`, `:data` — pure domain models/use cases, encrypted storage & repositories
 - `:feature:inspector`, `:feature:feed`, `:feature:mock`, `:feature:db`, `:feature:curl`, `:feature:detail`, `:feature:settings`, `:feature:logcat`, `:feature:leaks`, `:feature:profiler`, `:feature:lifecycle`, `:feature:recomposition`, `:feature:tools`
+- `:interfaces:classic`, `:interfaces:simple` — pluggable inspector UI interfaces
 - `:sample` — interactive demo app covering every feature
 
 ---
@@ -390,7 +391,7 @@ AppTrace is built with the following open-source libraries:
 
 ## Author & Maintainer
 
-Maintained and developed by **Aman Ullah** ([@eng-amanullah](https://github.com/eng-amanullah)).
+Maintained and developed by **Amanullah Sarker** ([@eng-amanullah](https://github.com/eng-amanullah)).
 
 - GitHub: [github.com/eng-amanullah](https://github.com/eng-amanullah)
 - Flutter Package: [pub.dev/packages/apptrace_flutter](https://pub.dev/packages/apptrace_flutter)

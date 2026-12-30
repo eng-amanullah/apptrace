@@ -27,6 +27,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.common.constants.AppTraceConstants
+import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.common.rememberDelayedShimmerVisibility
 import com.apptrace.core.ui.theme.AppTracePalette
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +44,7 @@ import kotlinx.serialization.json.JsonPrimitive
 val commonPrettyJsonFormatter: Json = Json { prettyPrint = true }
 
 /** Threshold above which JSON parsing moves off the main thread with shimmer feedback. */
-const val ASYNC_JSON_SYNC_THRESHOLD_CHARS = 2_048
+const val ASYNC_JSON_SYNC_THRESHOLD_CHARS = AppTraceConstants.ASYNC_JSON_SYNC_THRESHOLD_CHARS
 
 /** Result of parsing and pretty-printing a JSON payload asynchronously. */
 data class AsyncJsonState(
@@ -59,18 +61,24 @@ private val parsedJsonCache = object : LinkedHashMap<String, AsyncJsonState>(16,
 
 /**
  * O(1) cache key that avoids hashing multi-megabyte JSON strings on the main thread
- * during every recomposition.
+ * during every recomposition while sampling evenly across the payload to avoid collisions.
  */
-private fun cacheKeyFor(raw: String): String {
+internal fun jsonCacheKeyFor(raw: String): String {
     val len = raw.length
     if (len <= 256) return "$len:${raw.hashCode()}"
-    val mid = len / 2
-    val sample = buildString(capacity = 192) {
-        append(raw, 0, 64)
-        append(raw, mid - 32, mid + 32)
-        append(raw, len - 64, len)
+    var h1 = len * 31
+    var h2 = len
+    val sliceLen = 32
+    val maxStart = len - sliceLen
+    for (i in 0 until 5) {
+        val start = ((maxStart.toLong() * i) / 4L).toInt()
+        for (j in 0 until sliceLen) {
+            val ch = raw[start + j].code
+            h1 = 31 * h1 + ch
+            h2 = h2 * 131 + ch + i
+        }
     }
-    return "$len:${sample.hashCode()}"
+    return "$len:$h1:$h2"
 }
 
 /**
@@ -84,7 +92,7 @@ fun rememberAsyncJsonState(raw: String?): AsyncJsonState {
     if (raw.isNullOrBlank()) {
         return AsyncJsonState(isLoading = false)
     }
-    val key = cacheKeyFor(raw = raw)
+    val key = jsonCacheKeyFor(raw = raw)
     val cached = synchronized(parsedJsonCache) { parsedJsonCache[key] }
     if (cached != null) {
         return cached
@@ -93,10 +101,12 @@ fun rememberAsyncJsonState(raw: String?): AsyncJsonState {
     val initial = if (isSmall) {
         val parsed = parseCommonJsonIfValid(raw = raw)
         val pretty = parsed?.let {
-            commonPrettyJsonFormatter.encodeToString(
-                serializer = JsonElement.serializer(),
-                value = it,
-            )
+            runCatching {
+                commonPrettyJsonFormatter.encodeToString(
+                    serializer = JsonElement.serializer(),
+                    value = it,
+                )
+            }.getOrNull()
         }
         AsyncJsonState(isLoading = false, parsed = parsed, pretty = pretty).also {
             synchronized(parsedJsonCache) { parsedJsonCache[key] = it }
@@ -110,7 +120,10 @@ fun rememberAsyncJsonState(raw: String?): AsyncJsonState {
                 val parsed = parseCommonJsonIfValid(raw = raw)
                 // Skip allocating multi-MB pretty strings for large payloads (> 50 KB)
                 // since JSON renders in Tree mode; keeps open/back transitions instant.
-                val pretty = if (parsed != null && raw.length <= 50_000) {
+                val pretty = if (
+                    parsed != null &&
+                    raw.length <= AppTraceConstants.LARGE_JSON_PRETTY_PRINT_LIMIT_CHARS
+                ) {
                     commonPrettyJsonFormatter.encodeToString(
                         serializer = JsonElement.serializer(),
                         value = parsed,
@@ -188,30 +201,71 @@ fun parseCommonJsonIfValid(raw: String?): JsonElement? {
     }.getOrNull()
 }
 
-/** Returns pretty-printed JSON if [raw] is valid JSON, or `null` otherwise. */
-fun tryFormatCommonPrettyJson(raw: String?): String? {
+/**
+ * Returns pretty-printed JSON if [raw] is valid JSON and within [maxChars],
+ * or `null` otherwise so oversized payloads cannot stall or OOM callers.
+ */
+fun tryFormatCommonPrettyJson(
+    raw: String?,
+    maxChars: Int = AppTraceConstants.LARGE_JSON_PRETTY_PRINT_LIMIT_CHARS,
+): String? {
+    if (raw.isNullOrBlank() || raw.length > maxChars) return null
     val parsed = parseCommonJsonIfValid(raw = raw) ?: return null
-    return commonPrettyJsonFormatter.encodeToString(
-        serializer = JsonElement.serializer(),
-        value = parsed,
-    )
+    return runCatching {
+        commonPrettyJsonFormatter.encodeToString(
+            serializer = JsonElement.serializer(),
+            value = parsed,
+        )
+    }.getOrNull()
 }
 
-/** Collects all collapsible object/array node paths inside [element]. */
+/** Returns true when [rawBody] begins with `{` or `[` after trimming leading whitespace. */
+fun isLikelyJsonBody(rawBody: String?): Boolean {
+    if (rawBody.isNullOrBlank()) return false
+    val trimmed = rawBody.trimStart()
+    return trimmed.startsWith(char = '{') || trimmed.startsWith(char = '[')
+}
+
+/** Builds a concise byte-size and root key/item count summary shared by Classic and Simple viewers. */
+fun buildJsonBodySummaryMeta(
+    rawBodyLength: Int,
+    parsedJson: JsonElement?,
+    isLoading: Boolean,
+): String {
+    val byteSize = rawBodyLength.toLong().coerceAtLeast(minimumValue = 0L)
+    val sizeStr = AppTraceFormat.bytes(size = byteSize)
+    return when {
+        isLoading -> "$sizeStr • Parsing…"
+        parsedJson is JsonObject -> "$sizeStr • ${parsedJson.size} keys"
+        parsedJson is JsonArray -> "$sizeStr • ${parsedJson.size} objects"
+        byteSize > 0L -> sizeStr
+        else -> "Empty"
+    }
+}
+
+/** Collects collapsible object/array node paths inside [element], capped by [maxPaths] and [maxDepth]. */
 fun collectCommonJsonContainerPaths(
     element: JsonElement,
     path: String,
     out: MutableList<String>,
+    maxPaths: Int = AppTraceConstants.JSON_TREE_MAX_COLLECT_PATHS,
+    depth: Int = 0,
+    maxDepth: Int = 64,
 ) {
+    if (out.size >= maxPaths || depth >= maxDepth) return
     when (element) {
         is JsonObject -> {
             if (element.isNotEmpty()) {
                 out.add(path)
                 element.forEach { (k, v) ->
+                    if (out.size >= maxPaths) return
                     collectCommonJsonContainerPaths(
                         element = v,
                         path = "$path.$k",
                         out = out,
+                        maxPaths = maxPaths,
+                        depth = depth + 1,
+                        maxDepth = maxDepth,
                     )
                 }
             }
@@ -220,10 +274,14 @@ fun collectCommonJsonContainerPaths(
             if (element.isNotEmpty()) {
                 out.add(path)
                 element.forEachIndexed { idx, v ->
+                    if (out.size >= maxPaths) return
                     collectCommonJsonContainerPaths(
                         element = v,
                         path = "$path[$idx]",
                         out = out,
+                        maxPaths = maxPaths,
+                        depth = depth + 1,
+                        maxDepth = maxDepth,
                     )
                 }
             }
@@ -243,7 +301,7 @@ fun isAllJsonContainersExpanded(
     return paths.all { path -> collapsedNodes[path] != true }
 }
 
-/** Toggles all container nodes inside [element] between 100% expanded and 100% collapsed. */
+/** Toggles all container nodes inside [element] between expanded and collapsed states. */
 fun toggleAllJsonContainersExpansion(
     element: JsonElement,
     collapsedNodes: MutableMap<String, Boolean>,
@@ -252,10 +310,9 @@ fun toggleAllJsonContainersExpansion(
     collectCommonJsonContainerPaths(element = element, path = "$", out = paths)
     if (paths.isEmpty()) return
     val currentlyAllExpanded = paths.all { path -> collapsedNodes[path] != true }
-    val targetState = currentlyAllExpanded
     collapsedNodes.clear()
     paths.forEach { path ->
-        collapsedNodes[path] = targetState
+        collapsedNodes[path] = currentlyAllExpanded
     }
 }
 

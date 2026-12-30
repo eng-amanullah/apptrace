@@ -6,6 +6,7 @@ import com.apptrace.core.ui.R
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.BubbleSize
 import com.apptrace.domain.model.DbStoreType
+import com.apptrace.domain.model.ItemPosition
 
 @StringRes
 fun AppTraceLanguage.labelResId(): Int = when (this) {
@@ -25,6 +26,14 @@ fun BubbleSize.labelResId(): Int = when (this) {
     BubbleSize.SMALL -> R.string.apptrace_size_small
     BubbleSize.MEDIUM -> R.string.apptrace_size_medium
     BubbleSize.LARGE -> R.string.apptrace_size_large
+}
+
+@StringRes
+fun ItemPosition.labelResId(): Int = when (this) {
+    ItemPosition.OFF -> R.string.apptrace_item_position_off
+    ItemPosition.TOP -> R.string.apptrace_item_position_top
+    ItemPosition.CENTER -> R.string.apptrace_item_position_center
+    ItemPosition.BOTTOM -> R.string.apptrace_item_position_bottom
 }
 
 @StringRes

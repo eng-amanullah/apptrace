@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer symmetrical radio arcs matching Icons.Rounded.Sensors -->
+    <path
+        android:pathData="M18.08,5.92 A8.6,8.6 0 0,1 18.08,18.08"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M5.92,18.08 A8.6,8.6 0 0,1 5.92,5.92"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+    <!-- Inner symmetrical radio arcs -->
+    <path
+        android:pathData="M15.54,8.46 A5,5 0 0,1 15.54,15.54"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M8.46,15.54 A5,5 0 0,1 8.46,8.46"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+    <!-- Center pulse node -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,10 A2,2 0 1,0 12,14 A2,2 0 1,0 12,10 Z" />
+</vector>

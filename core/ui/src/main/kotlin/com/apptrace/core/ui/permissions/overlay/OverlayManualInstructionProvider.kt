@@ -12,7 +12,7 @@ object OverlayManualInstructionProvider {
     fun getInstructions(context: Context): String {
         val appName = context.applicationInfo.loadLabel(context.packageManager).toString()
         val template = when {
-            OemDetector.isXiaomiEcosystem() -> "Settings → Apps → Permissions → Display pop-up windows → %1\$s"
+            OemDetector.isXiaomiEcosystem() -> "Tap Other permissions → Display pop-up windows for %1\$s"
             OemDetector.isSamsung() -> "Settings → Apps → Special access → Appear on top → %1\$s"
             OemDetector.isOppo() || OemDetector.isRealme() -> "Settings → Apps → Special app access → Display over other apps → %1\$s"
             OemDetector.isVivoEcosystem() -> "Settings → Apps → Special app access → Display over other apps → %1\$s"

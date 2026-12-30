@@ -2,14 +2,16 @@ package com.apptrace.core.ui.island.oem.util
 
 import android.content.Context
 import android.os.Build
+import com.apptrace.core.ui.island.AppTraceIslandManager
 import com.apptrace.core.ui.island.model.AppTraceIslandMode
+import com.apptrace.core.ui.island.model.IslandDeliveryTier
 import com.apptrace.core.ui.island.oem.model.AppTracePresentationMethod
 import com.apptrace.core.ui.island.oem.model.OemDynamicIslandCapability
 import com.apptrace.core.ui.island.oem.model.OemFeatureStatus
 import com.apptrace.core.ui.island.oem.model.OemIntegrationStatus
 import com.apptrace.core.ui.island.oem.model.OemLiveActivityFeatureType
 import com.apptrace.core.ui.island.oem.registry.OemFeatureCatalog
-import com.apptrace.core.ui.island.util.AppTraceCutoutDetector
+import com.apptrace.core.ui.island.util.IslandDeliverySelector
 import com.apptrace.core.ui.permissions.AppTracePermissionUtils
 
 /**
@@ -26,11 +28,8 @@ object OemFeatureDetector {
 
         val matchedSpec = OemFeatureCatalog.CATALOG.firstOrNull { spec ->
             sdkInt >= spec.minSdk &&
-                    (spec.brands.any { b -> manufacturer.contains(b, ignoreCase = true) || brand.contains(b, ignoreCase = true) })
+                spec.brands.any { b -> manufacturer.contains(b, ignoreCase = true) || brand.contains(b, ignoreCase = true) }
         }
-
-        val hasOverlayPermission = AppTracePermissionUtils.canDrawOverlays(context)
-        val isCutoutDevice = AppTraceCutoutDetector.isSupportedDevice(context)
 
         val featureName = matchedSpec?.featureName ?: "None"
         val featureType = matchedSpec?.featureType ?: OemLiveActivityFeatureType.NONE
@@ -38,12 +37,19 @@ object OemFeatureDetector {
         val integrationStatus = matchedSpec?.integrationStatus ?: OemIntegrationStatus.NO_PUBLIC_INTEGRATION
         val osFamily = matchedSpec?.osFamily ?: "Android"
 
-        // Recommendation Logic
-        val presentation = when {
-            requestedMode == AppTraceIslandMode.NOTIFICATION_ONLY -> AppTracePresentationMethod.NOTIFICATION_ONLY
-            hasOverlayPermission && isCutoutDevice -> AppTracePresentationMethod.CUSTOM_OVERLAY
-            hasOverlayPermission -> AppTracePresentationMethod.CUSTOM_OVERLAY
-            else -> AppTracePresentationMethod.NOTIFICATION_ONLY
+        val tier = IslandDeliverySelector.selectTier(
+            mode = requestedMode,
+            sdkInt = sdkInt,
+            canPostPromotedNotifications = AppTraceIslandManager.canPostPromotedNotifications(context),
+            isAccessibilityOverlayEnabled = AppTraceIslandManager.isAccessibilityOverlayEnabled(context),
+            canDrawOverlays = AppTracePermissionUtils.canDrawOverlays(context),
+        )
+        val presentation = when (tier) {
+            IslandDeliveryTier.LIVE_UPDATE -> AppTracePresentationMethod.ANDROID_LIVE_UPDATE
+            IslandDeliveryTier.ACCESSIBILITY_OVERLAY,
+            IslandDeliveryTier.APPLICATION_OVERLAY_BELOW_STATUS_BAR,
+            -> AppTracePresentationMethod.CUSTOM_OVERLAY
+            IslandDeliveryTier.NOTIFICATION -> AppTracePresentationMethod.NOTIFICATION_ONLY
         }
 
         val confidence = when (featureStatus) {

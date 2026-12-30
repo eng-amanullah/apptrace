@@ -3,6 +3,7 @@ package com.apptrace
 import android.Manifest
 import android.app.Activity
 import android.app.Application
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -17,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -25,7 +27,9 @@ import com.apptrace.core.ui.R as CoreUiR
 import com.apptrace.core.network.AppTraceOkHttpInterceptor
 import com.apptrace.core.network.NetworkReplayClient
 import com.apptrace.core.ui.island.AppTraceIslandManager
-import com.apptrace.core.ui.permissions.AppTracePermissionUtils
+import com.apptrace.core.ui.island.model.AppTraceIslandConfig
+import com.apptrace.core.ui.island.model.AppTraceIslandMode
+import com.apptrace.core.ui.theme.AppTraceBubbleAppearance
 import com.apptrace.core.common.utils.DomainUtils
 import com.apptrace.core.common.utils.UrlUtils
 import com.apptrace.core.service.alert.AndroidAlertFeedbackService
@@ -39,7 +43,10 @@ import com.apptrace.data.repository.InMemoryNetworkLogRepository
 import com.apptrace.data.repository.InMemorySettingsRepository
 import com.apptrace.data.repository.InMemoryTraceEventRepository
 import com.apptrace.data.repository.SharedPrefsSettingsRepository
+import com.apptrace.domain.listener.AppTraceCrashListener
+import com.apptrace.domain.model.AppTraceSettings
 import com.apptrace.domain.model.DbTable
+import com.apptrace.domain.model.DynamicIslandMode
 import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
@@ -77,13 +84,19 @@ import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
 import com.apptrace.feature.inspector.navigation.EventDetailRoute
 import com.apptrace.feature.inspector.navigation.MockEditorRoute
 import com.apptrace.feature.inspector.navigation.NetworkDetailRoute
+import com.apptrace.interfaces.classic.ClassicInspectorInterfacePlugin
+import com.apptrace.interfaces.simple.SimpleInspectorInterfacePlugin
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
 import com.apptrace.feature.mock.ui.MockRuleEditorScreen
 import com.apptrace.feature.mock.ui.MocksTab
 import com.apptrace.feature.settings.ui.SettingsTab
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.Interceptor
 import java.io.File
@@ -151,10 +164,15 @@ object AppTrace {
 
     private var anrWatchdog: AnrWatchdog? = null
     private var crashHandler: CrashHandler? = null
+    @Volatile
+    private var crashListener: AppTraceCrashListener? = null
     private var dbScanner: LocalDbScanner? = null
     private var application: Application? = null
     private var permissionLifecycleCallbacks: Application.ActivityLifecycleCallbacks? = null
     private var bubbleBackgroundCallbacks: Application.ActivityLifecycleCallbacks? = null
+    private var retentionLifecycleCallbacks: Application.ActivityLifecycleCallbacks? = null
+    private var retentionObserverJob: Job? = null
+    private var islandObserverJob: Job? = null
     private val dbScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var notificationsEnabled: Boolean = false
     private val notificationPermissionRequested = AtomicBoolean(false)
@@ -175,8 +193,12 @@ object AppTrace {
         enableCrashHandler: Boolean = true,
         enableAnrWatchdog: Boolean = true,
         enableNotifications: Boolean = true,
+        onCrashListener: AppTraceCrashListener? = null,
     ) {
         shutdown(clearData = false)
+        onCrashListener?.let { listener ->
+            this.crashListener = listener
+        }
         val appContext = context.applicationContext
         application = appContext as? Application
         this.config = config
@@ -199,8 +221,12 @@ object AppTrace {
             seenPrefs.getStringSet("ids", emptySet())?.toSet().orEmpty()
         }
         container.onSeenItemIdsChanged = { ids ->
-            seenPrefs.edit().putStringSet("ids", ids).apply()
+            seenPrefs.edit { putStringSet("ids", ids) }
         }
+
+        val cutoffProvider = ::retentionCutoffMillis
+        (container.logRepository as? InMemoryNetworkLogRepository)?.retentionCutoffProvider = cutoffProvider
+        (container.eventRepository as? InMemoryTraceEventRepository)?.retentionCutoffProvider = cutoffProvider
 
         if (config.persistCapturedData) {
             (container.logRepository as? InMemoryNetworkLogRepository)
@@ -209,7 +235,6 @@ object AppTrace {
                 ?.attachPersistence(file = traceEventsFile)
             (container.localDbRepository as? InMemoryLocalDbRepository)
                 ?.attachPersistence(file = dbTablesFile)
-            pruneExpiredLogs()
         } else {
             (container.logRepository as? InMemoryNetworkLogRepository)?.detachPersistence()
             (container.eventRepository as? InMemoryTraceEventRepository)?.detachPersistence()
@@ -219,6 +244,9 @@ object AppTrace {
             traceEventsFile.delete()
             dbTablesFile.delete()
         }
+        pruneExpiredLogs()
+        observeRetentionChanges()
+        registerRetentionLifecycleCallback()
         if (config.persistMockRules) {
             (container.mockRuleRepository as? InMemoryMockRuleRepository)
                 ?.attachPersistence(file = mockRulesFile)
@@ -230,6 +258,27 @@ object AppTrace {
         container.eventRepository.maxEvents = config.maxLogs
         container.alertFeedbackService = AndroidAlertFeedbackService(appContext)
         AppTraceIslandManager.init(context = appContext)
+        applyDynamicIslandSettings(
+            appContext = appContext,
+            settings = container.settingsRepository.settings.value,
+        )
+        observeDynamicIslandSettings(appContext = appContext)
+        AppTraceIslandManager.setOnInspectListener { ctx, _ ->
+            openInspector(context = ctx)
+        }
+        AppTraceIslandManager.setInspectPendingIntentFactory { ctx ->
+            val inspectIntent = Intent(ctx, AppTraceInspectorActivity::class.java).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            )
+            PendingIntent.getActivity(
+                ctx,
+                7111,
+                inspectIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
         dbScanner = AndroidLocalDbScanner(
             context = appContext,
             maxRowsPerTable = config.dbMaxRowsPerTable,
@@ -243,6 +292,7 @@ object AppTrace {
             @Suppress("DEPRECATION")
             val legacyDomain = config.appDomain.trim()
             val capturedDomains = container.logRepository.logs.value
+                .asSequence()
                 .mapNotNull { log ->
                     UrlUtils.extractHost(url = log.url)
                         .ifBlank { null }
@@ -256,6 +306,10 @@ object AppTrace {
             )
         }
         InspectorActivityHolder.onRefreshDb = { refreshDbTables() }
+        InspectorActivityHolder.networkBodyLoader = { log ->
+            container.logRepository.loadBodies(log = log)
+        }
+        InspectorActivityHolder.redactedHeadersProvider = { config.redactedHeaders }
         InspectorActivityHolder.feedTab = { state, palette, onIntent ->
             FeedTab(state = state, palette = palette, onIntent = onIntent)
         }
@@ -269,7 +323,12 @@ object AppTrace {
             com.apptrace.feature.curl.CurlTab(
                 palette = palette,
                 groupSavedCurls = state.settings.groupCurlItemsEnabled,
+                initialTabIndex = state.activeCurlTab,
+                searchQuery = state.curlSearch,
                 pendingCurlCommand = state.pendingCurlCommand,
+                onTabChanged = { index ->
+                    onIntent(InspectorIntent.SelectCurlTab(index = index))
+                },
                 onIntent = onIntent,
                 onCurlCommandConsumed = {
                     onIntent(InspectorIntent.ConsumeCurlCommand)
@@ -323,6 +382,12 @@ object AppTrace {
                         onIntent(InspectorIntent.RemoveMockRule(id = rule.id))
                         onIntent(InspectorIntent.PopRoute)
                     },
+                    onUnsave = { duplicates ->
+                        duplicates.forEach { rule ->
+                            onIntent(InspectorIntent.RemoveMockRule(id = rule.id))
+                        }
+                        onIntent(InspectorIntent.PopRoute)
+                    },
                     onDisableRule = { id ->
                         onIntent(InspectorIntent.ToggleMockRule(id = id))
                     },
@@ -358,10 +423,18 @@ object AppTrace {
                 }
             }
         }
+        // Pluggable inspector interfaces: add/remove a single register() line here.
+        InspectorActivityHolder.interfaces.apply {
+            clear()
+            register(plugin = ClassicInspectorInterfacePlugin)
+            register(plugin = SimpleInspectorInterfacePlugin)
+        }
 
         if (enableCrashHandler) {
             crashHandler = AppTraceCrashHandler { throwable ->
                 logCrash(throwable, subtitle = Thread.currentThread().name)
+                (container.logRepository as? InMemoryNetworkLogRepository)?.flushSync()
+                (container.eventRepository as? InMemoryTraceEventRepository)?.flushSync()
             }.also { it.install() }
         }
 
@@ -374,7 +447,7 @@ object AppTrace {
                 },
                 onAnr = { blockedMs, stack ->
                     logAnr(
-                        title = "Main Thread Blocked (${blockedMs} ms)",
+                        title = "Main Thread Blocked ($blockedMs ms)",
                         blockedMs = blockedMs,
                         stackTrace = stack,
                     )
@@ -398,6 +471,10 @@ object AppTrace {
                 bubbleInspectorIntentFactory = { ctx ->
                     Intent(ctx, AppTraceBubbleActivity::class.java)
                 },
+                bubbleAppearanceProvider = { interfaceId ->
+                    InspectorActivityHolder.interfaces.resolve(id = interfaceId)?.spec?.bubbleAppearance
+                        ?: AppTraceBubbleAppearance.Classic
+                },
             )
             container.notificationService = service
             service.start()
@@ -414,7 +491,7 @@ object AppTrace {
             ActivityLifecycleTracker.install(app = app)
             runCatching {
                 val clazz = Class.forName("com.apptrace.leaks.utils.LeakWatcher")
-                val instance = clazz.getField("INSTANCE").get(null)
+                val instance = clazz.getField("INSTANCE")[null]
                 clazz.getMethod("install", Application::class.java).invoke(instance, app)
             }
         }
@@ -463,15 +540,103 @@ object AppTrace {
         }
     }
 
-    /** Deletes cached logs and events older than the user's configured retention window. */
-    fun pruneExpiredLogs() {
+    private fun retentionCutoffMillis(): Long {
         val retentionMinutes = container.settingsRepository.settings.value.logRetentionMinutes
             .coerceAtLeast(minimumValue = 1)
-        val cutoffMillis = System.currentTimeMillis() - (retentionMinutes * 60_000L)
+        return System.currentTimeMillis() - (retentionMinutes * 60_000L)
+    }
+
+    private fun observeRetentionChanges() {
+        retentionObserverJob?.cancel()
+        retentionObserverJob = dbScope.launch {
+            container.settingsRepository.settings
+                .map { it.logRetentionMinutes }
+                .distinctUntilChanged()
+                .drop(count = 1)
+                .collect {
+                    pruneExpiredLogs()
+                }
+        }
+    }
+
+    private fun registerRetentionLifecycleCallback() {
+        if (!config.enabled) return
+        if (retentionLifecycleCallbacks != null) return
+        val app = application ?: return
+        val callbacks = object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityStarted(activity: Activity) {
+                if (AppTraceInspectorActivity::class.java.isInstance(activity)) {
+                    pruneExpiredLogs()
+                }
+            }
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        }
+        app.registerActivityLifecycleCallbacks(callbacks)
+        retentionLifecycleCallbacks = callbacks
+    }
+
+    private fun unregisterRetentionLifecycleCallback() {
+        val callbacks = retentionLifecycleCallbacks ?: return
+        retentionLifecycleCallbacks = null
+        application?.unregisterActivityLifecycleCallbacks(callbacks)
+    }
+
+    /** Deletes cached logs and events older than the user's configured retention window. */
+    fun pruneExpiredLogs() {
+        val cutoffMillis = retentionCutoffMillis()
         (container.logRepository as? InMemoryNetworkLogRepository)
             ?.pruneOlderThan(cutoffMillis = cutoffMillis)
         (container.eventRepository as? InMemoryTraceEventRepository)
             ?.pruneOlderThan(cutoffMillis = cutoffMillis)
+    }
+
+    private fun applyDynamicIslandSettings(appContext: Context, settings: AppTraceSettings) {
+        AppTraceIslandManager.configure(
+            config = AppTraceIslandConfig(
+                enabled = settings.dynamicIslandEnabled,
+                mode = settings.dynamicIslandMode.toIslandMode(),
+            ),
+        )
+        if (!settings.dynamicIslandEnabled) {
+            AppTraceIslandManager.clear(context = appContext)
+        }
+    }
+
+    private fun observeDynamicIslandSettings(appContext: Context) {
+        islandObserverJob?.cancel()
+        islandObserverJob = dbScope.launch {
+            container.settingsRepository.settings
+                .map { it.dynamicIslandEnabled to it.dynamicIslandMode }
+                .distinctUntilChanged()
+                .drop(count = 1)
+                .collect {
+                    applyDynamicIslandSettings(
+                        appContext = appContext,
+                        settings = container.settingsRepository.settings.value,
+                    )
+                }
+        }
+    }
+
+    private fun DynamicIslandMode.toIslandMode(): AppTraceIslandMode = when (this) {
+        DynamicIslandMode.AUTO -> AppTraceIslandMode.AUTO
+        DynamicIslandMode.ACCESSIBILITY_OVERLAY_ONLY -> AppTraceIslandMode.ACCESSIBILITY_OVERLAY_ONLY
+        DynamicIslandMode.LIVE_UPDATE_ONLY -> AppTraceIslandMode.LIVE_UPDATE_ONLY
+        DynamicIslandMode.OVERLAY_ONLY -> AppTraceIslandMode.OVERLAY_ONLY
+        DynamicIslandMode.NOTIFICATION_ONLY -> AppTraceIslandMode.NOTIFICATION_ONLY
+    }
+
+    /**
+     * Registers a [AppTraceCrashListener] callback to receive crash events.
+     * Use this to forward crash details and stack traces to custom APIs or error tracking backends.
+     */
+    fun setOnCrashListener(listener: AppTraceCrashListener?) {
+        this.crashListener = listener
     }
 
     /**
@@ -484,13 +649,25 @@ object AppTrace {
         anrWatchdog = null
         crashHandler?.uninstall()
         crashHandler = null
+        crashListener = null
         container.notificationService?.stop()
         container.notificationService = null
+        retentionObserverJob?.cancel()
+        retentionObserverJob = null
+        islandObserverJob?.cancel()
+        islandObserverJob = null
         unregisterAutoPermissionRequester()
         unregisterBubbleBackgroundRefresher()
+        unregisterRetentionLifecycleCallback()
         ActivityLifecycleTracker.uninstall()
-        (container.logRepository as? InMemoryNetworkLogRepository)?.detachPersistence()
-        (container.eventRepository as? InMemoryTraceEventRepository)?.detachPersistence()
+        (container.logRepository as? InMemoryNetworkLogRepository)?.apply {
+            retentionCutoffProvider = null
+            detachPersistence()
+        }
+        (container.eventRepository as? InMemoryTraceEventRepository)?.apply {
+            retentionCutoffProvider = null
+            detachPersistence()
+        }
         (container.localDbRepository as? InMemoryLocalDbRepository)?.detachPersistence()
         (container.mockRuleRepository as? InMemoryMockRuleRepository)?.detachPersistence()
         notificationPermissionRequested.set(false)
@@ -666,6 +843,9 @@ object AppTrace {
         container.eventRepository.add(crashEvent)
         application?.let { AppTraceIslandManager.onTraceEventCaptured(it, crashEvent) }
         triggerAlertVibration()
+        runCatching {
+            crashListener?.onCrash(throwable, crashEvent)
+        }
     }
 
     @JvmOverloads
@@ -673,7 +853,7 @@ object AppTrace {
         title: String,
         blockedMs: Long? = null,
         subtitle: String = "",
-        stackTrace: String? = null
+        stackTrace: String? = null,
     ) {
         if (!config.enabled || container.paused.get()) return
         val anrEvent = TraceEvent(
@@ -703,20 +883,20 @@ object AppTrace {
         if (!config.enabled) return
         RecompositionTracker.record(name = name, tag = tag)
         val clean = name.trim()
-        if (isComposeScreenName(clean) && clean != lastTrackedScreenName) {
+        if (isComposeScreenName(clean) && (clean != lastTrackedScreenName)) {
             val now = System.currentTimeMillis()
             val prev = lastTrackedScreenName
             val prevAt = lastTrackedScreenAtMs
             lastTrackedScreenName = clean
             lastTrackedScreenAtMs = now
-            if (prev != null && prevAt > 0L) {
-                com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker.recordScreen(
+            if ((prev != null) && (prevAt > 0L)) {
+                ActivityLifecycleTracker.recordScreen(
                     name = prev,
                     event = "PAUSED",
                     durationMs = (now - prevAt).coerceAtLeast(0L),
                 )
             }
-            com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker.recordScreen(
+            ActivityLifecycleTracker.recordScreen(
                 name = clean,
                 event = "RESUMED",
             )
@@ -737,7 +917,7 @@ object AppTrace {
     @JvmOverloads
     fun recordScreen(name: String, event: String = "RESUMED", durationMs: Long? = null) {
         if (!config.enabled) return
-        com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker.recordScreen(
+        ActivityLifecycleTracker.recordScreen(
             name = name,
             event = event,
             durationMs = durationMs,
@@ -764,10 +944,13 @@ object AppTrace {
 
     /** Returns true if `POST_NOTIFICATIONS` is granted (or not required on API < 33). */
     fun hasNotificationPermission(context: Context): Boolean {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) == PackageManager.PERMISSION_GRANTED
+        return (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) ||
+            (
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) == PackageManager.PERMISSION_GRANTED
+            )
     }
 
     @JvmOverloads
@@ -797,8 +980,7 @@ object AppTrace {
     @JvmOverloads
     fun openAsBubble(context: Context, autoExpand: Boolean = true) {
         if (!hasNotificationPermission(context = context)) {
-            val activity = context as? Activity
-            if (activity != null) {
+            (context as? Activity)?.let { activity ->
                 requestNotificationPermission(activity = activity)
             }
             return

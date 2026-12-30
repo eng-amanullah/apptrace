@@ -18,6 +18,7 @@ refreshNotification
 registerDbTable
 removeMockRule
 requestNotificationPermission
+setOnCrashListener
 shutdown
 toggleMockRule
 trackRecomposition

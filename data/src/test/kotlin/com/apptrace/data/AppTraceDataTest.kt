@@ -11,8 +11,10 @@ import com.apptrace.data.repository.InMemoryTraceEventRepository
 import com.apptrace.data.repository.NetworkBodyStore
 import com.apptrace.data.security.AppTraceCrypto
 import com.apptrace.domain.export.HarFormatter
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
+import com.apptrace.domain.model.DynamicIslandMode
 import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.TraceEvent
@@ -29,6 +31,7 @@ import org.junit.Test
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.nio.file.Files
+import javax.crypto.KeyGenerator
 
 class AppTraceDataTest {
     @Test
@@ -197,6 +200,41 @@ class AppTraceDataTest {
     }
 
     @Test
+    fun mockRuleRepositoryDeduplicatesIdenticalContentAndAllowsVariants() {
+        val repo = InMemoryMockRuleRepository()
+        val first = MockRule(
+            id = "m1",
+            method = "POST",
+            pathPattern = "/login",
+            statusCode = 200,
+            delayMs = 0L,
+            responseBody = """{"ok":true,"token":"abc"}""",
+            responseHeaders = mapOf("Content-Type" to "application/json"),
+            enabled = true,
+        )
+        repo.add(first)
+        assertEquals(1, repo.rules.value.size)
+
+        // Adding identical config with a different ID reuses the existing rule ID and stays single
+        repo.add(
+            first.copy(
+                id = "m2",
+                pathPattern = "/login/",
+                responseBody = "{\n  \"token\": \"abc\",\n  \"ok\": true\n}",
+                responseHeaders = mapOf("content-type" to "application/json"),
+                enabled = false,
+            ),
+        )
+        assertEquals(1, repo.rules.value.size)
+        assertEquals("m1", repo.rules.value.first().id)
+        assertFalse(repo.rules.value.first().enabled)
+
+        // Different status code for the same endpoint is still allowed
+        repo.add(first.copy(id = "m3", statusCode = 401, responseBody = """{"error":"unauthorized"}"""))
+        assertEquals(2, repo.rules.value.size)
+    }
+
+    @Test
     fun repositoriesRespectMaxCapacityAndClear() {
         val logs = InMemoryNetworkLogRepository(maxLogs = 2)
         repeat(3) { i ->
@@ -227,6 +265,9 @@ class AppTraceDataTest {
         assertEquals(false, settings.settings.value.groupRecompositionItemsEnabled)
         assertEquals(false, settings.settings.value.groupLeaksItemsEnabled)
         assertEquals(false, settings.settings.value.groupLogcatItemsEnabled)
+        assertEquals(true, settings.settings.value.dynamicIslandEnabled)
+        assertEquals(DynamicIslandMode.AUTO, settings.settings.value.dynamicIslandMode)
+        assertEquals(AppTraceConstants.DEFAULT_INTERFACE_ID, settings.settings.value.interfaceId)
         settings.update {
             it.copy(
                 confirmBeforeClear = false,
@@ -241,6 +282,9 @@ class AppTraceDataTest {
                 groupRecompositionItemsEnabled = true,
                 groupLeaksItemsEnabled = true,
                 groupLogcatItemsEnabled = true,
+                dynamicIslandEnabled = false,
+                dynamicIslandMode = DynamicIslandMode.ACCESSIBILITY_OVERLAY_ONLY,
+                interfaceId = "simple",
             )
         }
         assertEquals(false, settings.settings.value.confirmBeforeClear)
@@ -255,6 +299,9 @@ class AppTraceDataTest {
         assertEquals(true, settings.settings.value.groupRecompositionItemsEnabled)
         assertEquals(true, settings.settings.value.groupLeaksItemsEnabled)
         assertEquals(true, settings.settings.value.groupLogcatItemsEnabled)
+        assertEquals(false, settings.settings.value.dynamicIslandEnabled)
+        assertEquals(DynamicIslandMode.ACCESSIBILITY_OVERLAY_ONLY, settings.settings.value.dynamicIslandMode)
+        assertEquals("simple", settings.settings.value.interfaceId)
     }
 
     @Test
@@ -387,6 +434,23 @@ class AppTraceDataTest {
     }
 
     @Test
+    fun appTraceCryptoUsesProviderGeneratedIvForAesGcmRoundTrip() {
+        val keyGenerator = KeyGenerator.getInstance("AES").apply { init(256) }
+        val key = keyGenerator.generateKey()
+        val payload = "secret-token-বাংলা-123"
+        val plainBytes = payload.toByteArray(Charsets.UTF_8)
+
+        val first = AppTraceCrypto.encryptWithKey(key = key, plainBytes = plainBytes)
+        val second = AppTraceCrypto.encryptWithKey(key = key, plainBytes = plainBytes)
+
+        assertEquals("ATENC1", String(first.copyOfRange(0, 6), Charsets.US_ASCII))
+        assertFalse("Each encryption must generate a fresh random IV", first.contentEquals(second))
+        assertEquals(payload, AppTraceCrypto.decryptWithKey(key = key, raw = first))
+        assertEquals(payload, AppTraceCrypto.decryptWithKey(key = key, raw = second))
+        assertEquals("", AppTraceCrypto.decryptWithKey(key = key, raw = first.copyOfRange(0, 12)))
+    }
+
+    @Test
     fun appTraceJsonStoreRoundTripAndCorruptResilience() {
         val dir = Files.createTempDirectory("apptrace-json-store-test").toFile()
         try {
@@ -515,5 +579,257 @@ class AppTraceDataTest {
         val elapsed = System.currentTimeMillis() - start
         assertEquals(100, repo.logs.value.size)
         assertTrue("5000 event additions should complete fast (< 2 seconds)", elapsed < 2000L)
+    }
+
+    @Test
+    fun networkLogAttachPersistencePrunesExpiredLogsAndBodiesOnDiskLoad() = runBlocking {
+        val dir = Files.createTempDirectory("apptrace-log-retention-test").toFile()
+        try {
+            val file = File(dir, "network_logs.json")
+            val bodyDir = NetworkBodyStore.dirFor(indexFile = file)
+            val now = System.currentTimeMillis()
+            val oldLog = NetworkLog(
+                id = "old-log",
+                method = "GET",
+                url = "https://api.example.com/old",
+                requestTimeMillis = now - 600_000L,
+                responseBody = "old-body",
+            )
+            val freshLog = NetworkLog(
+                id = "fresh-log",
+                method = "GET",
+                url = "https://api.example.com/fresh",
+                requestTimeMillis = now - 10_000L,
+                responseBody = "fresh-body",
+            )
+            NetworkBodyStore.writeBodies(dir = bodyDir, log = oldLog)
+            NetworkBodyStore.writeBodies(dir = bodyDir, log = freshLog)
+            AppTraceJsonStore.writeList(
+                file = file,
+                serializer = NetworkLog.serializer(),
+                items = listOf(NetworkBodyStore.stripBodies(oldLog), NetworkBodyStore.stripBodies(freshLog)),
+            )
+
+            val repo = InMemoryNetworkLogRepository()
+            repo.retentionCutoffProvider = { now - 60_000L }
+            repo.attachPersistence(file = file)
+            var waited = 0L
+            while (!repo.isLoaded.value && waited < 2_000L) {
+                Thread.sleep(20L)
+                waited += 20L
+            }
+
+            assertTrue(repo.isLoaded.value)
+            assertEquals(listOf("fresh-log"), repo.logs.value.map { it.id })
+            val persisted = AppTraceJsonStore.readList(file = file, serializer = NetworkLog.serializer())
+            assertEquals(listOf("fresh-log"), persisted.map { it.id })
+            assertEquals(null, NetworkBodyStore.readBody(dir = bodyDir, id = "old-log", isRequest = false))
+            assertEquals("fresh-body", NetworkBodyStore.readBody(dir = bodyDir, id = "fresh-log", isRequest = false))
+            repo.detachPersistence()
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun networkLogAddPrunesExpiredInMemoryLogs() {
+        val now = System.currentTimeMillis()
+        var cutoff = now - 600_000L
+        val repo = InMemoryNetworkLogRepository()
+        repo.retentionCutoffProvider = { cutoff }
+
+        repo.add(NetworkLog(id = "old", method = "GET", url = "https://api.example.com/old", requestTimeMillis = now - 120_000L))
+        assertEquals(1, repo.logs.value.size)
+
+        // Tighten retention window to 1 minute; next add prunes expired entry immediately.
+        cutoff = now - 60_000L
+        repo.add(NetworkLog(id = "fresh", method = "GET", url = "https://api.example.com/fresh", requestTimeMillis = now))
+        assertEquals(listOf("fresh"), repo.logs.value.map { it.id })
+    }
+
+    @Test
+    fun traceEventAttachPersistencePrunesExpiredEventsOnDiskLoad() = runBlocking {
+        val dir = Files.createTempDirectory("apptrace-event-retention-test").toFile()
+        try {
+            val file = File(dir, "trace_events.json")
+            val now = System.currentTimeMillis()
+            val oldEvent = TraceEvent(
+                id = "old-evt",
+                type = TraceEventType.EVENT,
+                title = "Old event",
+                timestampMillis = now - 600_000L,
+            )
+            val freshEvent = TraceEvent(
+                id = "fresh-evt",
+                type = TraceEventType.CRASH,
+                title = "Fresh crash",
+                timestampMillis = now - 10_000L,
+            )
+            AppTraceJsonStore.writeList(
+                file = file,
+                serializer = TraceEvent.serializer(),
+                items = listOf(oldEvent, freshEvent),
+            )
+
+            val repo = InMemoryTraceEventRepository()
+            repo.retentionCutoffProvider = { now - 60_000L }
+            repo.attachPersistence(file = file)
+            var waited = 0L
+            while (!repo.isLoaded.value && waited < 2_000L) {
+                Thread.sleep(20L)
+                waited += 20L
+            }
+
+            assertTrue(repo.isLoaded.value)
+            assertEquals(listOf("fresh-evt"), repo.events.value.map { it.id })
+            val persisted = AppTraceJsonStore.readList(file = file, serializer = TraceEvent.serializer())
+            assertEquals(listOf("fresh-evt"), persisted.map { it.id })
+            repo.detachPersistence()
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun traceEventAddPrunesExpiredInMemoryEvents() {
+        val now = System.currentTimeMillis()
+        var cutoff = now - 600_000L
+        val repo = InMemoryTraceEventRepository()
+        repo.retentionCutoffProvider = { cutoff }
+
+        repo.add(TraceEvent(id = "old", type = TraceEventType.EVENT, title = "Old", timestampMillis = now - 120_000L))
+        assertEquals(1, repo.events.value.size)
+
+        cutoff = now - 60_000L
+        repo.add(TraceEvent(id = "fresh", type = TraceEventType.EVENT, title = "Fresh", timestampMillis = now))
+        assertEquals(listOf("fresh"), repo.events.value.map { it.id })
+    }
+
+    @Test
+    fun networkLogFlushSyncPersistsDebouncedLogsImmediately() {
+        val dir = Files.createTempDirectory("apptrace-net-flush-test").toFile()
+        try {
+            val file = File(dir, "network_logs.json")
+            val now = System.currentTimeMillis()
+            val repo = InMemoryNetworkLogRepository(storageFile = file)
+            var waited = 0L
+            while (!repo.isLoaded.value && waited < 2_000L) {
+                Thread.sleep(10L)
+                waited += 10L
+            }
+
+            repo.add(
+                NetworkLog(
+                    id = "log-1",
+                    method = "GET",
+                    url = "https://api.example.com/1",
+                    statusCode = 200,
+                    requestTimeMillis = now - 200L,
+                ),
+            )
+            // Rapid second write hits the 250ms debounce window.
+            repo.add(
+                NetworkLog(
+                    id = "log-2",
+                    method = "POST",
+                    url = "https://api.example.com/2",
+                    statusCode = 500,
+                    requestTimeMillis = now,
+                ),
+            )
+            repo.flushSync()
+
+            val persisted = AppTraceJsonStore.readList(file = file, serializer = NetworkLog.serializer())
+            assertEquals(listOf("log-2", "log-1"), persisted.map { it.id })
+            repo.detachPersistence()
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun networkLogDoesNotOverwriteDiskHistoryWhenAddRunsBeforeInitialLoad() {
+        val dir = Files.createTempDirectory("apptrace-net-race-test").toFile()
+        try {
+            val file = File(dir, "network_logs.json")
+            val now = System.currentTimeMillis()
+            AppTraceJsonStore.writeList(
+                file = file,
+                serializer = NetworkLog.serializer(),
+                items = listOf(
+                    NetworkLog(
+                        id = "pre-crash-log",
+                        method = "GET",
+                        url = "https://api.example.com/before-crash",
+                        statusCode = 200,
+                        requestTimeMillis = now - 5_000L,
+                    ),
+                ),
+            )
+
+            val repo = InMemoryNetworkLogRepository()
+            repo.attachPersistence(file = file)
+            repo.add(
+                NetworkLog(
+                    id = "startup-log",
+                    method = "GET",
+                    url = "https://api.example.com/startup",
+                    statusCode = 200,
+                    requestTimeMillis = now,
+                ),
+            )
+            repo.flushSync()
+
+            var waited = 0L
+            while (!repo.isLoaded.value && waited < 2_000L) {
+                Thread.sleep(10L)
+                waited += 10L
+            }
+
+            assertEquals(setOf("startup-log", "pre-crash-log"), repo.logs.value.map { it.id }.toSet())
+            val persisted = AppTraceJsonStore.readList(file = file, serializer = NetworkLog.serializer())
+            assertEquals(setOf("startup-log", "pre-crash-log"), persisted.map { it.id }.toSet())
+            repo.detachPersistence()
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun traceEventEarlyCrashPreservesPreviousDiskEvents() {
+        val dir = Files.createTempDirectory("apptrace-evt-race-test").toFile()
+        try {
+            val file = File(dir, "trace_events.json")
+            val now = System.currentTimeMillis()
+            AppTraceJsonStore.writeList(
+                file = file,
+                serializer = TraceEvent.serializer(),
+                items = listOf(
+                    TraceEvent(
+                        id = "prior-event",
+                        type = TraceEventType.EVENT,
+                        title = "CheckoutOpened",
+                        timestampMillis = now - 5_000L,
+                    ),
+                ),
+            )
+
+            val repo = InMemoryTraceEventRepository()
+            repo.attachPersistence(file = file)
+            repo.add(
+                TraceEvent(
+                    id = "startup-crash",
+                    type = TraceEventType.CRASH,
+                    title = "IllegalStateException",
+                    timestampMillis = now,
+                ),
+            )
+
+            val persisted = AppTraceJsonStore.readList(file = file, serializer = TraceEvent.serializer())
+            assertEquals(setOf("startup-crash", "prior-event"), persisted.map { it.id }.toSet())
+            repo.detachPersistence()
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }

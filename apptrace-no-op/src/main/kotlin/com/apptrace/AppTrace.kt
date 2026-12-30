@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import androidx.compose.runtime.Composable
 import com.apptrace.core.config.AppTraceConfig
+import com.apptrace.domain.listener.AppTraceCrashListener
 import com.apptrace.domain.model.DbTable
 import com.apptrace.domain.model.MockRule
 import okhttp3.Interceptor
@@ -26,6 +27,9 @@ object AppTrace {
     var config: AppTraceConfig = AppTraceConfig(enabled = false)
         private set
 
+    @Volatile
+    private var crashListener: AppTraceCrashListener? = null
+
     const val NOTIFICATION_PERMISSION_REQUEST_CODE = 7102
 
     @JvmOverloads
@@ -35,8 +39,14 @@ object AppTrace {
         enableCrashHandler: Boolean = false,
         enableAnrWatchdog: Boolean = false,
         enableNotifications: Boolean = false,
+        onCrashListener: AppTraceCrashListener? = null,
     ) {
         this.config = config.copy(enabled = false)
+        this.crashListener = onCrashListener
+    }
+
+    fun setOnCrashListener(listener: AppTraceCrashListener?) {
+        this.crashListener = listener
     }
 
     /** Pass-through OkHttp [Interceptor] that forwards requests untouched. */
@@ -88,7 +98,9 @@ object AppTrace {
 
     fun clearAll() = Unit
     @JvmOverloads
-    fun shutdown(clearData: Boolean = false) = Unit
+    fun shutdown(clearData: Boolean = false) {
+        this.crashListener = null
+    }
 
     fun hasNotificationPermission(context: Context): Boolean = false
 
