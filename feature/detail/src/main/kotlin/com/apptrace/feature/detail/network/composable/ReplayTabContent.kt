@@ -53,9 +53,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -273,7 +275,7 @@ internal fun ReplayTabContent(
         ) {
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(all = 16.dp),
+                /*contentPadding = PaddingValues(all = 16.dp),*/
                 verticalArrangement = Arrangement.spacedBy(space = 12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
@@ -283,7 +285,15 @@ internal fun ReplayTabContent(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(space = 2.dp)) {
+                Column(
+                    modifier = Modifier
+                        .padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 16.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(space = 2.dp)
+                ) {
                     Text(
                         text = stringResource(id = R.string.apptrace_replay_title),
                         fontSize = 15.sp,
@@ -303,6 +313,8 @@ internal fun ReplayTabContent(
                     )
                 }
                 OutlinedButton(
+                    modifier = Modifier
+                        .padding(end = 16.dp),
                     onClick = {
                         method = log.method.uppercase(java.util.Locale.US)
                         url = log.url
@@ -346,7 +358,9 @@ internal fun ReplayTabContent(
                 item(key = "replay_method_url") {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(space = 6.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
                     ) {
                         Text(
                             text = stringResource(id = R.string.apptrace_replay_request_url),
@@ -380,45 +394,54 @@ internal fun ReplayTabContent(
 
                 // Collapsible Request Headers Section
                 item(key = "replay_headers_header") {
+                    val hasHeaders = editableHeaders.isNotEmpty()
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { headersExpanded = !headersExpanded }
-                            .padding(vertical = 2.dp),
+                            .clickable(enabled = hasHeaders) { headersExpanded = !headersExpanded }
                     ) {
                         Row(
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
                         ) {
                             Text(
                                 text = stringResource(id = R.string.apptrace_replay_headers_count, editableHeaders.size),
                                 fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.onSurfaceVariant,
                             )
-                            Icon(
-                                imageVector = if (headersExpanded) {
-                                    Icons.Rounded.ExpandLess
-                                } else {
-                                    Icons.Rounded.ExpandMore
-                                },
-                                contentDescription = if (headersExpanded) {
-                                    stringResource(id = R.string.apptrace_hide)
-                                } else {
-                                    stringResource(id = R.string.apptrace_reveal)
-                                },
-                                tint = palette.onSurfaceVariant,
-                                modifier = Modifier.size(size = 18.dp),
-                            )
+                            if (hasHeaders) {
+                                Icon(
+                                    imageVector = if (headersExpanded) {
+                                        Icons.Rounded.ExpandLess
+                                    } else {
+                                        Icons.Rounded.ExpandMore
+                                    },
+                                    contentDescription = if (headersExpanded) {
+                                        stringResource(id = R.string.apptrace_hide)
+                                    } else {
+                                        stringResource(id = R.string.apptrace_reveal)
+                                    },
+                                    tint = palette.onSurfaceVariant,
+                                    modifier = Modifier.size(size = 18.dp),
+                                )
+                            }
                         }
-                        TextButton(
-                            onClick = {
-                                editableHeaders.add(EditableHeaderRow(id = headerCounter++, key = "", value = ""))
-                                headersExpanded = true
-                            },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .clip(shape = RoundedCornerShape(size = 8.dp))
+                                .clickable(role = Role.Button) {
+                                    editableHeaders.add(EditableHeaderRow(id = headerCounter++, key = "", value = ""))
+                                    headersExpanded = true
+                                }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
@@ -431,6 +454,7 @@ internal fun ReplayTabContent(
                             Text(
                                 text = stringResource(id = R.string.apptrace_add_header),
                                 fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.primary,
                             )
@@ -446,7 +470,9 @@ internal fun ReplayTabContent(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
                         ) {
                             CommonTextField(
                                 value = header.key,
@@ -540,7 +566,9 @@ internal fun ReplayTabContent(
                     isLikelyJsonBody(rawBody = body)
                 Column(
                     verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -550,30 +578,43 @@ internal fun ReplayTabContent(
                         Text(
                             text = stringResource(id = R.string.apptrace_curl_response_body_tab),
                             fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = palette.onSurfaceVariant,
                         )
-                        TextButton(
-                            onClick = {
-                                if (isFormatting) return@TextButton
-                                val snapshot = body
-                                isFormatting = true
-                                scope.launch {
-                                    val formatted = withContext(context = Dispatchers.Default) {
-                                        formatReplayBodySafely(raw = snapshot)
-                                    }
-                                    if (body == snapshot && formatted != snapshot) {
-                                        body = formatted
-                                    }
-                                    isFormatting = false
-                                }
-                            },
-                            enabled = canFormat,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        val formatTint = if (canFormat) {
+                            palette.primary
+                        } else {
+                            palette.onSurface.copy(alpha = 0.38f)
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(shape = RoundedCornerShape(size = 8.dp))
+                                .clickable(
+                                    enabled = canFormat,
+                                    role = Role.Button,
+                                    onClick = {
+                                        if (isFormatting) return@clickable
+                                        val snapshot = body
+                                        isFormatting = true
+                                        scope.launch {
+                                            val formatted = withContext(context = Dispatchers.Default) {
+                                                formatReplayBodySafely(raw = snapshot)
+                                            }
+                                            if (body == snapshot && formatted != snapshot) {
+                                                body = formatted
+                                            }
+                                            isFormatting = false
+                                        }
+                                    },
+                                )
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.DataObject,
                                 contentDescription = null,
+                                tint = formatTint,
                                 modifier = Modifier
                                     .padding(end = 4.dp)
                                     .size(size = 14.dp),
@@ -587,7 +628,9 @@ internal fun ReplayTabContent(
                                     },
                                 ),
                                 fontSize = 11.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
+                                color = formatTint,
                             )
                         }
                     }
@@ -711,13 +754,13 @@ internal fun ReplayTabContent(
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
-                Text(
+                /*Text(
                     text = stringResource(id = R.string.apptrace_replay_status_note),
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                     color = palette.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                )
+                )*/
             }
         }
     }

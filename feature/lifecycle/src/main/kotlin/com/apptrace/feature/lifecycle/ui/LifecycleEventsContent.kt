@@ -2,6 +2,7 @@ package com.apptrace.feature.lifecycle.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -202,6 +203,8 @@ fun LifecycleEventsContent(
                     verticalPadding = 4.dp,
                     trailing = {
                         CommonStripIconButton(
+                            modifier = Modifier
+                                .padding(end = 4.dp),
                             icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
                             contentDescription = stringResource(
                                 id = if (anyExpanded) {
@@ -266,12 +269,23 @@ fun LifecycleEventsContent(
                         )
                     }
                 } else {
-                    val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
                     LazyColumn(
                         state = listState,
-                        contentPadding = PaddingValues(all = 0.dp),
+                        contentPadding = if (groupEnabled) {
+                            PaddingValues(vertical = 8.dp)
+                        } else {
+                            PaddingValues(all = 0.dp)
+                        },
+                        verticalArrangement = if (groupEnabled) {
+                            Arrangement.spacedBy(space = 8.dp)
+                        } else {
+                            Arrangement.Top
+                        },
                         modifier = Modifier
                             .fillMaxSize()
+                            .background(
+                                color = if (groupEnabled) palette.background else palette.surface,
+                            )
                             .verticalLazyScrollbar(
                                 state = listState,
                                 color = palette.primary,
@@ -323,7 +337,6 @@ fun LifecycleEventsContent(
                                             )
                                         },
                                     )
-                                    HorizontalDivider(thickness = 1.dp, color = dividerColor)
                                 }
                             }
                         } else {
@@ -347,7 +360,6 @@ fun LifecycleEventsContent(
                                         )
                                     },
                                 )
-                                HorizontalDivider(thickness = 1.dp, color = dividerColor)
                             }
                         }
 

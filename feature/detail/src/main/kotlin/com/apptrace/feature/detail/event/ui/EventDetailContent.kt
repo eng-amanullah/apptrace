@@ -213,11 +213,46 @@ fun EventDetailContent(
     val summaryListState = rememberLazyListState()
     val stackListState = rememberLazyListState()
     val threadsListState = rememberLazyListState()
-    val activeListState = when (tabKeys.getOrElse(pagerState.currentPage) { "summary" }) {
+    val activePageKey = tabKeys.getOrElse(pagerState.currentPage) { "summary" }
+    val activeListState = when (activePageKey) {
         "stack" -> stackListState
         "threads" -> threadsListState
         else -> summaryListState
     }
+    val displayedStackLines = remember(
+        key1 = appFramesOnly,
+        key2 = appStackLines,
+        key3 = allStackLines,
+    ) {
+        if (appFramesOnly) appStackLines else allStackLines
+    }
+    val filteredThreads = remember(key1 = threadFilter, key2 = threads) {
+        when (threadFilter) {
+            1 -> threads.filter { it.stateLabel == "BLOCKED" }
+            2 -> threads.filter { it.stateLabel == "RUNNABLE" }
+            else -> threads
+        }
+    }
+    val (activeCopyLabel, activeCopyText) = remember(
+        activePageKey,
+        event,
+        summaryLabel,
+        stackLabel,
+        threadsLabel,
+        displayedStackLines,
+        filteredThreads,
+    ) {
+        resolveEventDetailCopyPayload(
+            pageKey = activePageKey,
+            event = event,
+            summaryLabel = summaryLabel,
+            stackLabel = stackLabel,
+            threadsLabel = threadsLabel,
+            displayedStackLines = displayedStackLines,
+            filteredThreads = filteredThreads,
+        )
+    }
+    val canCopyActiveTab = activeCopyText.isNotBlank()
 
     CommonScaffold(
         title = titleText,
@@ -228,19 +263,20 @@ fun EventDetailContent(
         actions = {
             IconButton(
                 onClick = {
-                    val copyText = event.stackTrace ?: event.details ?: state.shareText
                     onEvent(
                         EventDetailEvent.CopyStackTrace(
-                            stackTrace = copyText,
+                            stackTrace = activeCopyText,
+                            label = activeCopyLabel,
                             onIntent = onIntent,
                         ),
                     )
                 },
+                enabled = canCopyActiveTab,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.ContentCopy,
                     contentDescription = stringResource(id = R.string.apptrace_action_copy),
-                    tint = headerIconTint,
+                    tint = headerIconTint.copy(alpha = if (canCopyActiveTab) 1f else 0.4f),
                 )
             }
             IconButton(
@@ -925,4 +961,21 @@ private fun EventDetailContentDarkPreview() {
             onIntent = {},
         )
     }
+}
+
+/**
+ * Resolves the clipboard label and text strictly for the currently selected Event Detail tab.
+ */
+internal fun resolveEventDetailCopyPayload(
+    pageKey: String,
+    event: TraceEvent,
+    summaryLabel: String,
+    stackLabel: String,
+    threadsLabel: String,
+    displayedStackLines: List<String>,
+    filteredThreads: List<ThreadSnapshot>,
+): Pair<String, String> = when (pageKey) {
+    "stack" -> stackLabel to displayedStackLines.joinToString(separator = "\n")
+    "threads" -> threadsLabel to formatThreadsForCopy(threads = filteredThreads)
+    else -> summaryLabel to event.copy(stackTrace = null).toShareText()
 }

@@ -41,4 +41,36 @@ class CurlResponseFormatterTest {
         )
         assertEquals("Replay failed: timeout", CurlResponseFormatter.toCopyText(result = result))
     }
+
+    @Test
+    fun toCopyTextForTab_copiesOnlySelectedTabContent() {
+        val result = NetworkReplayResult(
+            statusCode = 200,
+            statusMessage = "OK",
+            durationMs = 123L,
+            responseHeaders = mapOf(
+                "Content-Type" to "application/json",
+                "X-Trace" to "abc",
+            ),
+            responseBody = """{"ok":true}""",
+            responseBytes = 11L,
+        )
+
+        val bodyOnly = CurlResponseFormatter.toCopyTextForTab(result = result, tabIndex = 0)
+        assertTrue(bodyOnly.contains("\"ok\""))
+        assertTrue(bodyOnly.contains("true"))
+        assertTrue(!bodyOnly.contains("Content-Type"))
+        assertTrue(!bodyOnly.contains("HTTP 200"))
+
+        val headersOnly = CurlResponseFormatter.toCopyTextForTab(result = result, tabIndex = 1)
+        assertEquals("Content-Type: application/json\nX-Trace: abc", headersOnly)
+        assertTrue(!headersOnly.contains("\"ok\""))
+        assertTrue(!headersOnly.contains("HTTP 200"))
+
+        val errorResult = NetworkReplayResult(durationMs = 50L, error = "timeout")
+        assertEquals(
+            "Replay failed: timeout",
+            CurlResponseFormatter.toCopyTextForTab(result = errorResult, tabIndex = 1),
+        )
+    }
 }

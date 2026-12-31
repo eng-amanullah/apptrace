@@ -142,7 +142,7 @@ fun WebStudioScreen(
                     onToggleEnabled = { _, _ -> },
                     onOpenPlugin = { key -> selectedKey = key },
                     onCopyDependency = { spec ->
-                        val snippet = "debugImplementation(\"com.apptrace:${spec.artifactId}:0.0.5\")"
+                        val snippet = "debugImplementation(\"com.apptrace:${spec.artifactId}:0.0.6\")"
                         onIntent(InspectorIntent.CopyText(label = spec.artifactId, text = snippet))
                     },
                 )

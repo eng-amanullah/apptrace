@@ -145,6 +145,14 @@ object LogcatBuffer {
         _entries.value = emptyList()
     }
 
+    /** Removes only the entries matching [ids] from the active segment. */
+    fun removeEntries(ids: Set<Long>) {
+        if (ids.isEmpty()) return
+        synchronized(lock) {
+            _entries.value = _entries.value.filterNot { it.id in ids }
+        }
+    }
+
     fun clearHistory() {
         synchronized(lock) {
             _history.value = emptyList()

@@ -20,6 +20,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
+import java.util.Locale
 
 class MainActivity : FragmentActivity() {
     private val demoClient by lazy {
@@ -45,7 +46,7 @@ class MainActivity : FragmentActivity() {
                         themeMode = if (palette.isDark) AppTraceThemeMode.LIGHT else AppTraceThemeMode.DARK
                     },
                     onRunNetworkRequest = { _, url, method ->
-                        val req = when (method.uppercase()) {
+                        val req = when (method.uppercase(Locale.US)) {
                             "POST" -> Request.Builder()
                                 .url(url)
                                 .post("""{"action":"checkout","amount":499}""".toRequestBody(SampleDataGenerator.jsonMediaType))

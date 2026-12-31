@@ -8,7 +8,6 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.BubbleDockPosition
 import com.apptrace.domain.model.BubbleSize
 import com.apptrace.domain.model.BubbleViewMode
-import com.apptrace.domain.model.DynamicIslandMode
 import com.apptrace.domain.model.FloatingMode
 import com.apptrace.domain.model.ItemPosition
 import com.apptrace.domain.repository.SettingsRepository
@@ -49,7 +48,6 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             .firstOrNull { (it.name == lastPosName) && (it != ItemPosition.OFF) }
             ?: parsedPos.takeIf { it != ItemPosition.OFF }
             ?: ItemPosition.CENTER
-        val islandModeName = prefs.getString(KEY_DYNAMIC_ISLAND_MODE, DynamicIslandMode.AUTO.name)
         val interfaceId = prefs.getString(KEY_INTERFACE_STYLE, AppTraceConstants.DEFAULT_INTERFACE_ID)
             ?.trim()
             ?.lowercase(java.util.Locale.US)
@@ -87,9 +85,6 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
                 ?: BubbleDockPosition.BOTTOM_RIGHT,
             actionItemPosition = parsedPos,
             lastActionItemPosition = parsedLastPos,
-            dynamicIslandEnabled = prefs.getBoolean(KEY_DYNAMIC_ISLAND_ENABLED, false),
-            dynamicIslandMode = DynamicIslandMode.entries.firstOrNull { it.name == islandModeName }
-                ?: DynamicIslandMode.AUTO,
             interfaceId = interfaceId,
         )
     }
@@ -130,8 +125,6 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
                         ?: s.actionItemPosition.takeIf { it != ItemPosition.OFF }
                         ?: ItemPosition.CENTER).name,
                 )
-                .putBoolean(KEY_DYNAMIC_ISLAND_ENABLED, s.dynamicIslandEnabled)
-                .putString(KEY_DYNAMIC_ISLAND_MODE, s.dynamicIslandMode.name)
                 .putString(KEY_INTERFACE_STYLE, s.interfaceId.trim().lowercase(java.util.Locale.US))
         }
     }
@@ -167,8 +160,6 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         private const val KEY_DOCK = "bubble_dock_position"
         private const val KEY_ACTION_ITEM_POSITION = "action_item_position"
         private const val KEY_LAST_ACTION_ITEM_POSITION = "last_action_item_position"
-        private const val KEY_DYNAMIC_ISLAND_ENABLED = "dynamic_island_enabled"
-        private const val KEY_DYNAMIC_ISLAND_MODE = "dynamic_island_mode"
         private const val KEY_INTERFACE_STYLE = "interface_style"
     }
 }

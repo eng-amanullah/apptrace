@@ -26,14 +26,26 @@ class DeviceToolsHelpersTest {
         val dir = Files.createTempDirectory("apptrace-browser-test").toFile()
         try {
             val subDir = File(dir, "sub").apply { mkdirs() }
+            val emptyDir = File(dir, "empty").apply { mkdirs() }
             val textFile = File(dir, "alpha.txt").apply { writeText("0123456789") }
             File(subDir, "nested.txt").writeText("hi")
 
+            assertTrue(AppFileBrowser.hasEntries(dir))
+            assertTrue(AppFileBrowser.hasEntries(subDir))
+            assertFalse(AppFileBrowser.hasEntries(emptyDir))
+            assertFalse(AppFileBrowser.hasEntries(null))
+
             val entries = AppFileBrowser.listEntries(dir)
-            assertEquals(2, entries.size)
+            assertEquals(3, entries.size)
             assertTrue("directories sort first", entries[0].isDirectory)
-            assertEquals("sub", entries[0].name)
-            assertEquals("alpha.txt", entries[1].name)
+            assertEquals("empty", entries[0].name)
+            assertEquals(0, entries[0].childCount)
+            assertFalse(entries[0].hasChildren)
+            assertEquals("sub", entries[1].name)
+            assertEquals(1, entries[1].childCount)
+            assertTrue(entries[1].hasChildren)
+            assertEquals("alpha.txt", entries[2].name)
+            assertFalse(entries[2].hasChildren)
 
             val preview = AppFileBrowser.readPreview(textFile, maxChars = 5)
             assertTrue(preview.startsWith("01234"))

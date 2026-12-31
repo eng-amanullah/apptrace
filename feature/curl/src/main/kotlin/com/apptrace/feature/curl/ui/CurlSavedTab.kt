@@ -1,13 +1,15 @@
 package com.apptrace.feature.curl.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Code
@@ -129,6 +131,8 @@ internal fun CurlSavedTab(
                     verticalPadding = 4.dp,
                     trailing = {
                         CommonStripIconButton(
+                            modifier = Modifier
+                                .padding(end = 4.dp),
                             icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
                             contentDescription = stringResource(
                                 id = if (anyExpanded) {
@@ -165,11 +169,22 @@ internal fun CurlSavedTab(
             }
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(all = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = if (groupByEndpoint) {
+                    PaddingValues(vertical = 8.dp)
+                } else {
+                    PaddingValues(all = 0.dp)
+                },
+                verticalArrangement = if (groupByEndpoint) {
+                    Arrangement.spacedBy(space = 8.dp)
+                } else {
+                    Arrangement.Top
+                },
                 modifier = Modifier
                     .fillMaxSize()
-                    .weight(1f)
+                    .weight(weight = 1f)
+                    .background(
+                        color = if (groupByEndpoint) palette.background else palette.surface,
+                    )
                     .verticalLazyScrollbar(
                         state = listState,
                         color = palette.primary,
@@ -189,10 +204,10 @@ internal fun CurlSavedTab(
                 }
 
                 if (groupByEndpoint) {
-                    items(
+                    itemsIndexed(
                         items = groupedRequests,
-                        key = CurlEndpointGroup::key,
-                    ) { group ->
+                        key = { index, group -> "${group.key}_$index" },
+                    ) { _, group ->
                         if (shouldShowCurlGroup(group = group)) {
                             val isGroupExpanded = expandedGroups[group.key] == true
                             CurlEndpointGroupCard(
@@ -211,7 +226,7 @@ internal fun CurlSavedTab(
                                 onCopy = onCopy,
                             )
                         } else {
-                            val singleItem = group.requests.first()
+                            val singleItem = group.requests.firstOrNull() ?: return@itemsIndexed
                             CurlHistoryItem(
                                 item = singleItem,
                                 palette = palette,
@@ -226,7 +241,10 @@ internal fun CurlSavedTab(
                         }
                     }
                 } else {
-                    items(items = filteredHistory, key = StoredCurlRequest::id) { item ->
+                    itemsIndexed(
+                        items = filteredHistory,
+                        key = { index, item -> "${item.id}_$index" },
+                    ) { _, item ->
                         CurlHistoryItem(
                             item = item,
                             palette = palette,

@@ -403,7 +403,15 @@ fun NetworkDetailContent(
     }
 
     val overviewListState = rememberLazyListState()
-    val mockListState = rememberLazyListState()
+    val mockScrollState = rememberScrollState()
+    val mockBodyScrollState = rememberScrollState()
+    val mockBodyListState = rememberLazyListState()
+    var mockBodySectionActive by remember(key1 = log.id) {
+        mutableStateOf(value = false)
+    }
+    var mockBodyIsLarge by remember(key1 = log.id) {
+        mutableStateOf(value = false)
+    }
     val deeplinksListState = rememberLazyListState()
     val requestBodyListState = rememberLazyListState()
     val responseBodyListState = rememberLazyListState()
@@ -425,7 +433,7 @@ fun NetworkDetailContent(
         0 -> overviewListState
         1 -> if (hasRequestBody) requestBodyListState else null
         2 -> if (hasResponseBody) responseBodyListState else null
-        3 -> mockListState
+        3 -> if (mockBodySectionActive && mockBodyIsLarge) mockBodyListState else null
         4 -> deeplinksListState
         5 -> replayListState
         else -> null
@@ -433,11 +441,17 @@ fun NetworkDetailContent(
     val activeScrollState = when (activePageIndex) {
         1 -> if (!hasRequestBody) requestScrollState else null
         2 -> if (!hasResponseBody) responseScrollState else null
+        3 -> when {
+            mockBodySectionActive && !mockBodyIsLarge -> mockBodyScrollState
+            !mockBodySectionActive -> mockScrollState
+            else -> null
+        }
         else -> null
     }
     val activeShowScrollbar = when (activePageIndex) {
         1 -> !hasRequestBody
         2 -> !hasResponseBody
+        3 -> !mockBodySectionActive
         5 -> false
         else -> true
     }
@@ -791,94 +805,103 @@ fun NetworkDetailContent(
                     return@HorizontalPager
                 }
 
-                val pageListState = if (page == 3) mockListState else overviewListState
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                ) {
+                if (page == 3) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(all = 16.dp),
+                    ) {
+                        DetailMockTabContent(
+                            log = log,
+                            endpointPath = endpointPath,
+                            existingRule = existingEndpointRule,
+                            endpointMocks = endpointMocks,
+                            palette = palette,
+                            isMockToggleDisabled = isMockTabLocked,
+                            fillAvailableHeight = true,
+                            outerScrollState = mockScrollState,
+                            bodyScrollState = mockBodyScrollState,
+                            bodyListState = mockBodyListState,
+                            onBodySectionActiveChanged = { active ->
+                                mockBodySectionActive = active
+                            },
+                            onLargeBodyChanged = { isLarge ->
+                                mockBodyIsLarge = isLarge
+                            },
+                            onDraftChanged = { draft -> mockDraft = draft },
+                            onEnabledChanged = { enabled ->
+                                inlineMockEnabled = enabled
+                            },
+                            onToggleExisting = { id ->
+                                onEvent(
+                                    NetworkDetailEvent.ToggleMock(
+                                        id = id,
+                                        onIntent = onIntent,
+                                    ),
+                                )
+                            },
+                            onRequestToggleRule = { rule, wantEnabled ->
+                                if (wantEnabled) {
+                                    val conflicts = findConflictingActiveMocks(
+                                        target = rule,
+                                        allRules = endpointMocks,
+                                    )
+                                    if (conflicts.isNotEmpty()) {
+                                        pendingMockConflict = Triple(rule, conflicts, false)
+                                    } else {
+                                        onEvent(
+                                            NetworkDetailEvent.ToggleMock(
+                                                id = rule.id,
+                                                onIntent = onIntent,
+                                            ),
+                                        )
+                                    }
+                                } else {
+                                    onEvent(
+                                        NetworkDetailEvent.ToggleMock(
+                                            id = rule.id,
+                                            onIntent = onIntent,
+                                        ),
+                                    )
+                                }
+                            },
+                            onEditRule = { rule ->
+                                onEvent(
+                                    NetworkDetailEvent.EditMock(
+                                        rule = rule,
+                                        onIntent = onIntent,
+                                    ),
+                                )
+                            },
+                            onAddAnotherMock = {
+                                onEvent(
+                                    NetworkDetailEvent.CreateMockFromResponse(
+                                        log = log,
+                                        onIntent = onIntent,
+                                    ),
+                                )
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    return@HorizontalPager
+                }
+
+                Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
-                        state = pageListState,
+                        state = overviewListState,
                         contentPadding = PaddingValues(all = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(space = 12.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        when (page) {
-                            0 -> overviewTabContent(
-                                log = log,
-                                palette = palette,
-                                onIntent = onIntent,
-                                canShare = canShare,
-                                onOpenShare = { onEvent(NetworkDetailEvent.OpenShareSheet) },
-                                classicMode = false,
-                            )
-
-                            3 -> {
-                                item(key = "detail_mock_editor") {
-                                    DetailMockTabContent(
-                                        log = log,
-                                        endpointPath = endpointPath,
-                                        existingRule = existingEndpointRule,
-                                        endpointMocks = endpointMocks,
-                                        palette = palette,
-                                        isMockToggleDisabled = isMockTabLocked,
-                                        onDraftChanged = { draft -> mockDraft = draft },
-                                            onEnabledChanged = { enabled ->
-                                                inlineMockEnabled = enabled
-                                            },
-                                            onToggleExisting = { id ->
-                                                onEvent(
-                                                    NetworkDetailEvent.ToggleMock(
-                                                        id = id,
-                                                        onIntent = onIntent,
-                                                    ),
-                                                )
-                                            },
-                                            onRequestToggleRule = { rule, wantEnabled ->
-                                                if (wantEnabled) {
-                                                    val conflicts = findConflictingActiveMocks(
-                                                        target = rule,
-                                                        allRules = endpointMocks,
-                                                    )
-                                                    if (conflicts.isNotEmpty()) {
-                                                        pendingMockConflict =
-                                                            Triple(rule, conflicts, false)
-                                                    } else {
-                                                        onEvent(
-                                                            NetworkDetailEvent.ToggleMock(
-                                                                id = rule.id,
-                                                                onIntent = onIntent,
-                                                            ),
-                                                        )
-                                                    }
-                                                } else {
-                                                    onEvent(
-                                                        NetworkDetailEvent.ToggleMock(
-                                                            id = rule.id,
-                                                            onIntent = onIntent,
-                                                        ),
-                                                    )
-                                                }
-                                            },
-                                            onEditRule = { rule ->
-                                                onEvent(
-                                                    NetworkDetailEvent.EditMock(
-                                                        rule = rule,
-                                                        onIntent = onIntent
-                                                    )
-                                                )
-                                            },
-                                            onAddAnotherMock = {
-                                                onEvent(
-                                                    NetworkDetailEvent.CreateMockFromResponse(
-                                                        log = log,
-                                                        onIntent = onIntent
-                                                    )
-                                                )
-                                            },
-                                        )
-                                    }
-                                }
-                            }
+                        overviewTabContent(
+                            log = log,
+                            palette = palette,
+                            onIntent = onIntent,
+                            canShare = canShare,
+                            onOpenShare = { onEvent(NetworkDetailEvent.OpenShareSheet) },
+                            classicMode = false,
+                        )
                     }
                 }
             }

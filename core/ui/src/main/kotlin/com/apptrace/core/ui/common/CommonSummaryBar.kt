@@ -38,7 +38,7 @@ fun CommonSummaryBar(
     subtitle: String? = null,
     titleColor: Color = palette.onSurfaceVariant,
     useMonospaceTitle: Boolean = false,
-    verticalPadding: Dp = 8.dp,
+    verticalPadding: Dp = 12.dp,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     DisableSelection {

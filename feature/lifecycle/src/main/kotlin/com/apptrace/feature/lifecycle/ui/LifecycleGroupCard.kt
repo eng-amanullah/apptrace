@@ -1,10 +1,11 @@
 package com.apptrace.feature.lifecycle.ui
 
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import com.apptrace.core.ui.common.CommonExpandableGroupCard
+import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonFeedStyleGroupCard
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -15,8 +16,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Expandable card grouping lifecycle transitions for the same Activity, Fragment,
- * or Compose screen when Lifecycle grouping is enabled in Settings.
+ * Edge-to-edge expandable group card for lifecycle transitions belonging to the same Activity,
+ * Fragment, or Compose screen, styled identically to Activity Feed's group card.
  */
 @Composable
 internal fun LifecycleGroupCard(
@@ -27,50 +28,91 @@ internal fun LifecycleGroupCard(
     onToggleExpanded: () -> Unit,
     onEntryClick: (LifecycleEventEntry) -> Unit,
     onEntryCopy: (LifecycleEventEntry) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val latest = entries.first()
-    val badge = when (latest.kind) {
-        LifecycleEventEntry.KIND_FRAGMENT -> "FRG"
-        LifecycleEventEntry.KIND_SCREEN -> "SCR"
-        else -> "ACT"
+    val latest = entries.firstOrNull() ?: return
+    val badge = stringResource(
+        id = when (latest.kind) {
+            LifecycleEventEntry.KIND_FRAGMENT -> R.string.apptrace_lifecycle_kind_fragment
+            LifecycleEventEntry.KIND_SCREEN -> R.string.apptrace_lifecycle_kind_screen
+            else -> R.string.apptrace_lifecycle_kind_activity
+        },
+    )
+    val accentColor = when (latest.event) {
+        "RESUMED" -> palette.success
+        "DESTROYED" -> palette.error
+        "PAUSED", "STOPPED" -> palette.warning
+        else -> palette.primary
     }
-    CommonExpandableGroupCard(
+    val headerBg = when (latest.event) {
+        "DESTROYED" -> palette.errorSoft.copy(alpha = if (palette.isDark) 0.55f else 0.7f)
+        "PAUSED", "STOPPED" -> palette.warningSoft.copy(alpha = if (palette.isDark) 0.55f else 0.7f)
+        else -> palette.surfaceContainerLow
+    }
+    val borderColor = when (latest.event) {
+        "DESTROYED" -> palette.error.copy(alpha = 0.4f)
+        "PAUSED", "STOPPED" -> palette.warning.copy(alpha = 0.4f)
+        else -> palette.outlineVariant
+    }
+    val statsLabel = stringResource(
+        id = R.string.apptrace_feed_group_latest,
+        timeFormatter.format(Date(latest.timestampMillis)),
+    )
+
+    CommonFeedStyleGroupCard(
         title = latest.activityName,
-        badgeLabel = badge,
-        subtitle = "Latest: ${latest.event} • ${timeFormatter.format(Date(latest.timestampMillis))}",
-        countLabel = "×${entries.size}",
+        subtitle = latest.fullName.ifBlank { null },
+        statsLabel = statsLabel,
+        countLabel = stringResource(id = R.string.apptrace_lifecycle_group_events, entries.size),
+        secondaryLabel = badge,
+        accentColor = accentColor,
+        headerBackground = headerBg,
+        borderColor = borderColor,
         isExpanded = isExpanded,
-        palette = palette,
         onToggleExpanded = onToggleExpanded,
+        palette = palette,
+        modifier = modifier,
     ) {
         entries.forEachIndexed { index, entry ->
             LifecycleEventRow(
                 entry = entry,
                 formattedTime = timeFormatter.format(Date(entry.timestampMillis)),
                 palette = palette,
+                showBottomDivider = index < entries.lastIndex,
                 onClick = { onEntryClick(entry) },
                 onCopy = { onEntryCopy(entry) },
             )
-            if (index < entries.lastIndex) {
-                HorizontalDivider(
-                    thickness = 1.dp,
-                    color = palette.outlineVariant.copy(alpha = 0.5f),
-                )
-            }
         }
     }
 }
 
-@Preview(name = "LifecycleGroupCard — Collapsed Light", showBackground = true, widthDp = 390)
+private val previewLifecycleGroupEntries = listOf(
+    LifecycleEventEntry(1L, "MainActivity", "com.apptrace.sample.MainActivity", "RESUMED", 1_700_000_002_000L),
+    LifecycleEventEntry(2L, "MainActivity", "com.apptrace.sample.MainActivity", "STARTED", 1_700_000_001_500L),
+)
+
+@Preview(name = "LifecycleGroupCard — Expanded Light", showBackground = true, widthDp = 390)
 @Composable
-private fun LifecycleGroupCardPreview() {
-    val sample = listOf(
-        LifecycleEventEntry(1L, "MainActivity", "com.apptrace.sample.MainActivity", "RESUMED", 1_700_000_002_000L),
-        LifecycleEventEntry(2L, "MainActivity", "com.apptrace.sample.MainActivity", "STARTED", 1_700_000_001_500L),
-    )
+private fun LifecycleGroupCardLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
         LifecycleGroupCard(
-            entries = sample,
+            entries = previewLifecycleGroupEntries,
+            isExpanded = true,
+            timeFormatter = SimpleDateFormat("HH:mm:ss.SSS", Locale.US),
+            palette = LocalAppTracePalette.current,
+            onToggleExpanded = {},
+            onEntryClick = {},
+            onEntryCopy = {},
+        )
+    }
+}
+
+@Preview(name = "LifecycleGroupCard — Collapsed Dark", showBackground = true, widthDp = 390)
+@Composable
+private fun LifecycleGroupCardDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
+        LifecycleGroupCard(
+            entries = previewLifecycleGroupEntries,
             isExpanded = false,
             timeFormatter = SimpleDateFormat("HH:mm:ss.SSS", Locale.US),
             palette = LocalAppTracePalette.current,

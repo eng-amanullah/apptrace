@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -150,6 +151,9 @@ internal class ScreensStudioPlugin(
             mutableStateMapOf<String, Boolean>()
         }
         var handledToggleCount by remember { mutableIntStateOf(searchToggleCount ?: 0) }
+        var clearTriggerState by remember {
+            mutableStateOf(value = ScreensClearTriggerState(handledTrigger = clearTrigger))
+        }
         val tabs = listOf(
             CommonTabItem(label = stringResource(id = R.string.apptrace_studio_tab_lifecycle)),
             CommonTabItem(label = stringResource(id = R.string.apptrace_studio_tab_compose)),
@@ -166,6 +170,12 @@ internal class ScreensStudioPlugin(
                 searchByTab[key] = next
                 onSearchVisibilityChanged(next)
             }
+        }
+        LaunchedEffect(clearTrigger) {
+            clearTriggerState = clearTriggerState.onClearTrigger(
+                incoming = clearTrigger,
+                currentPage = pagerState.currentPage,
+            )
         }
         LaunchedEffect(pagerState.currentPage) {
             val plugin = if (pagerState.currentPage == 0) lifecyclePlugin else recompositionPlugin
@@ -197,13 +207,18 @@ internal class ScreensStudioPlugin(
                 } else {
                     searchByTab[tabKey(page)] ?: false
                 }
+                val pageClearTrigger = if (page == 0) {
+                    clearTriggerState.lifecycleTrigger
+                } else {
+                    clearTriggerState.recompositionTrigger
+                }
                 Box(modifier = Modifier.fillMaxSize()) {
                     plugin.ContentWithSearchQuery(
                         palette = palette,
                         searchVisible = pageSearchVisible,
                         searchQuery = searchQuery,
                         onSearchQueryChanged = onSearchQueryChanged,
-                        clearTrigger = clearTrigger,
+                        clearTrigger = pageClearTrigger,
                         onIntent = onIntent,
                     )
                 }
@@ -213,5 +228,31 @@ internal class ScreensStudioPlugin(
 
     companion object {
         const val KEY = "screens"
+    }
+}
+
+/**
+ * Routes shared Device Studio clear events to only the currently selected Screens tab.
+ */
+internal data class ScreensClearTriggerState(
+    val handledTrigger: Int = 0,
+    val lifecycleTrigger: Int = 0,
+    val recompositionTrigger: Int = 0,
+) {
+    /**
+     * Advances either [lifecycleTrigger] or [recompositionTrigger] when [incoming] increases,
+     * leaving the inactive tab untouched.
+     */
+    fun onClearTrigger(incoming: Int, currentPage: Int): ScreensClearTriggerState = when {
+        incoming < handledTrigger -> copy(handledTrigger = incoming)
+        incoming == handledTrigger -> this
+        currentPage == 0 -> copy(
+            handledTrigger = incoming,
+            lifecycleTrigger = lifecycleTrigger + 1,
+        )
+        else -> copy(
+            handledTrigger = incoming,
+            recompositionTrigger = recompositionTrigger + 1,
+        )
     }
 }

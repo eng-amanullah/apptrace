@@ -77,11 +77,10 @@ fun CommonRowBadge(
                     .background(color = indicatorDotColor),
             )
         }
-        Text(
+        CommonAutoResizedText(
             text = label,
             fontFamily = FontFamily.Monospace,
             fontSize = 12.sp,
-            lineHeight = 14.sp,
             fontWeight = FontWeight.Bold,
             color = textColor,
             textAlign = TextAlign.Center,

@@ -27,6 +27,7 @@ class EventDetailViewModel : ViewModel() {
             )
             is EventDetailEvent.CopyStackTrace -> copyStackTrace(
                 stackTrace = event.stackTrace,
+                label = event.label,
                 onIntent = event.onIntent,
             )
             is EventDetailEvent.Close -> close(onIntent = event.onIntent)
@@ -63,11 +64,12 @@ class EventDetailViewModel : ViewModel() {
 
     private fun copyStackTrace(
         stackTrace: String,
+        label: String,
         onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         onIntent(
             InspectorIntent.CopyText(
-                label = "Stack Trace",
+                label = label,
                 text = stackTrace,
             ),
         )

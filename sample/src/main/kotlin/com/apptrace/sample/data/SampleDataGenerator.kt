@@ -3,14 +3,47 @@ package com.apptrace.sample.data
 import com.apptrace.AppTrace
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
+import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
+import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import okio.BufferedSource
+import okio.Source
+import okio.Timeout
+import okio.buffer
+import java.util.Locale
 
+/**
+ * Metadata for an exact-byte-length sample JSON payload preset.
+ */
+data class LargeDataPreset(
+    val label: String,
+    val slug: String,
+    val sizeBytes: Long,
+)
+
+/**
+ * Generates deterministic sample HTTP responses and database seed records for the Sample App.
+ */
 object SampleDataGenerator {
     val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+
+    val largeDataPresets: List<LargeDataPreset> = listOf(
+        LargeDataPreset(label = "500 KB", slug = "500kb", sizeBytes = 500L * 1024L),
+        LargeDataPreset(label = "1 MB", slug = "1mb", sizeBytes = 1L * 1024L * 1024L),
+        LargeDataPreset(label = "2 MB", slug = "2mb", sizeBytes = 2L * 1024L * 1024L),
+        LargeDataPreset(label = "5 MB", slug = "5mb", sizeBytes = 5L * 1024L * 1024L),
+        LargeDataPreset(label = "10 MB", slug = "10mb", sizeBytes = 10L * 1024L * 1024L),
+        LargeDataPreset(label = "20 MB", slug = "20mb", sizeBytes = 20L * 1024L * 1024L),
+        LargeDataPreset(label = "50 MB", slug = "50mb", sizeBytes = 50L * 1024L * 1024L),
+        LargeDataPreset(label = "100 MB", slug = "100mb", sizeBytes = 100L * 1024L * 1024L),
+    )
+
+    private val FIXED_BILLING_CYCLES = arrayOf("yearly", "weekly", "annual", "custom")
 
     fun buildDemoLargeJson(itemCount: Int): String = buildString {
         append("""{"status":true,"catalog":"AppTrace Megabyte Demo","totalItems":$itemCount,"items":[""")
@@ -27,7 +60,24 @@ object SampleDataGenerator {
             .addInterceptor { chain ->
                 val req = chain.request()
                 val path = req.url.encodedPath
+                val largePreset = largeDataPresets.firstOrNull { path.endsWith("/api/v2/demo/large-${it.slug}") }
                 when {
+                    largePreset != null -> {
+                        val responseSpec = LargeJsonSpec.forResponse(
+                            label = largePreset.slug.uppercase(Locale.US),
+                            targetBytes = largePreset.sizeBytes,
+                        )
+                        Response.Builder()
+                            .request(req)
+                            .protocol(Protocol.HTTP_1_1)
+                            .code(200)
+                            .message("OK")
+                            .header("Content-Type", "application/json; charset=utf-8")
+                            .header("X-Demo-Target-Bytes", largePreset.sizeBytes.toString())
+                            .header("ETag", "\"large-data-${largePreset.slug}-sha256-demo\"")
+                            .body(StreamingJsonResponseBody(mediaType = jsonMediaType, spec = responseSpec))
+                            .build()
+                    }
                     path.contains("/api/v2/users/profile") -> Response.Builder()
                         .request(req)
                         .protocol(Protocol.HTTP_1_1)
@@ -93,30 +143,6 @@ object SampleDataGenerator {
                         .message("OK")
                         .header("Content-Type", "text/plain; charset=utf-8")
                         .body("Plain text response string from server. Tree & Table pills are disabled!".toResponseBody("text/plain; charset=utf-8".toMediaType()))
-                        .build()
-                    path.contains("/api/v2/demo/large-1mb") -> Response.Builder()
-                        .request(req)
-                        .protocol(Protocol.HTTP_1_1)
-                        .code(200)
-                        .message("OK")
-                        .header("Content-Type", "application/json; charset=utf-8")
-                        .body(buildDemoLargeJson(500).toResponseBody(jsonMediaType))
-                        .build()
-                    path.contains("/api/v2/demo/large-5mb") -> Response.Builder()
-                        .request(req)
-                        .protocol(Protocol.HTTP_1_1)
-                        .code(200)
-                        .message("OK")
-                        .header("Content-Type", "application/json; charset=utf-8")
-                        .body(buildDemoLargeJson(2500).toResponseBody(jsonMediaType))
-                        .build()
-                    path.contains("/api/v2/demo/large-10mb") -> Response.Builder()
-                        .request(req)
-                        .protocol(Protocol.HTTP_1_1)
-                        .code(200)
-                        .message("OK")
-                        .header("Content-Type", "application/json; charset=utf-8")
-                        .body(buildDemoLargeJson(5000).toResponseBody(jsonMediaType))
                         .build()
                     else -> Response.Builder()
                         .request(req)
@@ -209,5 +235,137 @@ object SampleDataGenerator {
                 updatedAtMillis = now,
             ),
         )
+    }
+
+    private fun formatFixedLargeResponseItem(index: Int): String {
+        val id = (1_000_000 + index).toString()
+        val price = 200 + (index * 17) % 700
+        val discountPrice = (price * 0.9).toInt()
+        val annualPrice = (price * 0.85).toInt()
+        val enterprisePrice = (price * 0.75).toInt()
+        val storageGb = 100 + (index * 5) % 400
+        val seats = 10 + (index * 3) % 80
+        val apiCalls = 1_000 + (index * 100) % 8_000
+        val available = index % 2 == 0
+        val featured = !available
+        val autoSync = index % 3 == 0
+        val euCentral = !autoSync
+        val usWest = index % 5 == 0
+        val apEast = !usWest
+        val billingCycle = FIXED_BILLING_CYCLES[index % 4]
+        val category = if (index % 2 == 0) "team" else "free"
+        return """{"id":"ITEM-$id","sku":"DEMO-$id","name":"Sample Plan #$id (${storageGb}GB, $seats seats)","category":"$category","price":$price,"discountPrice":$discountPrice,"available":$available,"featured":$featured,"billingCycle":"$billingCycle","description":"Synthetic catalog item #$id created for testing large JSON parsing, search, and tree scrolling inside AppTrace.","tags":["demo","sample","plan-$billingCycle","tier-${index % 4}"],"specs":{"storageGb":$storageGb,"maxSeats":$seats,"apiCallsPerMin":$apiCalls,"autoSync":$autoSync},"regions":{"usEast":true,"usWest":$usWest,"euCentral":$euCentral,"apEast":$apEast},"pricingTiers":[{"tier":"standard","amount":$price},{"tier":"annual","amount":$annualPrice},{"tier":"enterprise","amount":$enterprisePrice}]}"""
+    }
+
+    /**
+     * Generates deterministic, exact-byte-length ASCII JSON without buffering the whole payload in heap.
+     */
+    internal class LargeJsonSpec(
+        private val prefix: String,
+        countFieldName: String,
+        val totalBytes: Long,
+        private val itemLength: Int,
+        private val itemFormatter: (Int) -> String,
+    ) {
+        val itemCount: Int
+        private val suffix: String
+
+        init {
+            val sampleSuffixLen = """],"$countFieldName":999999,"pad":""}""".length
+            val estAvailable = (totalBytes - prefix.length.toLong() - sampleSuffixLen.toLong())
+                .coerceAtLeast(minimumValue = itemLength.toLong())
+            var count = ((estAvailable + 1L) / (itemLength + 1L)).toInt().coerceAtLeast(minimumValue = 1)
+            var baseSuffix = """],"$countFieldName":$count,"pad":""}"""
+            while (count > 1 && prefix.length.toLong() + itemsByteLength(count = count) + baseSuffix.length.toLong() > totalBytes) {
+                count--
+                baseSuffix = """],"$countFieldName":$count,"pad":""}"""
+            }
+            val padLen = (totalBytes - prefix.length.toLong() - itemsByteLength(count = count) - baseSuffix.length.toLong())
+                .coerceAtLeast(minimumValue = 0L)
+                .toInt()
+            itemCount = count
+            suffix = if (padLen == 0) {
+                baseSuffix
+            } else {
+                """],"$countFieldName":$count,"pad":"${"x".repeat(n = padLen)}"}"""
+            }
+        }
+
+        private fun itemsByteLength(count: Int): Long =
+            count.toLong() * itemLength.toLong() + (count - 1).toLong()
+
+        fun openSource(): Source = object : Source {
+            private var stage = 0 // 0 = prefix, 1 = items, 2 = suffix, 3 = done
+            private var nextItem = 1
+            private var pendingBytes = prefix.encodeToByteArray()
+            private var pendingOffset = 0
+
+            override fun read(sink: Buffer, byteCount: Long): Long {
+                if (byteCount <= 0L) return 0L
+                if (stage == 3) return -1L
+                var totalRead = 0L
+                while (totalRead < byteCount && stage != 3) {
+                    if (pendingOffset >= pendingBytes.size) {
+                        advanceStage()
+                        if (stage == 3) break
+                    }
+                    val available = pendingBytes.size - pendingOffset
+                    val toCopy = minOf(available.toLong(), byteCount - totalRead).toInt()
+                    sink.write(source = pendingBytes, offset = pendingOffset, byteCount = toCopy)
+                    pendingOffset += toCopy
+                    totalRead += toCopy
+                }
+                return if (totalRead == 0L) -1L else totalRead
+            }
+
+            private fun advanceStage() {
+                pendingOffset = 0
+                when (stage) {
+                    0 -> {
+                        stage = 1
+                        pendingBytes = itemFormatter(nextItem++).encodeToByteArray()
+                    }
+                    1 -> {
+                        if (nextItem <= itemCount) {
+                            val item = itemFormatter(nextItem++)
+                            pendingBytes = ",$item".encodeToByteArray()
+                        } else {
+                            stage = 2
+                            pendingBytes = suffix.encodeToByteArray()
+                        }
+                    }
+                    2 -> {
+                        stage = 3
+                        pendingBytes = ByteArray(size = 0)
+                    }
+                }
+            }
+
+            override fun timeout(): Timeout = Timeout.NONE
+            override fun close() = Unit
+        }
+
+        companion object {
+            fun forResponse(label: String, targetBytes: Long): LargeJsonSpec {
+                val prefix = """{"status":true,"label":"$label","targetBytes":$targetBytes,"generatedAt":"2026-12-31T10:15:00Z","currency":"USD","meta":{"page":1,"region":"us-east-1","cacheHit":false,"traceId":"tr-sample-large"},"items":["""
+                val formatter: (Int) -> String = ::formatFixedLargeResponseItem
+                return LargeJsonSpec(
+                    prefix = prefix,
+                    countFieldName = "totalCount",
+                    totalBytes = targetBytes,
+                    itemLength = formatter(1).length,
+                    itemFormatter = formatter,
+                )
+            }
+        }
+    }
+
+    private class StreamingJsonResponseBody(
+        private val mediaType: MediaType,
+        private val spec: LargeJsonSpec,
+    ) : ResponseBody() {
+        override fun contentType(): MediaType = mediaType
+        override fun contentLength(): Long = spec.totalBytes
+        override fun source(): BufferedSource = spec.openSource().buffer()
     }
 }

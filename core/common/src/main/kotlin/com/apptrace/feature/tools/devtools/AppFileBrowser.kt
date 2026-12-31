@@ -8,7 +8,12 @@ data class AppFileEntry(
     val isDirectory: Boolean,
     val sizeBytes: Long,
     val lastModifiedMillis: Long,
-)
+    val childCount: Int = 0,
+) {
+    /** True when this entry is a directory containing at least one child item. */
+    val hasChildren: Boolean
+        get() = isDirectory && childCount > 0
+}
 
 data class DirectoryClearResult(
     val deletedCount: Int,
@@ -25,14 +30,27 @@ object AppFileBrowser {
         return dir.listFiles().orEmpty()
             .sortedWith(compareByDescending<File> { it.isDirectory }.thenBy { it.name.lowercase(java.util.Locale.US) })
             .map { file ->
+                val isDir = file.isDirectory
+                val children = if (isDir) {
+                    runCatching { file.list()?.size ?: 0 }.getOrDefault(0)
+                } else {
+                    0
+                }
                 AppFileEntry(
                     name = file.name,
                     absolutePath = file.absolutePath,
-                    isDirectory = file.isDirectory,
-                    sizeBytes = if (file.isDirectory) 0L else file.length(),
+                    isDirectory = isDir,
+                    sizeBytes = if (isDir) 0L else file.length(),
                     lastModifiedMillis = file.lastModified(),
+                    childCount = children,
                 )
             }
+    }
+
+    /** Returns true when [dir] exists, is a directory, and contains at least one entry. */
+    fun hasEntries(dir: File?): Boolean {
+        if (dir == null || !dir.exists() || !dir.isDirectory) return false
+        return runCatching { dir.list()?.isNotEmpty() == true }.getOrDefault(false)
     }
 
     fun clearDirectoryContents(dir: File): DirectoryClearResult {

@@ -228,7 +228,7 @@ fun CommonCompactJsonTableList(
                     key = { nodeIdx -> nodeIdx },
                 ) { nodeIdx ->
                     val nodeDepth = index.depth(index = nodeIdx)
-                    val isCollapsed = collapsedOverrides[nodeIdx] ?: (nodeDepth > 1)
+                    val isCollapsed = collapsedOverrides[nodeIdx] ?: defaultCollapsed
                     val isContainer = index.isContainer(index = nodeIdx)
                     val nodeType = index.nodeType(index = nodeIdx)
 
@@ -274,7 +274,7 @@ fun CommonCompactJsonTableList(
                                 }
                                 if (isContainer) {
                                     Icon(
-                                        imageVector = if (isCollapsed) Icons.Rounded.ArrowDropUp else Icons.Rounded.ArrowDropDown,
+                                        imageVector = if (isCollapsed) Icons.Rounded.ArrowDropDown else Icons.Rounded.ArrowDropUp,
                                         contentDescription = null,
                                         tint = palette.onSurfaceVariant,
                                         modifier = Modifier.size(size = 16.dp),

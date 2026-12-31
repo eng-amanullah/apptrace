@@ -94,8 +94,6 @@ data class AppTraceSettings(
     val actionItemPosition: ItemPosition = ItemPosition.CENTER,
     val lastActionItemPosition: ItemPosition = ItemPosition.CENTER,
     val networkSimulationMode: NetworkSimulationMode = NetworkSimulationMode.NONE,
-    val dynamicIslandEnabled: Boolean = false,
-    val dynamicIslandMode: DynamicIslandMode = DynamicIslandMode.AUTO,
     val interfaceId: String = AppTraceConstants.DEFAULT_INTERFACE_ID,
 )
 

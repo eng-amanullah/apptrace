@@ -60,4 +60,18 @@ object CurlResponseFormatter {
             }
         }.trimEnd()
     }
+
+    /**
+     * Builds copyable text scoped to the selected response tab:
+     * tab `0` copies only the formatted body, and tab `1` copies only response headers.
+     */
+    fun toCopyTextForTab(result: NetworkReplayResult, tabIndex: Int): String {
+        if (result.error != null) return result.summary()
+        return when (tabIndex) {
+            1 -> result.responseHeaders.entries.joinToString(separator = "\n") { (key, value) ->
+                "$key: $value"
+            }
+            else -> formatBody(raw = result.responseBody)
+        }
+    }
 }

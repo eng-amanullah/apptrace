@@ -1,40 +1,17 @@
 package com.apptrace.feature.curl.ui
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.apptrace.core.network.CurlParser
 import com.apptrace.core.ui.R
-import com.apptrace.core.ui.common.CommonRowBadge
+import com.apptrace.core.ui.common.CommonFeedStyleGroupCard
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -42,162 +19,120 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.curl.data.CurlEndpointGroup
 import com.apptrace.feature.curl.data.StoredCurlRequest
 import java.net.URI
+import java.util.Locale
 
 /**
- * Collapsible endpoint group card for saved cURL commands styled to match the Stitch Saved cURL card.
+ * Edge-to-edge expandable endpoint group for saved cURL commands styled identically to Activity Feed's group card.
  */
 @Composable
 internal fun CurlEndpointGroupCard(
     group: CurlEndpointGroup,
     palette: AppTracePalette,
     selectedIds: Set<Long>,
-    isItemExpanded: (Long) -> Boolean = { false },
     onItemClick: (StoredCurlRequest) -> Unit,
     onItemLongClick: (StoredCurlRequest) -> Unit,
+    modifier: Modifier = Modifier,
+    isItemExpanded: (Long) -> Boolean = { false },
     isExpanded: Boolean? = null,
     onToggleExpanded: (() -> Unit)? = null,
     onLoad: ((StoredCurlRequest) -> Unit)? = null,
     onDelete: ((StoredCurlRequest) -> Unit)? = null,
     onCopy: ((String) -> Unit)? = null,
 ) {
-    var localExpanded by rememberSaveable(group.key) { mutableStateOf(false) }
+    var localExpanded by rememberSaveable(group.key) { mutableStateOf(value = false) }
     val expanded = isExpanded ?: localExpanded
     val toggleExpanded: () -> Unit = onToggleExpanded ?: { localExpanded = !localExpanded }
-    val (method, urlPart) = remember(key1 = group.endpointLabel) {
-        val parts = group.endpointLabel.split(" ", limit = 2)
-        if (parts.size == 2) parts[0] to parts[1] else "cURL" to group.endpointLabel
+    val parsedRequests = remember(key1 = group.requests) {
+        group.requests.mapNotNull { CurlParser.parse(raw = it.command) }
     }
-    val (host, path) = remember(key1 = urlPart) {
-        runCatching {
-            val uri = URI(urlPart)
-            uri.host.orEmpty() to (uri.path?.ifBlank { "/" } ?: urlPart)
-        }.getOrDefault("" to urlPart)
+    val methods = remember(key1 = parsedRequests) {
+        parsedRequests.map { it.method.uppercase(Locale.US) }.distinct()
     }
-    val isGet = method.equals(other = "GET", ignoreCase = true)
-    val methodBg = if (isGet) palette.successSoft else palette.primary.copy(alpha = 0.15f)
-    val methodFg = if (isGet) palette.success else palette.primary
+    val host = remember(key1 = parsedRequests) {
+        parsedRequests
+            .mapNotNull { runCatching { URI(it.url).host }.getOrNull()?.takeIf(String::isNotBlank) }
+            .distinct()
+            .singleOrNull()
+    }
+    val isAllGet = methods.isNotEmpty() && methods.all { it == "GET" }
+    val accentColor = if (isAllGet) palette.success else palette.primary
     val count = group.requests.size
+    val methodsSummary = methods.joinToString(separator = " · ").ifBlank { null }
     val subtitleText = listOfNotNull(
-        host.ifEmpty { null },
-        "$count saved cURL ${if (count == 1) "request" else "requests"}",
-    ).joinToString(separator = " • ")
-
-    Surface(
-        color = palette.surfaceContainerLow,
-        shape = RoundedCornerShape(size = 12.dp),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (expanded) palette.primary.copy(alpha = 0.5f) else palette.outlineVariant,
+        host,
+        methodsSummary,
+        stringResource(
+            id = if (count == 1) {
+                R.string.apptrace_curl_group_subtitle_single
+            } else {
+                R.string.apptrace_curl_group_subtitle_multi
+            },
+            count,
         ),
-        modifier = Modifier.fillMaxWidth(),
+    ).joinToString(separator = " • ")
+    val latestTimestamp = group.requests.maxOfOrNull { it.updatedAtMillis }?.takeIf { it > 0L }
+    val statsLabel = latestTimestamp?.let { ts ->
+        val (ageValue, ageUnit) = remember(key1 = ts) {
+            formatCurlRelativeAge(
+                timestampMillis = ts,
+                nowMillis = System.currentTimeMillis(),
+            )
+        }
+        val ageText = when (ageUnit) {
+            CurlAgeUnit.SECONDS -> stringResource(id = R.string.apptrace_simple_time_ago_sec, ageValue)
+            CurlAgeUnit.MINUTES -> stringResource(id = R.string.apptrace_simple_time_ago_min, ageValue)
+            CurlAgeUnit.HOURS -> stringResource(id = R.string.apptrace_simple_time_ago_hour, ageValue)
+            CurlAgeUnit.DAYS -> stringResource(id = R.string.apptrace_simple_time_ago_day, ageValue)
+        }
+        stringResource(id = R.string.apptrace_feed_group_latest, ageText)
+    }
+
+    CommonFeedStyleGroupCard(
+        title = group.endpointLabel,
+        subtitle = subtitleText,
+        statsLabel = statsLabel,
+        countLabel = stringResource(id = R.string.apptrace_curl_group_saved, count),
+        accentColor = accentColor,
+        headerBackground = palette.surfaceContainerLow,
+        borderColor = palette.outlineVariant,
+        isExpanded = expanded,
+        onToggleExpanded = toggleExpanded,
+        palette = palette,
+        modifier = modifier,
     ) {
-        Column(modifier = Modifier.fillMaxWidth().animateContentSize()) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = toggleExpanded)
-                    .padding(all = 12.dp),
-            ) {
-                CommonRowBadge(
-                    label = method,
-                    textColor = methodFg,
-                    backgroundColor = methodBg,
-                )
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-                    modifier = Modifier.weight(weight = 1f),
-                ) {
-                    Text(
-                        text = path,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Medium,
-                        color = palette.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = subtitleText,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        color = palette.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
-                ) {
-                    Text(
-                        text = count.toString(),
-                        style = TextStyle(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = palette.onSurfaceVariant,
-                            fontFeatureSettings = "tnum",
-                        ),
-                    )
-                    Icon(
-                        imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                        contentDescription = stringResource(
-                            id = if (expanded) {
-                                R.string.apptrace_studio_collapse
-                            } else {
-                                R.string.apptrace_studio_expand
-                            },
-                        ),
-                        tint = if (expanded) palette.primary else palette.onSurfaceVariant,
-                        modifier = Modifier.size(size = 20.dp),
-                    )
-                }
-            }
-            if (expanded) {
-                HorizontalDivider(
-                    thickness = 1.dp,
-                    color = palette.outlineVariant.copy(alpha = 0.6f),
-                )
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(space = 8.dp),
-                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
-                ) {
-                    group.requests.forEach { item ->
-                        CurlHistoryItem(
-                            item = item,
-                            palette = palette,
-                            isSelected = item.id in selectedIds,
-                            isExpanded = isItemExpanded(item.id),
-                            onClick = { onItemClick(item) },
-                            onLongClick = { onItemLongClick(item) },
-                            onLoad = onLoad,
-                            onDelete = onDelete,
-                            onCopy = onCopy,
-                        )
-                    }
-                }
-            }
+        group.requests.forEachIndexed { index, item ->
+            CurlHistoryItem(
+                item = item,
+                palette = palette,
+                isSelected = item.id in selectedIds,
+                isExpanded = isItemExpanded(item.id),
+                showBottomDivider = index < group.requests.lastIndex,
+                onClick = { onItemClick(item) },
+                onLongClick = { onItemLongClick(item) },
+                onLoad = onLoad,
+                onDelete = onDelete,
+                onCopy = onCopy,
+            )
         }
     }
 }
 
-@Preview(name = "CurlEndpointGroupCard — Collapsed Light", showBackground = true, widthDp = 390)
+@Preview(name = "CurlEndpointGroupCard — Expanded Light", showBackground = true, widthDp = 390)
 @Composable
 private fun CurlEndpointGroupCardPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
         CurlEndpointGroupCard(
             group = CurlEndpointGroup(
-                key = "GET https://api.example.com/users",
-                endpointLabel = "GET https://api.example.com/users",
+                key = "/users",
+                endpointLabel = "/users",
                 requests = listOf(
-                    StoredCurlRequest(1, "curl https://api.example.com/users", "saved", 2),
-                    StoredCurlRequest(2, "curl 'https://api.example.com/users?page=2'", "executed", 1),
+                    StoredCurlRequest(1, "curl https://api.example.com/users", "saved", System.currentTimeMillis() - 60_000L),
+                    StoredCurlRequest(2, "curl -X POST 'https://api.example.com/users?page=2'", "executed", System.currentTimeMillis() - 120_000L),
                 ),
             ),
             palette = LocalAppTracePalette.current,
             selectedIds = emptySet(),
+            isExpanded = true,
             onItemClick = {},
             onItemLongClick = {},
         )
@@ -210,15 +145,16 @@ private fun CurlEndpointGroupCardDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         CurlEndpointGroupCard(
             group = CurlEndpointGroup(
-                key = "GET https://api.example.com/users",
-                endpointLabel = "GET https://api.example.com/users",
+                key = "/orders",
+                endpointLabel = "/orders",
                 requests = listOf(
-                    StoredCurlRequest(1, "curl https://api.example.com/users", "saved", 2),
-                    StoredCurlRequest(2, "curl 'https://api.example.com/users?page=2'", "executed", 1),
+                    StoredCurlRequest(1, "curl -X POST https://api.example.com/orders", "saved", System.currentTimeMillis() - 300_000L),
+                    StoredCurlRequest(2, "curl -X POST https://api.example.com/orders -d '{}'", "executed", System.currentTimeMillis() - 600_000L),
                 ),
             ),
             palette = LocalAppTracePalette.current,
             selectedIds = emptySet(),
+            isExpanded = false,
             onItemClick = {},
             onItemLongClick = {},
         )

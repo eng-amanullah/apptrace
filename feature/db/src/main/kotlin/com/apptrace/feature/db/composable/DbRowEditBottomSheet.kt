@@ -58,10 +58,21 @@ internal fun DbRowEditBottomSheet(
                 .padding(vertical = 8.dp),
         ) {
             columns.forEach { col ->
+                val value = draft[col].orEmpty()
+                val isMultiline = remember(rowIndex, row, col) {
+                    val trimmed = row[col].orEmpty().trim()
+                    trimmed.contains('\n') ||
+                        trimmed.length > 80 ||
+                        (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
+                        (trimmed.startsWith('[') && trimmed.endsWith(']'))
+                }
                 CommonTextField(
-                    value = draft[col].orEmpty(),
+                    value = value,
                     onValueChange = { updated -> draft[col] = updated },
                     label = col,
+                    singleLine = !isMultiline,
+                    minLines = if (isMultiline) 3 else 1,
+                    maxLines = if (isMultiline) 8 else 1,
                     palette = palette,
                     modifier = Modifier.fillMaxWidth(),
                 )

@@ -48,6 +48,7 @@ import com.apptrace.sample.composable.SampleBottomBar
 import com.apptrace.sample.composable.SampleHeaderBar
 import com.apptrace.sample.composable.SampleKpiGrid
 import com.apptrace.sample.composable.SampleTestCaseRow
+import com.apptrace.sample.data.SampleDataGenerator
 import com.apptrace.sample.model.SampleCategory
 import kotlinx.coroutines.launch
 
@@ -206,25 +207,28 @@ fun SampleAppContent(
                                 )
                                 HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant.copy(alpha = 0.4f))
 
-                                SampleTestCaseRow(
-                                    badge = "1 MB", badgeFg = palette.primary, badgeBg = palette.primaryTint,
-                                    title = "1.2 MB Large JSON Payload", subtitle = "/api/v2/demo/large-1mb • Tests 1MB JSON", palette = palette,
-                                    onRun = { onRunNetworkRequest("1 MB", "https://example.com/api/v2/demo/large-1mb", "GET"); consoleOutput = "[LIVE] Captured 1.2 MB JSON payload — Tree/Raw/Table enabled" },
-                                )
-                                HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant.copy(alpha = 0.4f))
-
-                                SampleTestCaseRow(
-                                    badge = "5 MB", badgeFg = palette.primary, badgeBg = palette.primaryTint,
-                                    title = "5.4 MB Large JSON Payload", subtitle = "/api/v2/demo/large-5mb • Tests 5MB JSON", palette = palette,
-                                    onRun = { onRunNetworkRequest("5 MB", "https://example.com/api/v2/demo/large-5mb", "GET"); consoleOutput = "[LIVE] Captured 5.4 MB JSON payload — Memory-safe index" },
-                                )
-                                HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant.copy(alpha = 0.4f))
-
-                                SampleTestCaseRow(
-                                    badge = "10 MB", badgeFg = palette.warning, badgeBg = palette.warningSoft,
-                                    title = "10.8 MB Large JSON Payload", subtitle = "/api/v2/demo/large-10mb • Tests 10MB JSON", palette = palette,
-                                    onRun = { onRunNetworkRequest("10 MB", "https://example.com/api/v2/demo/large-10mb", "GET"); consoleOutput = "[LIVE] Captured 10.8 MB JSON payload — Auto-falls to Raw" },
-                                )
+                                SampleDataGenerator.largeDataPresets.forEachIndexed { index, preset ->
+                                    if (index > 0) {
+                                        HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant.copy(alpha = 0.4f))
+                                    }
+                                    val isHuge = preset.sizeBytes >= 10L * 1024L * 1024L
+                                    SampleTestCaseRow(
+                                        badge = preset.label,
+                                        badgeFg = if (isHuge) palette.warning else palette.primary,
+                                        badgeBg = if (isHuge) palette.warningSoft else palette.primaryTint,
+                                        title = "${preset.label} Exact JSON Payload",
+                                        subtitle = "/api/v2/demo/large-${preset.slug} • Streamed exact size",
+                                        palette = palette,
+                                        onRun = {
+                                            onRunNetworkRequest(
+                                                preset.label,
+                                                "https://example.com/api/v2/demo/large-${preset.slug}",
+                                                "GET",
+                                            )
+                                            consoleOutput = "[LIVE] Streaming exact ${preset.label} JSON (${preset.sizeBytes} bytes)"
+                                        },
+                                    )
+                                }
                             }
                         }
                     }

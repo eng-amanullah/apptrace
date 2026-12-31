@@ -3,7 +3,6 @@ package com.apptrace
 import android.Manifest
 import android.app.Activity
 import android.app.Application
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -27,9 +26,6 @@ import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.ui.R as CoreUiR
 import com.apptrace.core.network.AppTraceOkHttpInterceptor
 import com.apptrace.core.network.NetworkReplayClient
-import com.apptrace.core.ui.island.AppTraceIslandManager
-import com.apptrace.core.ui.island.model.AppTraceIslandConfig
-import com.apptrace.core.ui.island.model.AppTraceIslandMode
 import com.apptrace.core.ui.theme.AppTraceBubbleAppearance
 import com.apptrace.core.common.utils.DomainUtils
 import com.apptrace.core.common.utils.UrlUtils
@@ -47,7 +43,7 @@ import com.apptrace.data.repository.SharedPrefsSettingsRepository
 import com.apptrace.domain.listener.AppTraceCrashListener
 import com.apptrace.domain.model.AppTraceSettings
 import com.apptrace.domain.model.DbTable
-import com.apptrace.domain.model.DynamicIslandMode
+import com.apptrace.domain.model.DbTablePage
 import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
@@ -100,6 +96,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.Interceptor
 import java.io.File
 import java.util.UUID
@@ -174,7 +171,6 @@ object AppTrace {
     private var bubbleBackgroundCallbacks: Application.ActivityLifecycleCallbacks? = null
     private var retentionLifecycleCallbacks: Application.ActivityLifecycleCallbacks? = null
     private var retentionObserverJob: Job? = null
-    private var islandObserverJob: Job? = null
     private val dbScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var notificationsEnabled: Boolean = false
     private val notificationPermissionRequested = AtomicBoolean(false)
@@ -259,28 +255,6 @@ object AppTrace {
         container.logRepository.maxLogs = config.maxLogs
         container.eventRepository.maxEvents = config.maxLogs
         container.alertFeedbackService = AndroidAlertFeedbackService(appContext)
-        AppTraceIslandManager.init(context = appContext)
-        applyDynamicIslandSettings(
-            appContext = appContext,
-            settings = container.settingsRepository.settings.value,
-        )
-        observeDynamicIslandSettings(appContext = appContext)
-        AppTraceIslandManager.setOnInspectListener { ctx, _ ->
-            openInspector(context = ctx)
-        }
-        AppTraceIslandManager.setInspectPendingIntentFactory { ctx ->
-            val inspectIntent = Intent(ctx, AppTraceInspectorActivity::class.java).addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
-            )
-            PendingIntent.getActivity(
-                ctx,
-                7111,
-                inspectIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-        }
         dbScanner = AndroidLocalDbScanner(
             context = appContext,
             maxRowsPerTable = config.dbMaxRowsPerTable,
@@ -405,6 +379,13 @@ object AppTrace {
                     palette = palette,
                     onBack = { onIntent(InspectorIntent.PopRoute) },
                     onIntent = onIntent,
+                    onLoadMorePage = { offset, limit ->
+                        loadDbTablePage(
+                            table = route.table,
+                            offset = offset,
+                            limit = limit,
+                        )
+                    },
                 )
             }
             register(PreferenceValueDetailRoute::class) { route, _, palette, onIntent ->
@@ -609,42 +590,6 @@ object AppTrace {
             ?.pruneOlderThan(cutoffMillis = cutoffMillis)
     }
 
-    private fun applyDynamicIslandSettings(appContext: Context, settings: AppTraceSettings) {
-        AppTraceIslandManager.configure(
-            config = AppTraceIslandConfig(
-                enabled = settings.dynamicIslandEnabled,
-                mode = settings.dynamicIslandMode.toIslandMode(),
-            ),
-        )
-        if (!settings.dynamicIslandEnabled) {
-            AppTraceIslandManager.clear(context = appContext)
-        }
-    }
-
-    private fun observeDynamicIslandSettings(appContext: Context) {
-        islandObserverJob?.cancel()
-        islandObserverJob = dbScope.launch {
-            container.settingsRepository.settings
-                .map { it.dynamicIslandEnabled to it.dynamicIslandMode }
-                .distinctUntilChanged()
-                .drop(count = 1)
-                .collect {
-                    applyDynamicIslandSettings(
-                        appContext = appContext,
-                        settings = container.settingsRepository.settings.value,
-                    )
-                }
-        }
-    }
-
-    private fun DynamicIslandMode.toIslandMode(): AppTraceIslandMode = when (this) {
-        DynamicIslandMode.AUTO -> AppTraceIslandMode.AUTO
-        DynamicIslandMode.ACCESSIBILITY_OVERLAY_ONLY -> AppTraceIslandMode.ACCESSIBILITY_OVERLAY_ONLY
-        DynamicIslandMode.LIVE_UPDATE_ONLY -> AppTraceIslandMode.LIVE_UPDATE_ONLY
-        DynamicIslandMode.OVERLAY_ONLY -> AppTraceIslandMode.OVERLAY_ONLY
-        DynamicIslandMode.NOTIFICATION_ONLY -> AppTraceIslandMode.NOTIFICATION_ONLY
-    }
-
     /**
      * Registers a [AppTraceCrashListener] callback to receive crash events.
      * Use this to forward crash details and stack traces to custom APIs or error tracking backends.
@@ -668,8 +613,6 @@ object AppTrace {
         container.notificationService = null
         retentionObserverJob?.cancel()
         retentionObserverJob = null
-        islandObserverJob?.cancel()
-        islandObserverJob = null
         unregisterAutoPermissionRequester()
         unregisterBubbleBackgroundRefresher()
         unregisterRetentionLifecycleCallback()
@@ -781,6 +724,23 @@ object AppTrace {
         }
     }
 
+    /** Loads a single page from local SQLite/Room or SharedPreferences storage on [Dispatchers.IO]. */
+    internal suspend fun loadDbTablePage(
+        table: DbTable,
+        offset: Int,
+        limit: Int,
+    ): DbTablePage? {
+        val scanner = dbScanner ?: return null
+        return withContext(context = Dispatchers.IO) {
+            scanner.readPage(
+                tableName = table.name,
+                type = table.type,
+                offset = offset,
+                limit = limit,
+            )
+        }
+    }
+
     /** Returns an OkHttp [Interceptor] that captures traffic and serves active mock rules. */
     fun okhttpInterceptor(): Interceptor = AppTraceOkHttpInterceptor(
         logRepository = container.logRepository,
@@ -791,10 +751,6 @@ object AppTrace {
         // Store raw headers in encrypted local storage so Settings → Redact Sensitive Headers
         // toggles masking live across both previous and new requests.
         redactHeadersProvider = { false },
-        onLogCaptured = { log ->
-            val context = application ?: return@AppTraceOkHttpInterceptor
-            AppTraceIslandManager.onNetworkLogCaptured(context = context, log = log)
-        },
     )
 
     private val isLoggingEvent = ThreadLocal<Boolean>()
@@ -835,7 +791,6 @@ object AppTrace {
                 details = sanitizedDetails,
             )
             container.eventRepository.add(traceEvent)
-            application?.let { AppTraceIslandManager.onTraceEventCaptured(it, traceEvent) }
         } catch (_: Throwable) {
             // Never let event logging crash host app
         } finally {
@@ -860,7 +815,6 @@ object AppTrace {
             stackTrace = boundedStack,
         )
         container.eventRepository.add(crashEvent)
-        application?.let { AppTraceIslandManager.onTraceEventCaptured(it, crashEvent) }
         triggerAlertVibration()
         runCatching {
             crashListener?.onCrash(throwable, crashEvent)
@@ -886,7 +840,6 @@ object AppTrace {
             stackTrace = stackTrace,
         )
         container.eventRepository.add(anrEvent)
-        application?.let { AppTraceIslandManager.onTraceEventCaptured(it, anrEvent) }
         triggerAlertVibration()
     }
 

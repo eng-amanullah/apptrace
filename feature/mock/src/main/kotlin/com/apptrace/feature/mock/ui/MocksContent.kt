@@ -1,16 +1,10 @@
 package com.apptrace.feature.mock.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,19 +12,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.UnfoldLess
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,21 +32,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
-import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
-import com.apptrace.core.ui.common.CommonRowBadge
 import com.apptrace.core.ui.common.CommonCardListShimmer
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
@@ -76,12 +59,14 @@ import com.apptrace.domain.model.MockRule
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.navigation.MockEditorRoute
 import com.apptrace.feature.inspector.utils.PreviewSampleData
+import com.apptrace.feature.mock.composable.MockEndpointGroupCard
+import com.apptrace.feature.mock.composable.MockRuleRow
 import com.apptrace.feature.mock.contract.MocksEvent
+import java.util.Locale
 
 /**
- * Pure stateless UI for the Mocks bottom tab matching `code copy 3.html` (API Mocks — Minimal) 1:1.
+ * Pure stateless UI for the Mocks bottom tab matching the Activity Feed flat row and group design.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MocksContent(
     mockRules: List<MockRule>,
@@ -166,15 +151,8 @@ fun MocksContent(
         showScrollJumpControls = true,
         listState = listState,
     ) {
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(all = 0.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .background(color = palette.surface),
-        ) {
-            item(key = "mock_summary_bar") {
-                if (inSelectionMode) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (inSelectionMode) {
                     val activeGroupIds = visibleGroups
                         .filter { group -> group.any { it.id in selectedRuleIds } }
                         .flatten()
@@ -222,15 +200,17 @@ fun MocksContent(
                                     color = palette.primary,
                                 )
                             }
-                            val canGroup = mockRules.groupBy { it.pathPattern.trim().lowercase(java.util.Locale.US) }.values.any { it.size > 1 }
+                            val canGroup = mockRules.groupBy { it.pathPattern.trim().lowercase(Locale.US) }.values.any { it.size > 1 }
                             val multiRuleGroups = visibleGroups.filter { it.size > 1 }
                             val anyExpanded = multiRuleGroups.isNotEmpty() && multiRuleGroups.any { group ->
-                                val key = group.first().pathPattern.trim().lowercase(java.util.Locale.US)
+                                val key = group.first().pathPattern.trim().lowercase(Locale.US)
                                 expandedOverrides[key] ?: group.any { it.enabled }
                             }
                             val isExpandEnabled = groupByEndpoint && (multiRuleGroups.isNotEmpty() || canGroup)
 
                             CommonStripIconButton(
+                                modifier = Modifier
+                                    .padding(end = 4.dp),
                                 icon = if (anyExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
                                 contentDescription = stringResource(
                                     id = if (anyExpanded) {
@@ -246,7 +226,7 @@ fun MocksContent(
                                     if (!isExpandEnabled) return@CommonStripIconButton
                                     val expandTarget = !anyExpanded
                                     multiRuleGroups.forEach { group ->
-                                        val key = group.first().pathPattern.trim().lowercase(java.util.Locale.US)
+                                        val key = group.first().pathPattern.trim().lowercase(Locale.US)
                                         expandedOverrides[key] = expandTarget
                                     }
                                 },
@@ -274,7 +254,26 @@ fun MocksContent(
                     thickness = 1.dp,
                     color = palette.outlineVariant.copy(alpha = 0.6f),
                 )
-            }
+
+            LazyColumn(
+                state = listState,
+                contentPadding = if (groupByEndpoint) {
+                    PaddingValues(vertical = 8.dp)
+                } else {
+                    PaddingValues(all = 0.dp)
+                },
+                verticalArrangement = if (groupByEndpoint) {
+                    Arrangement.spacedBy(space = 8.dp)
+                } else {
+                    Arrangement.Top
+                },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(weight = 1f)
+                    .background(
+                        color = if (groupByEndpoint) palette.background else palette.surface,
+                    ),
+            ) {
 
             if (visibleGroups.isEmpty() && isLoading && searchQuery.isBlank()) {
                 item(key = "mock_loading_shimmer") {
@@ -297,236 +296,96 @@ fun MocksContent(
                     items = pagedGroups,
                     key = { index, group ->
                         if (groupByEndpoint) {
-                            "${group.firstOrNull()?.pathPattern?.trim()?.lowercase(java.util.Locale.US)}_${index}"
+                            "${group.firstOrNull()?.pathPattern?.trim()?.lowercase(Locale.US)}_$index"
                         } else {
-                            "rule_${group.firstOrNull()?.id ?: index}"
+                            "rule_${group.firstOrNull()?.id ?: index}_$index"
                         }
                     },
                 ) { _, group ->
-                    val groupKey = group.firstOrNull()?.pathPattern?.trim()?.lowercase(java.util.Locale.US).orEmpty()
-                    val endpointPath = group.first().pathPattern.trim()
-                    val groupActiveCount = group.count { it.enabled }
-                    val hasActiveRule = groupActiveCount > 0
+                    val firstRule = group.firstOrNull() ?: return@itemsIndexed
+                    val groupKey = firstRule.pathPattern.trim().lowercase(Locale.US)
+                    val endpointPath = firstRule.pathPattern.trim()
+                    val hasActiveRule = group.any { it.enabled }
                     val showGroupHeader = groupByEndpoint && group.size > 1
-                    val isExpanded = !showGroupHeader || expandedOverrides[groupKey] ?: hasActiveRule
+                    val isExpanded = !showGroupHeader || (expandedOverrides[groupKey] ?: hasActiveRule)
 
-                    Surface(
-                        shape = RoundedCornerShape(size = 12.dp),
-                        color = palette.surface,
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = if (hasActiveRule) {
-                                palette.primary.copy(alpha = 0.5f)
+                    val onRuleClick: (MockRule) -> Unit = { rule ->
+                        val isSelected = rule.id in selectedRuleIds
+                        if (inSelectionMode) {
+                            selectedRuleIds = if (isSelected) {
+                                selectedRuleIds - rule.id
                             } else {
-                                palette.outlineVariant
-                            },
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            if (showGroupHeader) {
-                                // Endpoint group header (tap to collapse/expand)
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(color = palette.surfaceContainerLow)
-                                        .clickable { expandedOverrides[groupKey] = !isExpanded }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                ) {
-                                    Text(
-                                        text = endpointPath,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = palette.onSurface,
-                                        maxLines = 3,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(weight = 1f),
-                                    )
-                                    Text(
-                                        text = if (hasActiveRule) {
-                                            "$groupActiveCount active • ${group.size}"
-                                        } else {
-                                            "${group.size} ${if (group.size == 1) "rule" else "rules"}"
-                                        },
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (hasActiveRule) palette.primary else palette.onSurfaceVariant,
-                                    )
-                                    Icon(
-                                        imageVector = if (isExpanded) {
-                                            Icons.Rounded.KeyboardArrowUp
-                                        } else {
-                                            Icons.Rounded.KeyboardArrowDown
-                                        },
-                                        contentDescription = if (isExpanded) "Collapse endpoint mocks" else "Expand endpoint mocks",
-                                        tint = palette.onSurfaceVariant,
-                                        modifier = Modifier.size(size = 18.dp),
-                                    )
-                                }
+                                selectedRuleIds + rule.id
                             }
-
-                            AnimatedVisibility(visible = isExpanded) {
-                                Column(modifier = Modifier.fillMaxWidth()) {
-                                    if (showGroupHeader) {
-                                        HorizontalDivider(
-                                            thickness = 1.dp,
-                                            color = palette.outlineVariant.copy(alpha = 0.6f),
-                                        )
-                                    }
-
-                                    // Mock rules under this endpoint
-                                    group.forEachIndexed { index, rule ->
-                                        val statusColor = if (!rule.enabled) {
-                                            palette.onSurfaceVariant
-                                        } else {
-                                            when {
-                                                rule.statusCode in 200..299 -> palette.success
-                                                rule.statusCode in 400..499 -> palette.warning
-                                                rule.statusCode >= 500 -> palette.error
-                                                else -> palette.onSurfaceVariant
-                                            }
-                                        }
-                                        val statusBg = if (!rule.enabled) {
-                                            palette.surfaceContainer
-                                        } else {
-                                            when {
-                                                rule.statusCode in 200..299 -> palette.successSoft
-                                                rule.statusCode in 400..499 -> palette.warningSoft
-                                                rule.statusCode >= 500 -> palette.errorSoft
-                                                else -> palette.surfaceContainer
-                                            }
-                                        }
-                                        val titleColor =
-                                            if (rule.enabled && rule.statusCode >= 400) {
-                                                statusColor
-                                            } else {
-                                                palette.onSurface
-                                            }
-                                        val bodyBytes = rule.responseBody.length.toLong()
-                                        val stateLabel = if (rule.enabled) "Active" else "Paused"
-                                        val isSelected = rule.id in selectedRuleIds
-
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .background(
-                                                    color = when {
-                                                        isSelected -> palette.primary.copy(alpha = if (palette.isDark) 0.22f else 0.10f)
-                                                        rule.enabled -> palette.surface
-                                                        else -> palette.surfaceContainerLow
-                                                    },
-                                                )
-                                                .combinedClickable(
-                                                    onClick = {
-                                                        if (inSelectionMode) {
-                                                            selectedRuleIds = if (isSelected) {
-                                                                selectedRuleIds - rule.id
-                                                            } else {
-                                                                selectedRuleIds + rule.id
-                                                            }
-                                                        } else {
-                                                            onIntent(
-                                                                InspectorIntent.PushRoute(
-                                                                    MockEditorRoute(existingRule = rule),
-                                                                ),
-                                                            )
-                                                        }
-                                                    },
-                                                    onLongClick = {
-                                                        selectedRuleIds = if (isSelected) {
-                                                            selectedRuleIds - rule.id
-                                                        } else {
-                                                            selectedRuleIds + rule.id
-                                                        }
-                                                    },
-                                                )
-                                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                                        ) {
-                                            CommonRowBadge(
-                                                label = rule.statusCode.toString(),
-                                                textColor = statusColor,
-                                                backgroundColor = statusBg,
-                                            )
-
-                                            Column(
-                                                verticalArrangement = Arrangement.spacedBy(space = 2.dp),
-                                                modifier = Modifier.weight(weight = 1f),
-                                            ) {
-                                                Text(
-                                                    text = formatMockRuleRowTitle(
-                                                        method = rule.method,
-                                                        pathPattern = rule.pathPattern,
-                                                        showGroupHeader = showGroupHeader,
-                                                    ),
-                                                    color = titleColor,
-                                                    fontFamily = FontFamily.Monospace,
-                                                    fontSize = if (showGroupHeader) 14.sp else 12.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    maxLines = if (showGroupHeader) 1 else Int.MAX_VALUE,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                                Text(
-                                                    text = "Delay ${rule.delayMs} ms • ${
-                                                        AppTraceFormat.bytes(
-                                                            size = bodyBytes
-                                                        )
-                                                    } • $stateLabel",
-                                                    color = palette.onSurfaceVariant,
-                                                    fontSize = 12.sp,
-                                                    style = TextStyle(fontFeatureSettings = "tnum"),
-                                                )
-                                            }
-
-                                            Switch(
-                                                checked = rule.enabled,
-                                                onCheckedChange = { wantEnabled ->
-                                                    if (wantEnabled) {
-                                                        val conflicts = findConflictingActiveMocks(
-                                                            target = rule,
-                                                            allRules = mockRules,
-                                                        )
-                                                        if (conflicts.isNotEmpty()) {
-                                                            pendingConflict = rule to conflicts
-                                                        } else {
-                                                            onEvent(
-                                                                MocksEvent.ToggleRule(
-                                                                    id = rule.id,
-                                                                    onIntent = onIntent
-                                                                )
-                                                            )
-                                                        }
-                                                    } else {
-                                                        onEvent(
-                                                            MocksEvent.ToggleRule(
-                                                                id = rule.id,
-                                                                onIntent = onIntent
-                                                            )
-                                                        )
-                                                    }
-                                                },
-                                            )
-                                        }
-                                        if (index < group.lastIndex) {
-                                            HorizontalDivider(
-                                                thickness = 1.dp,
-                                                color = palette.outlineVariant.copy(alpha = 0.5f),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                        } else {
+                            onIntent(
+                                InspectorIntent.PushRoute(
+                                    MockEditorRoute(existingRule = rule),
+                                ),
+                            )
                         }
+                    }
+                    val onRuleLongClick: (MockRule) -> Unit = { rule ->
+                        val isSelected = rule.id in selectedRuleIds
+                        selectedRuleIds = if (isSelected) {
+                            selectedRuleIds - rule.id
+                        } else {
+                            selectedRuleIds + rule.id
+                        }
+                    }
+                    val onRuleToggle: (MockRule, Boolean) -> Unit = { rule, wantEnabled ->
+                        if (wantEnabled) {
+                            val conflicts = findConflictingActiveMocks(
+                                target = rule,
+                                allRules = mockRules,
+                            )
+                            if (conflicts.isNotEmpty()) {
+                                pendingConflict = rule to conflicts
+                            } else {
+                                onEvent(
+                                    MocksEvent.ToggleRule(
+                                        id = rule.id,
+                                        onIntent = onIntent,
+                                    ),
+                                )
+                            }
+                        } else {
+                            onEvent(
+                                MocksEvent.ToggleRule(
+                                    id = rule.id,
+                                    onIntent = onIntent,
+                                ),
+                            )
+                        }
+                    }
+
+                    if (showGroupHeader) {
+                        MockEndpointGroupCard(
+                            endpointPath = endpointPath,
+                            rules = group,
+                            isExpanded = isExpanded,
+                            selectedRuleIds = selectedRuleIds,
+                            palette = palette,
+                            onToggleExpanded = { expandedOverrides[groupKey] = !isExpanded },
+                            onRuleClick = onRuleClick,
+                            onRuleLongClick = onRuleLongClick,
+                            onRuleToggleEnabled = onRuleToggle,
+                        )
+                    } else {
+                        MockRuleRow(
+                            rule = firstRule,
+                            isSelected = firstRule.id in selectedRuleIds,
+                            showGroupHeader = false,
+                            palette = palette,
+                            onClick = { onRuleClick(firstRule) },
+                            onLongClick = { onRuleLongClick(firstRule) },
+                            onToggleEnabled = { wantEnabled -> onRuleToggle(firstRule, wantEnabled) },
+                        )
                     }
                 }
             }
         }
+    }
     }
 
     if (showDeleteConfirm && selectedRuleIds.isNotEmpty()) {

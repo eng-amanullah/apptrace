@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
-import com.apptrace.core.common.extensions.equalsIgnoreCase
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
@@ -72,6 +71,7 @@ fun LogcatContent(
     packageName: String = "",
     pid: Int? = null,
     searchQuery: String = "",
+    onActiveLevelChanged: (String) -> Unit = {},
 ) {
     val levels = LogcatParser.LEVELS
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { levels.size })
@@ -92,6 +92,9 @@ fun LogcatContent(
     }
 
     val activePageLevel = levels.getOrElse(pagerState.currentPage) { AppTraceConstants.HTTP_METHOD_ALL }
+    LaunchedEffect(key1 = activePageLevel) {
+        onActiveLevelChanged(activePageLevel)
+    }
     val allPageGroupKeys = remember(
         key1 = entries,
         key2 = activePageLevel,
@@ -100,9 +103,10 @@ fun LogcatContent(
         val q = searchQuery.trim()
         entries.filter { entry ->
             val noiseOk = !LogcatParser.isSystemNoise(entry = entry)
-            val levelOk = activePageLevel == AppTraceConstants.HTTP_METHOD_ALL ||
-                entry.level.equalsIgnoreCase(activePageLevel) ||
-                (activePageLevel == "E" && (entry.level == "A" || entry.level == "F"))
+            val levelOk = LogcatParser.matchesLevel(
+                entryLevel = entry.level,
+                tabLevel = activePageLevel,
+            )
             val queryOk = q.isEmpty() ||
                 entry.tag.containsIgnoreCase(other = q) ||
                 entry.message.containsIgnoreCase(other = q)
@@ -231,9 +235,10 @@ fun LogcatContent(
                     val q = searchQuery.trim()
                     entries.filter { entry ->
                         val noiseOk = !LogcatParser.isSystemNoise(entry = entry)
-                        val levelOk = pageLevel == AppTraceConstants.HTTP_METHOD_ALL ||
-                                entry.level.equalsIgnoreCase(pageLevel) ||
-                                (pageLevel == "E" && (entry.level == "A" || entry.level == "F"))
+                        val levelOk = LogcatParser.matchesLevel(
+                            entryLevel = entry.level,
+                            tabLevel = pageLevel,
+                        )
                         val queryOk = q.isEmpty() ||
                                 entry.tag.containsIgnoreCase(other = q) ||
                                 entry.message.containsIgnoreCase(other = q)
@@ -299,9 +304,21 @@ fun LogcatContent(
                 } else {
                     LazyColumn(
                         state = listState,
-                        contentPadding = PaddingValues(all = 0.dp),
+                        contentPadding = if (groupEnabled) {
+                            PaddingValues(vertical = 8.dp)
+                        } else {
+                            PaddingValues(all = 0.dp)
+                        },
+                        verticalArrangement = if (groupEnabled) {
+                            Arrangement.spacedBy(space = 8.dp)
+                        } else {
+                            Arrangement.Top
+                        },
                         modifier = Modifier
                             .fillMaxSize()
+                            .background(
+                                color = if (groupEnabled) palette.background else palette.surface,
+                            )
                             .verticalLazyScrollbar(
                                 state = listState,
                                 color = palette.primary,
@@ -354,10 +371,6 @@ fun LogcatContent(
                                                 ),
                                             )
                                         },
-                                    )
-                                    HorizontalDivider(
-                                        thickness = 1.dp,
-                                        color = palette.outlineVariant.copy(alpha = 0.6f),
                                     )
                                 }
                             }

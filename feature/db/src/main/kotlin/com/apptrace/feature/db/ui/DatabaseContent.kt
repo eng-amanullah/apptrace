@@ -186,7 +186,7 @@ fun DatabaseContent(
                         }
                     }
                 } else {
-                    val totalRows = visibleTables.sumOf { it.rows.size }
+                    val totalRows = visibleTables.sumOf { it.effectiveRowCount }
                     val listState = listStates[pageIndex]
                     var visibleCount by remember(key1 = pageIndex, key2 = visibleTables.size) {
                         mutableIntStateOf(value = AppTraceConstants.DEFAULT_PAGE_SIZE)
@@ -279,7 +279,8 @@ fun DatabaseContent(
                                     items = pagedTables,
                                     key = { index, table -> "${pageIndex}_${table.name}_$index" },
                                 ) { index, table ->
-                                    val hasRows = table.rows.isNotEmpty()
+                                    val rowCount = table.effectiveRowCount
+                                    val hasRows = rowCount > 0
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -343,8 +344,8 @@ fun DatabaseContent(
                                             Text(
                                                 text = pluralStringResource(
                                                     id = R.plurals.apptrace_db_row_count,
-                                                    count = table.rows.size,
-                                                    table.rows.size,
+                                                    count = rowCount,
+                                                    rowCount,
                                                 ),
                                                 fontFamily = FontFamily.Monospace,
                                                 fontSize = 12.sp,

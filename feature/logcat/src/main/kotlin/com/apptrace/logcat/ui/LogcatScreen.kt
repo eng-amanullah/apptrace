@@ -19,6 +19,7 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.logcat.utils.LogcatBuffer
+import com.apptrace.logcat.utils.LogcatParser
 
 /**
  * Stateful Logcat viewer screen that binds [LogcatBuffer] to the host process PID,
@@ -35,11 +36,24 @@ fun LogcatScreen(
     val packageName = remember(key1 = context) { context.packageName }
     val pid = remember { Process.myPid() }
     val entries by LogcatBuffer.entries.collectAsState()
+    var activeLevel by remember { mutableStateOf(value = LogcatParser.LEVELS.first()) }
+    var pendingClearIds by remember { mutableStateOf(value = emptySet<Long>()) }
     var showClearConfirm by remember { mutableStateOf(value = false) }
 
     LaunchedEffect(key1 = clearTrigger) {
-        if (clearTrigger > 0 && entries.isNotEmpty()) {
-            showClearConfirm = true
+        if (clearTrigger > 0) {
+            val targetIds = entries
+                .filter { entry ->
+                    LogcatParser.matchesLevel(
+                        entryLevel = entry.level,
+                        tabLevel = activeLevel,
+                    )
+                }
+                .mapTo(mutableSetOf()) { it.id }
+            if (targetIds.isNotEmpty()) {
+                pendingClearIds = targetIds
+                showClearConfirm = true
+            }
         }
     }
 
@@ -53,20 +67,38 @@ fun LogcatScreen(
         packageName = packageName,
         pid = pid,
         searchQuery = searchQuery,
+        onActiveLevelChanged = { activeLevel = it },
         onIntent = onIntent,
     )
 
     if (showClearConfirm) {
+        val clearMessage = if (activeLevel.equals(other = "ALL", ignoreCase = true)) {
+            stringResource(id = R.string.apptrace_studio_logcat_clear_message, pendingClearIds.size)
+        } else {
+            stringResource(
+                id = R.string.apptrace_studio_logcat_clear_level_message,
+                pendingClearIds.size,
+                activeLevel,
+            )
+        }
         DeleteConfirmBottomSheet(
             title = stringResource(id = R.string.apptrace_studio_logcat_clear_title),
-            message = stringResource(id = R.string.apptrace_studio_logcat_clear_message, entries.size),
+            message = clearMessage,
             palette = palette,
             confirmLabel = stringResource(id = R.string.apptrace_studio_clear),
             onConfirm = {
                 showClearConfirm = false
-                LogcatBuffer.clear()
+                if (activeLevel.equals(other = "ALL", ignoreCase = true)) {
+                    LogcatBuffer.clear()
+                } else {
+                    LogcatBuffer.removeEntries(ids = pendingClearIds)
+                }
+                pendingClearIds = emptySet()
             },
-            onDismissRequest = { showClearConfirm = false },
+            onDismissRequest = {
+                showClearConfirm = false
+                pendingClearIds = emptySet()
+            },
         )
     }
 }

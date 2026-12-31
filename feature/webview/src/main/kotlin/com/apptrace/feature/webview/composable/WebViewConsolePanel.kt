@@ -46,6 +46,7 @@ import com.apptrace.feature.webview.contract.WebViewToolkitEvent
 import com.apptrace.feature.webview.contract.WebViewToolkitState
 import com.apptrace.feature.webview.model.WebViewConsoleEntry
 import com.apptrace.feature.webview.model.WebViewConsoleLevel
+import java.util.Locale
 
 /**
  * Stitch-aligned Inspector Console panel with log level filter chips and JS expression evaluator.
@@ -129,7 +130,7 @@ fun WebViewConsolePanel(
                     modifier = Modifier.clickable { selectedFilter = option },
                 ) {
                     Text(
-                        text = if (option == "ALL") "All ($count)" else "${option.lowercase().replaceFirstChar { it.uppercase() }} ($count)",
+                        text = if (option == "ALL") "All ($count)" else "${option.lowercase(Locale.US).replaceFirstChar { it.uppercase(Locale.US) }} ($count)",
                         fontSize = 11.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                         color = if (isSelected) palette.onPrimary else palette.onSurface,

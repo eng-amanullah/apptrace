@@ -12,10 +12,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -34,6 +36,7 @@ fun CommonJsonViewerHeader(
     title: String = "Body · JSON",
     isJsonParsable: Boolean = true,
     hasRawText: Boolean = true,
+    middleLabel: String = stringResource(id = R.string.apptrace_json_mode_raw),
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -65,9 +68,9 @@ fun CommonJsonViewerHeader(
                         CommonJsonViewerMode.RAW -> hasRawText
                     }
                     val label = when (mode) {
-                        CommonJsonViewerMode.TREE -> "Tree"
-                        CommonJsonViewerMode.RAW -> "Raw"
-                        CommonJsonViewerMode.TABLE -> "Table"
+                        CommonJsonViewerMode.TREE -> stringResource(id = R.string.apptrace_json_mode_tree)
+                        CommonJsonViewerMode.RAW -> middleLabel
+                        CommonJsonViewerMode.TABLE -> stringResource(id = R.string.apptrace_json_mode_table)
                     }
                     val textColor = when {
                         !isEnabled -> palette.disabledContentColor

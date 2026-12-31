@@ -1,14 +1,17 @@
 package com.apptrace.core.ui.common
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.common.scrollbar.verticalLazyScrollbar
+import com.apptrace.core.ui.common.scrollbar.verticalScrollScrollbar
 import com.apptrace.core.ui.components.CommonJsonShimmer
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -64,11 +68,12 @@ internal fun computeNextBodyVisibleChars(
 
 /**
  * Crash-free editable body card that handles small and multi-MB payloads safely:
- * - Small payloads (`<= 50 KB`): single native `BasicTextField` (instant edit & cursor).
+ * - Small payloads (`<= 50 KB`): single native `BasicTextField` (instant edit & cursor) with an
+ *   internal scrollbar tied to [scrollState].
  * - Large payloads (`> 50 KB`, on prefill or paste): **virtualized `LazyColumn`** of ~1 KB
- *   chunks so `StaticLayout` never crashes or stalls on multi-MB strings. Shows delayed shimmer
- *   on initial load, progressively fetches chunks with a live progress bar while locked, and
- *   allows tapping any chunk to edit it inline once loaded.
+ *   chunks tied to [listState] so `StaticLayout` never crashes or stalls on multi-MB strings.
+ *   Shows delayed shimmer on initial load, progressively fetches chunks with a live progress bar
+ *   while locked, and allows tapping any chunk to edit it inline once loaded.
  */
 @Composable
 fun CommonPagedBodyEditor(
@@ -76,6 +81,10 @@ fun CommonPagedBodyEditor(
     onValueChange: (value: String) -> Unit,
     palette: AppTracePalette,
     modifier: Modifier = Modifier,
+    scrollState: ScrollState = rememberScrollState(),
+    listState: LazyListState = rememberLazyListState(),
+    showScrollbar: Boolean = true,
+    placeholder: String = "",
 ) {
     val totalLength = value.length
     val isLarge = totalLength > LARGE_BODY_THRESHOLD
@@ -115,23 +124,51 @@ fun CommonPagedBodyEditor(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (!isLarge) {
-                val scrollState = rememberScrollState()
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    textStyle = TextStyle(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                        color = palette.onSurface,
-                    ),
-                    cursorBrush = SolidColor(value = palette.primary),
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(weight = 1f)
-                        .verticalScroll(state = scrollState)
-                        .padding(all = 12.dp),
-                )
+                        .then(
+                            other = if (showScrollbar) {
+                                Modifier.verticalScrollScrollbar(
+                                    state = scrollState,
+                                    color = palette.primary,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ),
+                ) {
+                    BasicTextField(
+                        value = value,
+                        onValueChange = onValueChange,
+                        textStyle = TextStyle(
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            color = palette.onSurface,
+                        ),
+                        cursorBrush = SolidColor(value = palette.primary),
+                        decorationBox = { innerTextField ->
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                if (value.isEmpty() && placeholder.isNotEmpty()) {
+                                    Text(
+                                        text = placeholder,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 12.sp,
+                                        lineHeight = 18.sp,
+                                        color = palette.onSurfaceVariant.copy(alpha = 0.65f),
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(state = scrollState)
+                            .padding(all = 12.dp),
+                    )
+                }
             } else {
                 val fullText = value
                 @Suppress("ProduceStateDoesNotAssignValue")
@@ -153,7 +190,6 @@ fun CommonPagedBodyEditor(
                         out
                     }
                 }
-                val listState = rememberLazyListState()
                 if (chunkList.isEmpty()) {
                     CommonJsonShimmer(
                         palette = palette,
@@ -167,10 +203,16 @@ fun CommonPagedBodyEditor(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(weight = 1f)
-                            .verticalLazyScrollbar(
-                                state = listState,
-                                color = palette.primary,
-                                alignEnd = true,
+                            .then(
+                                other = if (showScrollbar) {
+                                    Modifier.verticalLazyScrollbar(
+                                        state = listState,
+                                        color = palette.primary,
+                                        alignEnd = true,
+                                    )
+                                } else {
+                                    Modifier
+                                },
                             )
                             .padding(all = 12.dp),
                     ) {

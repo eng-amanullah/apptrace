@@ -55,7 +55,8 @@ internal fun EventSourceFilterRow(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(color = palette.surface),
+                .background(color = palette.surface)
+                .padding(top = 8.dp),
         ) {
             LazyRow(
                 state = listState,
@@ -63,7 +64,10 @@ internal fun EventSourceFilterRow(
                 horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
                 modifier = modifier,
             ) {
-                itemsIndexed(items = sources) { idx, source ->
+                itemsIndexed(
+                    items = sources,
+                    key = { index, source -> "${source}_$index" },
+                ) { idx, source ->
                     val count = sourceCount(source)
                     val active = activeSource == source
                     val color = if (source == "ALL") palette.primary else palette.info

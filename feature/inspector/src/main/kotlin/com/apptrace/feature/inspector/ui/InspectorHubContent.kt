@@ -311,17 +311,6 @@ fun InspectorHubContent(
                             modifier = Modifier.size(size = 20.dp),
                         )
                     }
-                    IconButton(
-                        onClick = { onEvent(InspectorHubEvent.OpenExportSheet) },
-                        enabled = canShareSession,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Share,
-                            contentDescription = stringResource(id = R.string.apptrace_action_export),
-                            tint = headerIconTint.copy(alpha = if (canShareSession) 1f else 0.4f),
-                            modifier = Modifier.size(size = 20.dp),
-                        )
-                    }
                 }
 
                 3 -> if (state.activeCurlTab == 1) {

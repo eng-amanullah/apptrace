@@ -184,7 +184,7 @@ fun RecompositionContent(
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
                 ) {
                     Text(
                         text = stringResource(id = R.string.apptrace_studio_recomp_unstable_count, unstableCount),
@@ -258,12 +258,23 @@ fun RecompositionContent(
                     )
                 }
             } else {
-                val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
                 LazyColumn(
                     state = listState,
-                    contentPadding = PaddingValues(all = 0.dp),
+                    contentPadding = if (groupEnabled) {
+                        PaddingValues(vertical = 8.dp)
+                    } else {
+                        PaddingValues(all = 0.dp)
+                    },
+                    verticalArrangement = if (groupEnabled) {
+                        Arrangement.spacedBy(space = 8.dp)
+                    } else {
+                        Arrangement.Top
+                    },
                     modifier = Modifier
                         .fillMaxSize()
+                        .background(
+                            color = if (groupEnabled) palette.background else palette.surface,
+                        )
                         .verticalLazyScrollbar(
                             state = listState,
                             color = palette.primary,
@@ -312,7 +323,6 @@ fun RecompositionContent(
                                             )
                                         },
                                     )
-                                    HorizontalDivider(thickness = 1.dp, color = dividerColor)
                                 }
                             }
                         } else {
@@ -334,7 +344,6 @@ fun RecompositionContent(
                                         )
                                     },
                                 )
-                                HorizontalDivider(thickness = 1.dp, color = dividerColor)
                             }
                         }
                     }

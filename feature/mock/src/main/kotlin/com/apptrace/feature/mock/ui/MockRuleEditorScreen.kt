@@ -1,7 +1,5 @@
 package com.apptrace.feature.mock.ui
 
-import com.apptrace.core.common.extensions.isHtmlCandidate
-
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,7 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -69,41 +67,34 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.format.AppTraceFormat
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonFormatPillRow
 import com.apptrace.core.ui.common.CommonPagedBodyEditor
 import com.apptrace.core.ui.common.CommonScaffold
-import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.common.CommonTextField
 import com.apptrace.core.ui.components.MockConflictBottomSheet
 import com.apptrace.core.ui.components.MockRuleEditorActions
 import com.apptrace.core.ui.components.MockRuleHeaderInput
+import com.apptrace.core.ui.components.detectMockBodyFormat
 import com.apptrace.core.ui.components.findConflictingActiveMocks
+import com.apptrace.core.ui.components.formatMockBody
+import com.apptrace.core.ui.components.formatMockBodyOnPaste
 import com.apptrace.core.ui.components.rememberAsyncJsonState
 import com.apptrace.core.ui.components.rememberMockRuleEditorFormState
-import com.apptrace.core.ui.components.tryFormatCommonPrettyJson
+import com.apptrace.core.ui.components.resolveMockBodyFormatSwitch
+import com.apptrace.core.ui.model.MockBodyFormat
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.core.ui.utils.safeCopyToClipboard
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.findMatchingMockRules
 import kotlinx.coroutines.launch
 import java.util.Locale
-import kotlin.math.abs
-
-private enum class MockBodyFormat(val label: String) {
-    JSON(label = "JSON"),
-    TEXT(label = "Text"),
-    XML(label = "XML"),
-    HTML(label = "HTML"),
-    EMPTY(label = "Empty"),
-}
-
-private fun tryBeautifyJson(raw: String): String? =
-    if (raw.length > 50_000) null else tryFormatCommonPrettyJson(raw = raw)
 
 /**
  * Full-screen Mock Rule editor matching `code copy 2.html` (Rule),
@@ -133,38 +124,34 @@ fun MockRuleEditorScreen(
     var stripRealHeaders by remember(key1 = editingRule?.id) {
         mutableStateOf(value = true)
     }
-    var bodyFormat by remember(key1 = editingRule?.id) {
-        val initial = state.body.value.trimStart()
-        mutableStateOf(
-            value = when {
-                initial.isBlank() -> MockBodyFormat.EMPTY
-                initial.startsWith('{') || initial.startsWith('[') -> MockBodyFormat.JSON
-                initial.isHtmlCandidate() -> MockBodyFormat.HTML
-                initial.startsWith('<') -> MockBodyFormat.XML
-                else -> MockBodyFormat.TEXT
-            },
-        )
+    var bodyFormat by remember(key1 = editingRule?.id, key2 = draft?.id) {
+        val detected = detectMockBodyFormat(raw = state.body.value)
+        val formatted = formatMockBody(raw = state.body.value, format = detected)
+        if (formatted != state.body.value) {
+            state.body.value = formatted
+        }
+        mutableStateOf(value = detected)
     }
-    var lastNonEmptyBody by remember(key1 = editingRule?.id) {
-        mutableStateOf(value = state.body.value)
+    var lastJsonBody by remember(key1 = editingRule?.id, key2 = draft?.id) {
+        mutableStateOf(value = if (bodyFormat == MockBodyFormat.JSON) state.body.value else "")
     }
-    var lastNonEmptyStatus by remember(key1 = editingRule?.id) {
+    var lastNonEmptyStatus by remember(key1 = editingRule?.id, key2 = draft?.id) {
         mutableStateOf(value = state.status.value.takeIf { it != "204" } ?: "200")
     }
-    var showTreeView by rememberSaveable(editingRule?.id) {
-        mutableStateOf(value = false)
-    }
-    val collapsedNodes = rememberSaveable(editingRule?.id, saver = SaveableBooleanMap.saver) {
-        mutableStateMapOf<String, Boolean>()
-    }
-    val jsonState = rememberAsyncJsonState(raw = state.body.value)
+    val jsonState = rememberAsyncJsonState(
+        raw = if (bodyFormat == MockBodyFormat.JSON) state.body.value else null,
+    )
     val parsedJsonElement = jsonState.parsed
 
     val listStates = listOf(
         rememberLazyListState(),
         rememberLazyListState(),
-        rememberLazyListState(),
     )
+    val bodyOuterScrollState = rememberScrollState()
+    val bodyScrollState = rememberScrollState()
+    val bodyListState = rememberLazyListState()
+    val isBodyPage = pagerState.currentPage == 2
+    val isBodyLarge = state.body.value.length > AppTraceConstants.LARGE_JSON_PRETTY_PRINT_LIMIT_CHARS
     val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
     CommonScaffold(
         title = if (state.pattern.value.isBlank()) {
@@ -174,8 +161,14 @@ fun MockRuleEditorScreen(
         },
         palette = palette,
         onBackClick = onDismiss,
+        showScrollbar = !isBodyPage,
         showScrollJumpControls = true,
-        listState = listStates[pagerState.currentPage.coerceIn(0, listStates.lastIndex)],
+        listState = if (isBodyPage) {
+            if (isBodyLarge) bodyListState else null
+        } else {
+            listStates[pagerState.currentPage.coerceIn(0, listStates.lastIndex)]
+        },
+        scrollState = if (isBodyPage && !isBodyLarge) bodyScrollState else null,
         actions = {
             IconButton(
                 onClick = {
@@ -284,6 +277,210 @@ fun MockRuleEditorScreen(
                 .background(color = palette.surface)
                 .padding(paddingValues = innerPadding),
         ) { page ->
+            if (page == 2) {
+                val currentBody = state.body.value
+                val isValidJson = parsedJsonElement != null
+                val byteSize = currentBody.length.toLong()
+                val formattedBody = remember(key1 = currentBody, key2 = bodyFormat) {
+                    if (
+                        bodyFormat != MockBodyFormat.EMPTY &&
+                        currentBody.isNotBlank() &&
+                        currentBody.length <= AppTraceConstants.LARGE_JSON_PRETTY_PRINT_LIMIT_CHARS
+                    ) {
+                        formatMockBody(raw = currentBody, format = bodyFormat)
+                            .takeIf { it != currentBody }
+                    } else {
+                        null
+                    }
+                }
+                val bodyPlaceholder = stringResource(
+                    id = when (bodyFormat) {
+                        MockBodyFormat.JSON -> R.string.apptrace_mock_body_hint_json
+                        MockBodyFormat.TEXT -> R.string.apptrace_mock_body_hint_text
+                        MockBodyFormat.XML -> R.string.apptrace_mock_body_hint_xml
+                        MockBodyFormat.HTML -> R.string.apptrace_mock_body_hint_html
+                        MockBodyFormat.EMPTY -> R.string.apptrace_mock_body_hint_empty
+                    },
+                )
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(space = 12.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(state = bodyOuterScrollState)
+                        .padding(all = 16.dp),
+                ) {
+                    // Content-Type & Payload Meta Bar
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                        ) {
+                            Text(
+                                text = bodyFormat.mimeType.ifEmpty {
+                                    stringResource(id = R.string.apptrace_no_content)
+                                },
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.onSurface,
+                            )
+                            if (bodyFormat == MockBodyFormat.JSON) {
+                                Text(
+                                    text = if (isValidJson) "• Valid JSON" else "• Invalid JSON",
+                                    fontSize = 12.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = if (isValidJson) palette.success else palette.error,
+                                )
+                            }
+                        }
+                        Text(
+                            text = AppTraceFormat.bytes(size = byteSize),
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = palette.onSurfaceVariant,
+                        )
+                    }
+
+                    // Format Selector Pills
+                    CommonFormatPillRow(
+                        items = MockBodyFormat.entries,
+                        selected = bodyFormat,
+                        labelOf = { it.label },
+                        palette = palette,
+                        onSelect = { fmt ->
+                            val result = resolveMockBodyFormatSwitch(
+                                previousFormat = bodyFormat,
+                                targetFormat = fmt,
+                                currentBody = state.body.value,
+                                currentStatus = state.status.value,
+                                lastJsonBody = lastJsonBody,
+                                lastNonEmptyStatus = lastNonEmptyStatus,
+                            )
+                            bodyFormat = result.format
+                            state.body.value = result.body
+                            state.status.value = result.status
+                            lastJsonBody = result.lastJsonBody
+                            lastNonEmptyStatus = result.lastNonEmptyStatus
+                        },
+                    )
+
+                    // Editable Payload Header + Scrollable Editor
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(space = 6.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = "Mock Response Payload",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.onSurfaceVariant,
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                            ) {
+                                if (bodyFormat != MockBodyFormat.EMPTY) {
+                                    val canFormat = formattedBody != null
+                                    TextButton(
+                                        onClick = {
+                                            if (formattedBody != null) {
+                                                state.body.value = formattedBody
+                                                if (bodyFormat == MockBodyFormat.JSON) {
+                                                    lastJsonBody = formattedBody
+                                                }
+                                            }
+                                        },
+                                        enabled = canFormat,
+                                        contentPadding = PaddingValues(
+                                            horizontal = 8.dp,
+                                            vertical = 4.dp,
+                                        ),
+                                    ) {
+                                        Text(
+                                            text = stringResource(id = R.string.apptrace_format),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (canFormat) {
+                                                palette.primary
+                                            } else {
+                                                palette.onSurfaceVariant.copy(alpha = 0.4f)
+                                            },
+                                        )
+                                    }
+                                }
+                                TextButton(
+                                    onClick = {
+                                        safeCopyToClipboard(
+                                            context = context,
+                                            label = "Mock Payload",
+                                            text = state.body.value,
+                                            showSuccessToast = true,
+                                        )
+                                    },
+                                    contentPadding = PaddingValues(
+                                        horizontal = 8.dp,
+                                        vertical = 4.dp,
+                                    ),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ContentCopy,
+                                        contentDescription = "Copy",
+                                        tint = palette.primary,
+                                        modifier = Modifier
+                                            .padding(end = 4.dp)
+                                            .size(size = 16.dp),
+                                    )
+                                    Text(
+                                        text = "Copy",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = palette.primary,
+                                    )
+                                }
+                            }
+                        }
+
+                        CommonPagedBodyEditor(
+                            value = state.body.value,
+                            onValueChange = { incoming ->
+                                val activeFormat = if (bodyFormat == MockBodyFormat.EMPTY && incoming.isNotEmpty()) {
+                                    MockBodyFormat.TEXT.also { bodyFormat = it }
+                                } else {
+                                    bodyFormat
+                                }
+                                val formatted = formatMockBodyOnPaste(
+                                    previous = state.body.value,
+                                    updated = incoming,
+                                    format = activeFormat,
+                                )
+                                state.body.value = formatted
+                                if (activeFormat == MockBodyFormat.JSON && formatted.isNotBlank()) {
+                                    lastJsonBody = formatted
+                                }
+                            },
+                            palette = palette,
+                            scrollState = bodyScrollState,
+                            listState = bodyListState,
+                            showScrollbar = true,
+                            placeholder = bodyPlaceholder,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(height = 360.dp),
+                        )
+                    }
+                }
+                return@HorizontalPager
+            }
+
             LazyColumn(
                 state = listStates[page],
                 contentPadding = PaddingValues(all = 16.dp),
@@ -375,7 +572,7 @@ fun MockRuleEditorScreen(
                                                     },
                                                     modifier = Modifier.padding(
                                                         horizontal = 12.dp,
-                                                        vertical = 8.dp
+                                                        vertical = 8.dp,
                                                     ),
                                                 )
                                             }
@@ -468,7 +665,7 @@ fun MockRuleEditorScreen(
                                             horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
                                             modifier = Modifier.padding(
                                                 horizontal = 12.dp,
-                                                vertical = 6.dp
+                                                vertical = 6.dp,
                                             ),
                                         ) {
                                             Icon(
@@ -598,208 +795,6 @@ fun MockRuleEditorScreen(
                                     Switch(
                                         checked = stripRealHeaders,
                                         onCheckedChange = { stripRealHeaders = it },
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // BODY TAB (HTML 20)
-                    2 -> {
-                        item(key = "body_tab_content") {
-                            val currentBody = state.body.value
-                            val isValidJson = parsedJsonElement != null
-                            val byteSize = currentBody.length.toLong()
-
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(space = 12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .fillParentMaxHeight(),
-                            ) {
-                                // Content-Type & Payload Meta Bar
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
-                                    ) {
-                                        Text(
-                                            text = when (bodyFormat) {
-                                                MockBodyFormat.JSON -> AppTraceConstants.MIME_JSON
-                                                MockBodyFormat.TEXT -> "text/plain"
-                                                MockBodyFormat.XML -> "application/xml"
-                                                MockBodyFormat.HTML -> "text/html"
-                                                MockBodyFormat.EMPTY -> "No Content"
-                                            },
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = palette.onSurface,
-                                        )
-                                        if (bodyFormat == MockBodyFormat.JSON) {
-                                            Text(
-                                                text = if (isValidJson) "• Valid JSON" else "• Invalid JSON",
-                                                fontSize = 12.sp,
-                                                fontFamily = FontFamily.Monospace,
-                                                color = if (isValidJson) palette.success else palette.error,
-                                            )
-                                        }
-                                    }
-                                    Text(
-                                        text = AppTraceFormat.bytes(size = byteSize),
-                                        fontSize = 12.sp,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = palette.onSurfaceVariant,
-                                    )
-                                }
-
-                                // Format Selector Pills
-                                CommonFormatPillRow(
-                                    items = MockBodyFormat.entries,
-                                    selected = bodyFormat,
-                                    labelOf = { it.label },
-                                    palette = palette,
-                                    onSelect = { fmt ->
-                                        val previousFormat = bodyFormat
-                                        if (fmt == MockBodyFormat.EMPTY) {
-                                            if (previousFormat != MockBodyFormat.EMPTY) {
-                                                if (state.body.value.isNotBlank()) {
-                                                    lastNonEmptyBody = state.body.value
-                                                }
-                                                if (state.status.value.isNotBlank() && state.status.value != "204") {
-                                                    lastNonEmptyStatus = state.status.value
-                                                }
-                                            }
-                                            state.body.value = ""
-                                            state.status.value = "204"
-                                        } else {
-                                            val restoredBody =
-                                                if (previousFormat == MockBodyFormat.EMPTY && state.body.value.isBlank()) {
-                                                    if (state.status.value == "204") {
-                                                        state.status.value = lastNonEmptyStatus
-                                                    }
-                                                    lastNonEmptyBody
-                                                } else {
-                                                    state.body.value
-                                                }
-                                            state.body.value =
-                                                if (fmt == MockBodyFormat.JSON) {
-                                                    tryBeautifyJson(raw = restoredBody)
-                                                        ?: restoredBody.ifBlank { "{}" }
-                                                } else {
-                                                    restoredBody
-                                                }
-                                        }
-                                        bodyFormat = fmt
-                                    },
-                                )
-
-                                // Editable Payload Header + Editor
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(space = 6.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(weight = 1f),
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text(
-                                            text = "Mock Response Payload",
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = palette.onSurfaceVariant,
-                                        )
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
-                                        ) {
-                                            val formattedJson = remember(key1 = state.body.value, key2 = bodyFormat) {
-                                                if (bodyFormat == MockBodyFormat.JSON && state.body.value.length <= 50_000) {
-                                                    tryBeautifyJson(raw = state.body.value)
-                                                } else {
-                                                    null
-                                                }
-                                            }
-                                            val canFormat = formattedJson != null && formattedJson != state.body.value
-                                            if (bodyFormat == MockBodyFormat.JSON) {
-                                                TextButton(
-                                                    onClick = {
-                                                        if (formattedJson != null) {
-                                                            state.body.value = formattedJson
-                                                            lastNonEmptyBody = formattedJson
-                                                        }
-                                                    },
-                                                    enabled = canFormat,
-                                                    contentPadding = PaddingValues(
-                                                        horizontal = 8.dp,
-                                                        vertical = 4.dp,
-                                                    ),
-                                                ) {
-                                                    Text(
-                                                        text = "Format",
-                                                        fontSize = 12.sp,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = if (canFormat) {
-                                                            palette.primary
-                                                        } else {
-                                                            palette.onSurfaceVariant.copy(alpha = 0.4f)
-                                                        },
-                                                    )
-                                                }
-                                            }
-                                            TextButton(
-                                                onClick = {
-                                                    com.apptrace.core.ui.utils.safeCopyToClipboard(
-                                                        context = context,
-                                                        label = "Mock Payload",
-                                                        text = state.body.value,
-                                                        showSuccessToast = true,
-                                                    )
-                                                },
-                                                contentPadding = PaddingValues(
-                                                    horizontal = 8.dp,
-                                                    vertical = 4.dp
-                                                ),
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.ContentCopy,
-                                                    contentDescription = "Copy",
-                                                    tint = palette.primary,
-                                                    modifier = Modifier
-                                                        .padding(end = 4.dp)
-                                                        .size(size = 16.dp),
-                                                )
-                                                Text(
-                                                    text = "Copy",
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = palette.primary,
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    CommonPagedBodyEditor(
-                                        value = state.body.value,
-                                        onValueChange = { incoming ->
-                                            if (bodyFormat == MockBodyFormat.EMPTY && incoming.isNotEmpty()) {
-                                                bodyFormat = MockBodyFormat.TEXT
-                                            }
-                                            state.body.value = incoming
-                                            if (incoming.isNotBlank()) {
-                                                lastNonEmptyBody = incoming
-                                            }
-                                        },
-                                        palette = palette,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .weight(weight = 1f),
                                     )
                                 }
                             }

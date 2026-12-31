@@ -38,6 +38,7 @@ import com.apptrace.feature.webview.contract.WebViewToolkitEvent
 import com.apptrace.feature.webview.model.WebViewRegistrationMode
 import com.apptrace.feature.webview.model.WebViewSession
 import com.apptrace.feature.webview.model.WebViewSupportLevel
+import java.util.Locale
 
 /**
  * Stitch-aligned WebView Session Details bottom sheet matching HTML Spec 3 100% pixel-to-pixel.
@@ -50,7 +51,7 @@ fun WebViewSessionDetailSheet(
     onDismiss: () -> Unit,
 ) {
     CommonBottomSheet(
-        title = "Session #${session.id.uppercase().take(8)}",
+        title = "Session #${session.id.uppercase(Locale.US).take(8)}",
         subtitle = "${session.label} · ${session.mode.name}",
         palette = palette,
         onDismissRequest = onDismiss,

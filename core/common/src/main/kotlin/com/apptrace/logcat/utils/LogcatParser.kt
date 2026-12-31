@@ -221,4 +221,15 @@ object LogcatParser {
         }
         return counts
     }
+
+    /**
+     * Returns true when [entryLevel] belongs to the selected Logcat [tabLevel] tab.
+     * Fatal/Assert entries (`A`, `F`) roll up into the `E` tab.
+     */
+    fun matchesLevel(entryLevel: String, tabLevel: String): Boolean =
+        tabLevel.equals(other = "ALL", ignoreCase = true) ||
+            entryLevel.equals(other = tabLevel, ignoreCase = true) ||
+            (tabLevel.equals(other = "E", ignoreCase = true) &&
+                (entryLevel.equals(other = "A", ignoreCase = true) ||
+                    entryLevel.equals(other = "F", ignoreCase = true)))
 }

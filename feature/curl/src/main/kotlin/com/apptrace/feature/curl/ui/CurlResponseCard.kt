@@ -145,14 +145,18 @@ internal fun CurlResponseCard(
                     )
                 }
 
+                val copyText = remember(key1 = result, key2 = selectedTab) {
+                    CurlResponseFormatter.toCopyTextForTab(result = result, tabIndex = selectedTab)
+                }
                 IconButton(
-                    onClick = { onCopyResponse(CurlResponseFormatter.toCopyText(result = result)) },
+                    onClick = { onCopyResponse(copyText) },
+                    enabled = copyText.isNotBlank(),
                     modifier = Modifier.size(size = 32.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ContentCopy,
                         contentDescription = stringResource(id = R.string.apptrace_curl_response_copy),
-                        tint = palette.onSurfaceVariant,
+                        tint = palette.onSurfaceVariant.copy(alpha = if (copyText.isNotBlank()) 1f else 0.4f),
                         modifier = Modifier.size(size = 16.dp),
                     )
                 }

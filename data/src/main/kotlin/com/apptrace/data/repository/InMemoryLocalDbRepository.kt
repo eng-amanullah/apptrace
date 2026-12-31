@@ -98,7 +98,11 @@ class InMemoryLocalDbRepository(
         _tables.update { current ->
             snapshot = current.map { table ->
                 if (table.name == name) {
-                    table.copy(rows = emptyList(), updatedAtMillis = System.currentTimeMillis())
+                    table.copy(
+                        rows = emptyList(),
+                        totalRowCount = 0,
+                        updatedAtMillis = System.currentTimeMillis(),
+                    )
                 } else {
                     table
                 }

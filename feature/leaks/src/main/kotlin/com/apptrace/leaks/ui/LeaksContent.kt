@@ -29,8 +29,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,6 +47,7 @@ import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonStripIconButton
+import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.common.scrollbar.verticalLazyScrollbar
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -75,15 +78,37 @@ fun LeaksScreen(
     }
     val leaks by LeakWatcher.leaks.collectAsState()
     val watchingCount by LeakWatcher.watchingCount.collectAsState()
+    var showClearConfirm by remember { mutableStateOf(value = false) }
 
     LeaksContent(
         leaks = leaks,
         watchingCount = watchingCount,
         palette = palette,
         searchQuery = searchQuery,
-        onClear = { LeakWatcher.clear() },
+        onClear = {
+            if (leaks.isNotEmpty()) {
+                showClearConfirm = true
+            }
+        },
         onIntent = onIntent,
     )
+
+    if (showClearConfirm) {
+        DeleteConfirmBottomSheet(
+            title = stringResource(id = R.string.apptrace_studio_leaks_clear_title),
+            message = stringResource(
+                id = R.string.apptrace_studio_leaks_clear_message,
+                leaks.size,
+            ),
+            palette = palette,
+            confirmLabel = stringResource(id = R.string.apptrace_studio_clear),
+            onConfirm = {
+                showClearConfirm = false
+                LeakWatcher.clear()
+            },
+            onDismissRequest = { showClearConfirm = false },
+        )
+    }
 }
 
 /**
@@ -283,10 +308,21 @@ fun LeaksContent(
             } else {
                 LazyColumn(
                     state = listState,
-                    contentPadding = PaddingValues(all = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(space = 12.dp),
+                    contentPadding = if (groupEnabled) {
+                        PaddingValues(vertical = 8.dp)
+                    } else {
+                        PaddingValues(all = 0.dp)
+                    },
+                    verticalArrangement = if (groupEnabled) {
+                        Arrangement.spacedBy(space = 8.dp)
+                    } else {
+                        Arrangement.Top
+                    },
                     modifier = Modifier
                         .fillMaxSize()
+                        .background(
+                            color = if (groupEnabled) palette.background else palette.surface,
+                        )
                         .verticalLazyScrollbar(
                             state = listState,
                             color = palette.primary,

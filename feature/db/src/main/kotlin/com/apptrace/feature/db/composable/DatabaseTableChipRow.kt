@@ -80,7 +80,7 @@ fun DatabaseTableChipRow(
                         )
                     }
                     Text(
-                        text = "${table.name} (${table.rowCount})",
+                        text = "${table.name} (${table.effectiveRowCount})",
                         color = if (active) palette.onPrimary else palette.onSurfaceVariant,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,

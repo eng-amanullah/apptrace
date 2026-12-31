@@ -1,6 +1,7 @@
 package com.apptrace.domain.model
 
 import kotlinx.serialization.Serializable
+import java.util.Locale
 
 /** Category of non-HTTP event recorded in AppTrace. */
 @Serializable
@@ -24,10 +25,10 @@ data class TraceEvent(
     val blockedMs: Long? = null,
 ) {
     val secondaryLabel: String
-        @Suppress("DefaultLocale")
         get() = when (type) {
             TraceEventType.CRASH -> "FATAL"
             TraceEventType.ANR -> if (blockedMs != null) String.format(
+                Locale.US,
                 "%.1fs",
                 blockedMs / 1000.0,
             ) else "BLOCK"

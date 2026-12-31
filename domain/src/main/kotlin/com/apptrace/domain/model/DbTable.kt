@@ -36,8 +36,30 @@ data class DbTable(
     val rows: List<Map<String, String?>> = emptyList(),
     val updatedAtMillis: Long,
     val sensitive: Boolean = false,
+    val totalRowCount: Int? = null,
 ) {
+    /** Secondary constructor preserving compatibility for 6-argument Java callers. */
+    constructor(
+        name: String,
+        type: DbStoreType,
+        columns: List<String>,
+        rows: List<Map<String, String?>>,
+        updatedAtMillis: Long,
+        sensitive: Boolean,
+    ) : this(
+        name = name,
+        type = type,
+        columns = columns,
+        rows = rows,
+        updatedAtMillis = updatedAtMillis,
+        sensitive = sensitive,
+        totalRowCount = null,
+    )
+
     val rowCount: Int get() = rows.size
+
+    /** Total known row/key count from storage when paginated, falling back to loaded [rows]. */
+    val effectiveRowCount: Int get() = totalRowCount ?: rows.size
 
     val effectiveColumns: List<String>
         get() = columns.ifEmpty {

@@ -42,9 +42,8 @@ import com.apptrace.domain.model.withScrollJumpEnabled
 import com.apptrace.domain.model.withScrollJumpPosition
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
-import com.apptrace.feature.inspector.navigation.WebStudioRoute
+// import com.apptrace.feature.inspector.navigation.WebStudioRoute
 import com.apptrace.feature.settings.composable.ChoiceChipButton
-import com.apptrace.feature.settings.composable.DynamicIslandSettingsCard
 import com.apptrace.feature.settings.composable.PermissionRequestBottomSheet
 import com.apptrace.feature.settings.model.PermissionRationaleItem
 import com.apptrace.feature.settings.composable.SegmentedSelector
@@ -111,9 +110,6 @@ fun SettingsContent(
     onToggleBiometricLock: (enabled: Boolean) -> Unit,
     onNotificationAction: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
-    supportsLiveUpdates: Boolean = false,
-    onOpenAccessibilitySettings: () -> Unit = {},
-    onOpenLiveUpdateSettings: () -> Unit = {},
 ) {
     val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
     val listState = rememberLazyListState(
@@ -138,7 +134,6 @@ fun SettingsContent(
     ) {
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(bottom = 24.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .background(color = palette.surface),
@@ -337,34 +332,6 @@ fun SettingsContent(
                         }
                     }
                 }
-                HorizontalDivider(thickness = 1.dp, color = dividerColor)
-            }
-
-            // Dynamic Island Group
-            item(key = "settings_dynamic_island_card") {
-                DynamicIslandSettingsCard(
-                    settings = settings,
-                    accessibilityEnabled = uiState.accessibilityOverlayGranted,
-                    promotedNotificationsEnabled = uiState.promotedNotificationsGranted,
-                    supportsLiveUpdates = supportsLiveUpdates,
-                    palette = palette,
-                    onToggleEnabled = { enabled ->
-                        onIntent(
-                            InspectorIntent.UpdateSettings(
-                                transform = { cur -> cur.copy(dynamicIslandEnabled = enabled) },
-                            ),
-                        )
-                    },
-                    onSelectMode = { mode ->
-                        onIntent(
-                            InspectorIntent.UpdateSettings(
-                                transform = { cur -> cur.copy(dynamicIslandMode = mode) },
-                            ),
-                        )
-                    },
-                    onOpenAccessibilitySettings = onOpenAccessibilitySettings,
-                    onOpenLiveUpdateSettings = onOpenLiveUpdateSettings,
-                )
                 HorizontalDivider(thickness = 1.dp, color = dividerColor)
             }
 
@@ -613,6 +580,8 @@ fun SettingsContent(
                         },
                     )
                 }
+
+                HorizontalDivider(thickness = 1.dp, color = dividerColor)
             }
 
             // Network Simulation Group
@@ -710,6 +679,7 @@ fun SettingsContent(
                                 color = palette.primary,
                             )
                         }
+                        /*
                         HorizontalDivider(thickness = 1.dp, color = dividerColor)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -746,6 +716,7 @@ fun SettingsContent(
                                 color = palette.primary,
                             )
                         }
+                        */
                     }
                 }
             }

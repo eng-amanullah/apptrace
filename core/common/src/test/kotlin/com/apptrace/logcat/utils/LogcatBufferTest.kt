@@ -63,10 +63,30 @@ class LogcatBufferTest {
         assertFalse(LogcatBuffer.isRunningFor(pid = 9999))
     }
 
-    private fun entry(id: Long, message: String) = LogcatEntry(
+    @Test
+    fun removeEntries_removesOnlyTargetedLevelIds() {
+        LogcatBuffer.stopAndClear()
+        LogcatBuffer.clearHistory()
+        LogcatBuffer.startVisit("levels")
+        LogcatBuffer.appendParsed(entry(1L, "debug", level = "D"))
+        LogcatBuffer.appendParsed(entry(2L, "error", level = "E"))
+        LogcatBuffer.appendParsed(entry(3L, "fatal", level = "F"))
+        LogcatBuffer.appendParsed(entry(4L, "info", level = "I"))
+
+        val errorIds = LogcatBuffer.entries.value
+            .filter { LogcatParser.matchesLevel(entryLevel = it.level, tabLevel = "E") }
+            .mapTo(mutableSetOf()) { it.id }
+        LogcatBuffer.removeEntries(ids = errorIds)
+
+        val remainingLevels = LogcatBuffer.entries.value.map { it.level }.toSet()
+        assertEquals(setOf("D", "I"), remainingLevels)
+        LogcatBuffer.finishVisit("levels")
+    }
+
+    private fun entry(id: Long, message: String, level: String = "I") = LogcatEntry(
         id = id,
         timestamp = "12:00:00.000",
-        level = "I",
+        level = level,
         tag = "Test",
         message = message,
         raw = message,

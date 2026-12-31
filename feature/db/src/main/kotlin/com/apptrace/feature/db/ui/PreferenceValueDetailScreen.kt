@@ -2,7 +2,6 @@ package com.apptrace.feature.db.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -25,16 +23,14 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.UnfoldLess
-import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -61,138 +57,23 @@ import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScaffold
-import com.apptrace.core.ui.common.SaveableBooleanMap
+import com.apptrace.core.ui.components.CommonCompactJsonTableList
+import com.apptrace.core.ui.components.CommonCompactJsonTextList
+import com.apptrace.core.ui.components.CommonCompactJsonTreeList
+import com.apptrace.core.ui.components.CommonJsonCardOverlayActions
 import com.apptrace.core.ui.components.CommonJsonShimmer
-import com.apptrace.core.ui.components.JSON_TREE_INDENT_STEP
-import com.apptrace.core.ui.components.jsonTreeContainerColor
-import com.apptrace.core.ui.components.jsonTreeIndentGuides
-import com.apptrace.core.ui.components.rememberAsyncJsonState
+import com.apptrace.core.ui.components.CommonJsonViewerHeader
+import com.apptrace.core.ui.components.CommonJsonViewerMode
+import com.apptrace.core.ui.components.CompactJsonTreeParser
+import com.apptrace.core.ui.components.CompactJsonTreeState
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
-import com.apptrace.feature.db.model.PrefTreeRow
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import java.util.Locale
-
-private fun flattenPrefJson(
-    element: JsonElement,
-    collapsedNodes: Map<String, Boolean>,
-    keyName: String? = null,
-    path: String = "$",
-    depth: Int = 0,
-    isLast: Boolean = true,
-    out: MutableList<PrefTreeRow> = mutableListOf(),
-    arrayIndex: Int? = null,
-): List<PrefTreeRow> {
-    when (element) {
-        is JsonObject -> {
-            val isCollapsed = collapsedNodes[path] == true
-            out.add(
-                PrefTreeRow.ContainerStart(
-                    stableKey = "${path}_start",
-                    path = path,
-                    keyName = keyName,
-                    isObject = true,
-                    count = element.size,
-                    isLast = isLast,
-                    isCollapsed = isCollapsed,
-                    depth = depth,
-                    arrayIndex = arrayIndex,
-                ),
-            )
-            if (!isCollapsed && element.isNotEmpty()) {
-                val entries = element.entries.toList()
-                entries.forEachIndexed { idx, (k, v) ->
-                    flattenPrefJson(
-                        element = v,
-                        collapsedNodes = collapsedNodes,
-                        keyName = k,
-                        path = "$path.$k",
-                        depth = depth + 1,
-                        isLast = idx == entries.lastIndex,
-                        out = out,
-                    )
-                }
-            }
-        }
-        is JsonArray -> {
-            val isCollapsed = collapsedNodes[path] == true
-            val isObjectArray = element.isNotEmpty() && element.all { it is JsonObject }
-            out.add(
-                PrefTreeRow.ContainerStart(
-                    stableKey = "${path}_start",
-                    path = path,
-                    keyName = keyName,
-                    isObject = false,
-                    count = element.size,
-                    isLast = isLast,
-                    isCollapsed = isCollapsed,
-                    depth = depth,
-                    arrayIndex = arrayIndex,
-                    isObjectArray = isObjectArray,
-                ),
-            )
-            if (!isCollapsed && element.isNotEmpty()) {
-                element.forEachIndexed { idx, item ->
-                    flattenPrefJson(
-                        element = item,
-                        collapsedNodes = collapsedNodes,
-                        keyName = null,
-                        path = "$path[$idx]",
-                        depth = depth + 1,
-                        isLast = idx == element.lastIndex,
-                        out = out,
-                        arrayIndex = idx,
-                    )
-                }
-            }
-        }
-        is JsonPrimitive -> {
-            out.add(
-                PrefTreeRow.Primitive(
-                    stableKey = path,
-                    keyName = keyName,
-                    element = element,
-                    isLast = isLast,
-                    depth = depth,
-                    arrayIndex = arrayIndex,
-                ),
-            )
-        }
-    }
-    return out
-}
-
-private fun collectAllContainerPaths(
-    element: JsonElement,
-    path: String = "$",
-    out: MutableList<String> = mutableListOf(),
-): List<String> {
-    when (element) {
-        is JsonObject -> {
-            if (element.isNotEmpty()) {
-                out.add(path)
-                element.forEach { (k, v) -> collectAllContainerPaths(v, "$path.$k", out) }
-            }
-        }
-        is JsonArray -> {
-            if (element.isNotEmpty()) {
-                out.add(path)
-                element.forEachIndexed { idx, item -> collectAllContainerPaths(item, "$path[$idx]", out) }
-            }
-        }
-        else -> Unit
-    }
-    return out
-}
 
 private fun AnnotatedString.Builder.appendHighlighted(
     text: String,
@@ -239,9 +120,9 @@ private fun AnnotatedString.Builder.appendHighlighted(
 }
 
 /**
- * Full-screen expanded JSON tree viewer for SharedPreferences / DataStore values,
- * matching the Preference Value Detail layout with vertical indent guides, inline search bar,
- * match navigation, expand/collapse all, and copy action.
+ * Full-screen expanded viewer for SharedPreferences / DataStore values.
+ * Renders JSON values with Tree, Text, and Table views backed by [CompactJsonTreeParser],
+ * and plain-text values with inline search and match navigation.
  */
 @Composable
 fun PreferenceValueDetailScreen(
@@ -257,58 +138,72 @@ fun PreferenceValueDetailScreen(
     var searchQuery by remember { mutableStateOf(value = "") }
     var activeMatchIndex by remember { mutableIntStateOf(value = 0) }
     var matchNavNonce by remember { mutableIntStateOf(value = 0) }
-    var treeVersion by remember { mutableIntStateOf(value = 0) }
-    val collapsedNodes = rememberSaveable(prefKey, prefValue.length, saver = SaveableBooleanMap.saver) {
-        mutableStateMapOf()
+    var jsonMatchCount by remember { mutableIntStateOf(value = 0) }
+    var selectedMode by rememberSaveable(prefKey, prefValue.length) {
+        mutableStateOf(value = CommonJsonViewerMode.TREE)
     }
-
-    val jsonState = rememberAsyncJsonState(raw = prefValue)
-    val parsedJson = jsonState.parsed
-    val listState = rememberLazyListState()
-
+    var defaultCollapsed by rememberSaveable(prefKey, prefValue.length) {
+        mutableStateOf(value = false)
+    }
+    val collapsedOverrides = remember(prefKey, prefValue.length) {
+        mutableStateMapOf<Int, Boolean>()
+    }
     val isSmallValue = prefValue.length <= AppTraceConstants.ASYNC_JSON_SYNC_THRESHOLD_CHARS
-    val syncRows = remember(key1 = parsedJson, key2 = treeVersion, key3 = isSmallValue) {
-        if (parsedJson != null && isSmallValue) {
-            flattenPrefJson(element = parsedJson, collapsedNodes = collapsedNodes.toMap())
-        } else {
-            emptyList()
-        }
-    }
+
     @Suppress("ProduceStateDoesNotAssignValue")
-    val asyncRows by produceState(
-        initialValue = emptyList<PrefTreeRow>(),
-        key1 = parsedJson,
-        key2 = treeVersion,
-        key3 = isSmallValue,
+    val compactState by produceState(
+        initialValue = CompactJsonTreeState(isLoading = prefValue.isNotBlank()),
+        key1 = prefValue,
     ) {
-        value = if (parsedJson == null || isSmallValue) {
-            emptyList()
+        value = if (isSmallValue) {
+            CompactJsonTreeParser.parseStreaming(
+                raw = prefValue,
+                yieldMillis = 0L,
+            )
         } else {
-            withContext(Dispatchers.Default) {
-                flattenPrefJson(element = parsedJson, collapsedNodes = collapsedNodes.toMap())
+            withContext(context = Dispatchers.Default) {
+                CompactJsonTreeParser.parseStreaming(
+                    raw = prefValue,
+                    yieldMillis = AppTraceConstants.COMPACT_JSON_CHUNK_YIELD_MS,
+                ) { partial ->
+                    value = partial
+                }
             }
         }
     }
-    val rows = if (isSmallValue) syncRows else asyncRows
+    val compactIndex = compactState.index
+    val isJson = compactIndex != null
+    val listState = rememberLazyListState()
 
-    val syncTextLines = remember(key1 = prefValue, key2 = parsedJson == null, key3 = isSmallValue) {
-        if (parsedJson == null && !jsonState.isLoading && isSmallValue) {
+    val overridesSnapshot by remember(compactIndex, collapsedOverrides) {
+        derivedStateOf { collapsedOverrides.toMap() }
+    }
+    val areAllExpanded = remember(compactIndex, defaultCollapsed, overridesSnapshot) {
+        compactIndex?.areAllContainersExpanded(
+            defaultCollapsed = defaultCollapsed,
+            overrides = overridesSnapshot,
+        ) ?: false
+    }
+
+    val syncTextLines = remember(prefValue, compactState.isLoading, isJson, isSmallValue) {
+        if (!isJson && !compactState.isLoading && isSmallValue) {
             prefValue.split('\n')
         } else {
             emptyList()
         }
     }
+
     @Suppress("ProduceStateDoesNotAssignValue")
     val asyncTextLines by produceState(
-        initialValue = emptyList<String>(),
-        key1 = parsedJson == null && !jsonState.isLoading,
-        key2 = prefValue.length,
+        initialValue = emptyList(),
+        key1 = !isJson && !compactState.isLoading,
+        key2 = prefValue,
         key3 = isSmallValue,
     ) {
-        value = if (parsedJson != null || jsonState.isLoading || isSmallValue) {
+        value = if (isJson || compactState.isLoading || isSmallValue) {
             emptyList()
         } else {
-            withContext(Dispatchers.Default) {
+            withContext(context = Dispatchers.Default) {
                 prefValue.split('\n')
             }
         }
@@ -316,47 +211,62 @@ fun PreferenceValueDetailScreen(
     val textLines = if (isSmallValue) syncTextLines else asyncTextLines
 
     val cleanQuery = searchQuery.trim()
-    val matchedIndices = remember(cleanQuery, rows, textLines, parsedJson != null) {
-        if (cleanQuery.isEmpty()) {
+    val textMatchedIndices = remember(cleanQuery, textLines, isJson) {
+        if (cleanQuery.isEmpty() || isJson) {
             emptyList()
-        } else if (parsedJson != null) {
-            rows.indices.filter { idx ->
-                rows[idx].searchText.containsIgnoreCase(other = cleanQuery)
-            }
         } else {
             textLines.indices.filter { idx ->
                 textLines[idx].containsIgnoreCase(other = cleanQuery)
             }
         }
     }
+    val totalMatchCount = if (isJson) jsonMatchCount else textMatchedIndices.size
 
-    LaunchedEffect(key1 = cleanQuery, key2 = matchedIndices.size) {
+    LaunchedEffect(cleanQuery, selectedMode, totalMatchCount) {
         activeMatchIndex = 0
     }
 
-    val activeTargetIndex = matchedIndices.getOrNull(activeMatchIndex) ?: -1
+    val activeTextTargetIndex = textMatchedIndices.getOrNull(activeMatchIndex) ?: -1
     LaunchedEffect(
-        activeTargetIndex,
+        isJson,
+        activeTextTargetIndex,
         activeMatchIndex,
         cleanQuery,
         matchNavNonce,
     ) {
-        if (cleanQuery.isNotEmpty() && activeTargetIndex >= 0) {
+        if (!isJson && (cleanQuery.isNotEmpty() && activeTextTargetIndex >= 0)) {
             if (matchNavNonce > 0) {
-                listState.animateScrollToItem(index = activeTargetIndex, scrollOffset = -80)
+                listState.animateScrollToItem(index = activeTextTargetIndex, scrollOffset = -80)
             } else {
-                listState.scrollToItem(index = activeTargetIndex, scrollOffset = -80)
+                listState.scrollToItem(index = activeTextTargetIndex, scrollOffset = -80)
             }
         }
     }
 
+    val rootSummary = if (compactIndex != null && compactIndex.nodeCount > 0) {
+        val isRootObj = compactIndex.isObject(index = 0)
+        val rootCount = compactIndex.childCount(index = 0)
+        val isRootObjArray = !isRootObj && compactIndex.isObjectArray(index = 0)
+        when {
+            isRootObj && rootCount == 1 -> stringResource(id = R.string.apptrace_json_key_singular)
+            isRootObj -> stringResource(id = R.string.apptrace_db_keys_count, rootCount)
+            isRootObjArray && rootCount == 1 -> stringResource(id = R.string.apptrace_json_object_singular)
+            isRootObjArray -> stringResource(id = R.string.apptrace_json_objects_count, rootCount)
+            rootCount == 1 -> stringResource(id = R.string.apptrace_json_item_singular)
+            else -> stringResource(id = R.string.apptrace_db_items_count, rootCount)
+        }
+    } else {
+        null
+    }
+
+    val showSearchAction = !isJson || selectedMode != CommonJsonViewerMode.TABLE
     val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
     val guideColor = palette.outlineVariant.copy(alpha = 0.6f)
 
     CommonScaffold(
         title = prefKey,
         subtitle = stringResource(
-            id = if (parsedJson != null) {
+            id = if (isJson) {
                 R.string.apptrace_storage_pref_subtitle_json
             } else {
                 R.string.apptrace_storage_pref_subtitle_plain
@@ -366,66 +276,46 @@ fun PreferenceValueDetailScreen(
         ),
         palette = palette,
         onBackClick = onBack,
-        showScrollJumpControls = !jsonState.isLoading,
+        showScrollJumpControls = !compactState.isLoading,
         listState = listState,
         actions = {
-            IconButton(
-                onClick = {
-                    searchOpen = !searchOpen
-                    if (!searchOpen) searchQuery = ""
-                },
-            ) {
-                Icon(
-                    imageVector = if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
-                    contentDescription = stringResource(id = R.string.apptrace_action_search),
-                    tint = headerIconTint,
-                    modifier = Modifier.size(size = 20.dp),
-                )
-            }
-            if (parsedJson != null) {
-                val allCollapsed = collapsedNodes.isNotEmpty() && collapsedNodes.values.any { it }
+            if (showSearchAction) {
                 IconButton(
                     onClick = {
-                        if (allCollapsed) {
-                            collapsedNodes.clear()
-                        } else {
-                            collectAllContainerPaths(parsedJson).forEach { path ->
-                                collapsedNodes[path] = true
-                            }
-                        }
-                        treeVersion++
+                        searchOpen = !searchOpen
+                        if (!searchOpen) searchQuery = ""
                     },
                 ) {
                     Icon(
-                        imageVector = if (allCollapsed) Icons.Rounded.UnfoldMore else Icons.Rounded.UnfoldLess,
-                        contentDescription = stringResource(
-                            id = if (allCollapsed) R.string.apptrace_studio_expand else R.string.apptrace_studio_collapse,
-                        ),
+                        imageVector = if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
+                        contentDescription = stringResource(id = R.string.apptrace_action_search),
                         tint = headerIconTint,
                         modifier = Modifier.size(size = 20.dp),
                     )
                 }
             }
-            IconButton(
-                onClick = {
-                    onIntent(
-                        InspectorIntent.CopyText(
-                            label = "$storeName · $prefKey",
-                            text = prefValue,
-                        ),
+            if (!isJson) {
+                IconButton(
+                    onClick = {
+                        onIntent(
+                            InspectorIntent.CopyText(
+                                label = "$storeName · $prefKey",
+                                text = prefValue,
+                            ),
+                        )
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ContentCopy,
+                        contentDescription = stringResource(id = R.string.apptrace_action_copy),
+                        tint = headerIconTint,
+                        modifier = Modifier.size(size = 20.dp),
                     )
-                },
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.ContentCopy,
-                    contentDescription = stringResource(id = R.string.apptrace_action_copy),
-                    tint = headerIconTint,
-                    modifier = Modifier.size(size = 20.dp),
-                )
+                }
             }
         },
         headerBottomContent = {
-            AnimatedVisibility(visible = searchOpen) {
+            AnimatedVisibility(visible = searchOpen && showSearchAction) {
                 DisableSelection {
                     Column(
                         modifier = Modifier
@@ -470,10 +360,10 @@ fun PreferenceValueDetailScreen(
                             }
                             if (cleanQuery.isNotEmpty()) {
                                 Text(
-                                    text = if (matchedIndices.isEmpty()) {
+                                    text = if (totalMatchCount == 0) {
                                         "0 / 0"
                                     } else {
-                                        "${activeMatchIndex + 1} / ${matchedIndices.size}"
+                                        "${activeMatchIndex + 1} / $totalMatchCount"
                                     },
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 12.sp,
@@ -482,11 +372,11 @@ fun PreferenceValueDetailScreen(
                                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 )
                                 IconButton(
-                                    enabled = matchedIndices.isNotEmpty(),
+                                    enabled = totalMatchCount > 0,
                                     onClick = {
-                                        if (matchedIndices.isNotEmpty()) {
+                                        if (totalMatchCount > 0) {
                                             activeMatchIndex = if (activeMatchIndex <= 0) {
-                                                matchedIndices.lastIndex
+                                                totalMatchCount - 1
                                             } else {
                                                 activeMatchIndex - 1
                                             }
@@ -503,10 +393,10 @@ fun PreferenceValueDetailScreen(
                                     )
                                 }
                                 IconButton(
-                                    enabled = matchedIndices.isNotEmpty(),
+                                    enabled = totalMatchCount > 0,
                                     onClick = {
-                                        if (matchedIndices.isNotEmpty()) {
-                                            activeMatchIndex = (activeMatchIndex + 1) % matchedIndices.size
+                                        if (totalMatchCount > 0) {
+                                            activeMatchIndex = (activeMatchIndex + 1) % totalMatchCount
                                             matchNavNonce++
                                         }
                                     },
@@ -533,13 +423,117 @@ fun PreferenceValueDetailScreen(
                 .padding(paddingValues = innerPadding),
         ) {
             HorizontalDivider(thickness = 1.dp, color = guideColor)
-            if (jsonState.isLoading) {
+            if (compactState.isLoading) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(all = 16.dp),
                 ) {
                     CommonJsonShimmer(palette = palette, lineCount = 10)
+                }
+            } else if (compactIndex != null) {
+                CommonJsonViewerHeader(
+                    selectedMode = selectedMode,
+                    palette = palette,
+                    onModeSelect = { mode ->
+                        selectedMode = mode
+                        if (mode == CommonJsonViewerMode.TABLE) {
+                            searchOpen = false
+                            searchQuery = ""
+                        }
+                    },
+                    title = rootSummary ?: valueType,
+                    middleLabel = stringResource(id = R.string.apptrace_json_mode_text),
+                    isJsonParsable = true,
+                    hasRawText = prefValue.isNotBlank(),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(weight = 1f)
+                        .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                ) {
+                    when (selectedMode) {
+                        CommonJsonViewerMode.TREE -> {
+                            CommonCompactJsonTreeList(
+                                index = compactIndex,
+                                defaultCollapsed = defaultCollapsed,
+                                collapsedOverrides = collapsedOverrides,
+                                searchQuery = searchQuery,
+                                palette = palette,
+                                isStreaming = !compactState.isComplete,
+                                useMaxHeightCap = false,
+                                listState = listState,
+                                activeMatchIndex = activeMatchIndex,
+                                matchNavNonce = matchNavNonce,
+                                onMatchCountChange = { count -> jsonMatchCount = count },
+                                onCopyNode = { label, value ->
+                                    onIntent(InspectorIntent.CopyText(label = label, text = value))
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        CommonJsonViewerMode.RAW -> {
+                            CommonCompactJsonTextList(
+                                index = compactIndex,
+                                defaultCollapsed = defaultCollapsed,
+                                collapsedOverrides = collapsedOverrides,
+                                searchQuery = searchQuery,
+                                palette = palette,
+                                isStreaming = !compactState.isComplete,
+                                useMaxHeightCap = false,
+                                listState = listState,
+                                activeMatchIndex = activeMatchIndex,
+                                matchNavNonce = matchNavNonce,
+                                onMatchCountChange = { count -> jsonMatchCount = count },
+                                onCopyNode = { label, value ->
+                                    onIntent(InspectorIntent.CopyText(label = label, text = value))
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        CommonJsonViewerMode.TABLE -> {
+                            CommonCompactJsonTableList(
+                                index = compactIndex,
+                                defaultCollapsed = defaultCollapsed,
+                                collapsedOverrides = collapsedOverrides,
+                                palette = palette,
+                                listState = listState,
+                                onCopy = { text ->
+                                    onIntent(
+                                        InspectorIntent.CopyText(
+                                            label = "$storeName · $prefKey",
+                                            text = text,
+                                        ),
+                                    )
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
+
+                    CommonJsonCardOverlayActions(
+                        showExpandCollapse = true,
+                        areAllExpanded = areAllExpanded,
+                        enabled = true,
+                        palette = palette,
+                        onToggleExpandCollapse = {
+                            defaultCollapsed = areAllExpanded
+                            collapsedOverrides.clear()
+                        },
+                        onCopyAll = {
+                            onIntent(
+                                InspectorIntent.CopyText(
+                                    label = "$storeName · $prefKey",
+                                    text = prefValue,
+                                ),
+                            )
+                        },
+                        modifier = Modifier
+                            .align(alignment = Alignment.TopEnd)
+                            .padding(top = 8.dp, end = 8.dp),
+                    )
                 }
             } else {
                 SelectionContainer(
@@ -548,224 +542,36 @@ fun PreferenceValueDetailScreen(
                         .weight(weight = 1f)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
-                    if (parsedJson != null) {
-                        Surface(
-                            shape = RoundedCornerShape(size = 8.dp),
-                            color = jsonTreeContainerColor(palette = palette),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            LazyColumn(
-                                state = listState,
-                                contentPadding = PaddingValues(all = 12.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                itemsIndexed(
-                                    items = rows,
-                                    key = { index, row -> "${row.stableKey}_$index" },
-                                ) { idx, row ->
-                                    val indent = JSON_TREE_INDENT_STEP * row.depth
-                                    val isActiveMatchRow = idx == activeTargetIndex
-                                    when (row) {
-                                        is PrefTreeRow.ContainerStart -> {
-                                            val isEmpty = row.count == 0
-                                            val summary = when {
-                                                row.isObject && row.count == 1 -> stringResource(id = R.string.apptrace_json_key_singular)
-                                                row.isObject -> stringResource(id = R.string.apptrace_db_keys_count, row.count)
-                                                row.isObjectArray && row.count == 1 -> stringResource(id = R.string.apptrace_json_object_singular)
-                                                row.isObjectArray -> stringResource(id = R.string.apptrace_json_objects_count, row.count)
-                                                row.count == 1 -> stringResource(id = R.string.apptrace_json_item_singular)
-                                                else -> stringResource(id = R.string.apptrace_db_items_count, row.count)
-                                            }
-                                            val text = remember(row, searchQuery, palette, isActiveMatchRow, summary) {
-                                                buildAnnotatedString {
-                                                    when {
-                                                        row.keyName != null -> {
-                                                            appendHighlighted(
-                                                                text = "\"${row.keyName}\"",
-                                                                baseColor = palette.success,
-                                                                query = searchQuery,
-                                                                palette = palette,
-                                                                isActiveMatch = isActiveMatchRow,
-                                                            )
-                                                            pushStyle(SpanStyle(color = palette.onSurface))
-                                                            append(": ")
-                                                            if (isEmpty) {
-                                                                append(if (row.isObject) "{}" else "[]")
-                                                                pop()
-                                                            } else {
-                                                                pop()
-                                                                pushStyle(SpanStyle(color = palette.onSurfaceVariant))
-                                                                append(if (row.isObject) "{ $summary }" else "[$summary]")
-                                                                pop()
-                                                            }
-                                                        }
-                                                        row.arrayIndex != null -> {
-                                                            pushStyle(SpanStyle(color = palette.onSurfaceVariant))
-                                                            append("[${row.arrayIndex}] ")
-                                                            if (isEmpty) {
-                                                                append(if (row.isObject) "{}" else "[]")
-                                                            } else {
-                                                                append(if (row.isObject) "{ $summary }" else "[$summary]")
-                                                            }
-                                                            pop()
-                                                        }
-                                                        row.isObject -> {
-                                                            if (isEmpty) {
-                                                                pushStyle(SpanStyle(color = palette.onSurface))
-                                                                append("{}")
-                                                                pop()
-                                                            } else {
-                                                                pushStyle(SpanStyle(color = palette.onSurface))
-                                                                append("{ ")
-                                                                pop()
-                                                                pushStyle(SpanStyle(color = palette.onSurfaceVariant))
-                                                                append(summary)
-                                                                pop()
-                                                                pushStyle(SpanStyle(color = palette.onSurface))
-                                                                append(" }")
-                                                                pop()
-                                                            }
-                                                        }
-                                                        else -> {
-                                                            if (isEmpty) {
-                                                                pushStyle(SpanStyle(color = palette.onSurface))
-                                                                append("[]")
-                                                                pop()
-                                                            } else {
-                                                                pushStyle(SpanStyle(color = palette.onSurface))
-                                                                append("[")
-                                                                pop()
-                                                                pushStyle(SpanStyle(color = palette.onSurfaceVariant))
-                                                                append(summary)
-                                                                pop()
-                                                                pushStyle(SpanStyle(color = palette.onSurface))
-                                                                append("]")
-                                                                pop()
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .jsonTreeIndentGuides(depth = row.depth, palette = palette)
-                                                    .then(
-                                                        other = if (!isEmpty) {
-                                                            Modifier.clickable {
-                                                                collapsedNodes[row.path] = !row.isCollapsed
-                                                                treeVersion++
-                                                            }
-                                                        } else {
-                                                            Modifier
-                                                        },
-                                                    )
-                                                    .padding(
-                                                        start = indent,
-                                                        top = 2.dp,
-                                                        bottom = 2.dp,
-                                                    ),
-                                            ) {
-                                                Text(
-                                                    text = text,
-                                                    fontFamily = FontFamily.Monospace,
-                                                    fontSize = 12.sp,
-                                                    lineHeight = 18.sp,
-                                                    fontWeight = FontWeight.Medium,
-                                                )
-                                            }
-                                        }
-                                        is PrefTreeRow.ContainerEnd -> Unit
-                                        is PrefTreeRow.Primitive -> {
-                                            val isBoolean = !row.element.isString && (
-                                                row.element.content == "true" || row.element.content == "false"
-                                                )
-                                            val valColor = when {
-                                                row.element is JsonNull -> palette.error
-                                                row.element.isString -> palette.primary
-                                                isBoolean -> palette.primary
-                                                else -> palette.warning
-                                            }
-                                            val text = remember(row, searchQuery, palette, isActiveMatchRow) {
-                                                buildAnnotatedString {
-                                                    if (row.keyName != null) {
-                                                        appendHighlighted(
-                                                            text = "\"${row.keyName}\"",
-                                                            baseColor = palette.success,
-                                                            query = searchQuery,
-                                                            palette = palette,
-                                                            isActiveMatch = isActiveMatchRow,
-                                                        )
-                                                        pushStyle(SpanStyle(color = palette.onSurface))
-                                                        append(": ")
-                                                        pop()
-                                                    } else if (row.arrayIndex != null) {
-                                                        pushStyle(SpanStyle(color = palette.onSurfaceVariant))
-                                                        append("[${row.arrayIndex}] ")
-                                                        pop()
-                                                    }
-                                                    appendHighlighted(
-                                                        text = row.formattedValue,
-                                                        baseColor = valColor,
-                                                        query = searchQuery,
-                                                        palette = palette,
-                                                        isActiveMatch = isActiveMatchRow,
-                                                    )
-                                                }
-                                            }
-                                            Text(
-                                                text = text,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 12.sp,
-                                                lineHeight = 18.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .jsonTreeIndentGuides(depth = row.depth, palette = palette)
-                                                    .padding(
-                                                        start = indent,
-                                                        top = 2.dp,
-                                                        bottom = 2.dp,
-                                                    ),
-                                            )
-                                        }
-                                    }
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = PaddingValues(vertical = 4.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        itemsIndexed(
+                            items = textLines,
+                            key = { idx, _ -> "line_$idx" },
+                        ) { idx, line ->
+                            val isActiveMatchRow = idx == activeTextTargetIndex
+                            val text = remember(line, searchQuery, palette, isActiveMatchRow) {
+                                buildAnnotatedString {
+                                    appendHighlighted(
+                                        text = line.ifEmpty { " " },
+                                        baseColor = palette.onSurface,
+                                        query = searchQuery,
+                                        palette = palette,
+                                        isActiveMatch = isActiveMatchRow,
+                                    )
                                 }
                             }
-                        }
-                    } else {
-                        LazyColumn(
-                            state = listState,
-                            contentPadding = PaddingValues(vertical = 4.dp),
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
-                            itemsIndexed(
-                                items = textLines,
-                                key = { idx, _ -> "line_$idx" },
-                            ) { idx, line ->
-                                val isActiveMatchRow = idx == activeTargetIndex
-                                val text = remember(line, searchQuery, palette, isActiveMatchRow) {
-                                    buildAnnotatedString {
-                                        appendHighlighted(
-                                            text = line.ifEmpty { " " },
-                                            baseColor = palette.onSurface,
-                                            query = searchQuery,
-                                            palette = palette,
-                                            isActiveMatch = isActiveMatchRow,
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = text,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 12.sp,
-                                    lineHeight = 18.sp,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 1.dp),
-                                )
-                            }
+                            Text(
+                                text = text,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 1.dp),
+                            )
                         }
                     }
                 }
@@ -774,7 +580,8 @@ fun PreferenceValueDetailScreen(
     }
 }
 
-private const val PREVIEW_JSON = """{"environment":"stage","retailerId":"BD20008376","biometricRequired":true,"featureFlags":{"dynamic_island":true,"curl_replay_v2":true}}"""
+private const val PREVIEW_JSON =
+    """{"environment":"stage","retailerId":"BD20008376","biometricRequired":true,"featureFlags":{"curl_replay_v2":true,"logcat_filter":true}}"""
 
 @Preview(name = "PreferenceValueDetail — Light", showBackground = true, widthDp = 390, heightDp = 760)
 @Composable

@@ -17,6 +17,10 @@ data class EventDetailState(
 sealed interface EventDetailEvent {
     data class LoadEvent(val event: TraceEvent) : EventDetailEvent
     data class Share(val event: TraceEvent, val onIntent: (intent: InspectorIntent) -> Unit) : EventDetailEvent
-    data class CopyStackTrace(val stackTrace: String, val onIntent: (intent: InspectorIntent) -> Unit) : EventDetailEvent
+    data class CopyStackTrace(
+        val stackTrace: String,
+        val label: String = "Stack Trace",
+        val onIntent: (intent: InspectorIntent) -> Unit,
+    ) : EventDetailEvent
     data class Close(val onIntent: (intent: InspectorIntent) -> Unit) : EventDetailEvent
 }

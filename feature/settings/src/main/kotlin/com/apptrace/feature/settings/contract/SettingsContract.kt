@@ -8,8 +8,6 @@ import com.apptrace.feature.inspector.mvi.InspectorIntent
 data class SettingsState(
     val notifGranted: Boolean = false,
     val overlayGranted: Boolean = false,
-    val accessibilityOverlayGranted: Boolean = false,
-    val promotedNotificationsGranted: Boolean = false,
     val notifDeniedOnce: Boolean = false,
     val showNotificationPermissionSheet: Boolean = false,
     val showOverlayPermissionSheet: Boolean = false,
@@ -24,8 +22,6 @@ sealed interface SettingsEvent {
     data class SyncPermissions(
         val notifGranted: Boolean,
         val overlayGranted: Boolean,
-        val accessibilityOverlayGranted: Boolean = false,
-        val promotedNotificationsGranted: Boolean = false,
         val onIntent: ((intent: InspectorIntent) -> Unit)? = null,
     ) : SettingsEvent
 

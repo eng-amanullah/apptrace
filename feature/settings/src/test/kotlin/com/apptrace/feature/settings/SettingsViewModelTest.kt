@@ -76,33 +76,4 @@ class SettingsViewModelTest {
         assertFalse(currentSettings.floatingBubbleEnabled)
         assertFalse(vm.state.value.pendingEnableBubble)
     }
-
-    @Test
-    fun syncPermissionsUpdatesDynamicIslandCapabilities() {
-        val vm = SettingsViewModel()
-        assertFalse(vm.state.value.accessibilityOverlayGranted)
-        assertFalse(vm.state.value.promotedNotificationsGranted)
-
-        vm.onEvent(
-            SettingsEvent.SyncPermissions(
-                notifGranted = true,
-                overlayGranted = true,
-                accessibilityOverlayGranted = true,
-                promotedNotificationsGranted = true,
-            ),
-        )
-        assertTrue(vm.state.value.accessibilityOverlayGranted)
-        assertTrue(vm.state.value.promotedNotificationsGranted)
-
-        vm.onEvent(
-            SettingsEvent.SyncPermissions(
-                notifGranted = true,
-                overlayGranted = true,
-                accessibilityOverlayGranted = false,
-                promotedNotificationsGranted = true,
-            ),
-        )
-        assertFalse(vm.state.value.accessibilityOverlayGranted)
-        assertTrue(vm.state.value.promotedNotificationsGranted)
-    }
 }

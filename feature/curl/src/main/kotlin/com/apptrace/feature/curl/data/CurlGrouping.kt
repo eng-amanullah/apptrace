@@ -1,7 +1,6 @@
 package com.apptrace.feature.curl.data
 
 import com.apptrace.core.network.CurlParser
-import java.net.URI
 import java.util.Locale
 
 internal data class CurlEndpointGroup(
@@ -10,7 +9,7 @@ internal data class CurlEndpointGroup(
     val requests: List<StoredCurlRequest>,
 )
 
-/** Groups valid commands by method and normalized endpoint, excluding query parameters. */
+/** Groups valid commands by normalized endpoint path only, ignoring method, host, query parameters, headers, and body. */
 internal fun groupCurlRequestsByEndpoint(
     requests: List<StoredCurlRequest>,
 ): List<CurlEndpointGroup> {
@@ -20,14 +19,14 @@ internal fun groupCurlRequestsByEndpoint(
     requests.forEach { request ->
         val parsed = CurlParser.parse(raw = request.command)
         if (parsed == null) {
-            val key = "invalid:" + request.id
+            val key = "invalid:${request.id}"
             grouped[key] = mutableListOf(request)
             endpointLabels[key] = "Unrecognized cURL"
         } else {
-            val endpoint = normalizeCurlEndpoint(parsed.url)
-            val key = parsed.method.uppercase(Locale.US) + " " + endpoint
+            val endpointPath = normalizeCurlEndpointPath(url = parsed.url)
+            val key = endpointPath.lowercase(Locale.US)
             grouped.getOrPut(key) { mutableListOf() }.add(request)
-            endpointLabels[key] = key
+            endpointLabels.getOrPut(key) { endpointPath }
         }
     }
 
@@ -40,16 +39,23 @@ internal fun groupCurlRequestsByEndpoint(
     }
 }
 
-private fun normalizeCurlEndpoint(url: String): String =
-    runCatching {
-        val uri = URI(url)
-        buildString {
-            append(uri.scheme?.lowercase(Locale.US) ?: "http")
-            append("://")
-            append(uri.host?.lowercase(Locale.US) ?: uri.rawAuthority.orEmpty())
-            if (uri.port != -1) append(":").append(uri.port)
-            append(uri.rawPath?.ifBlank { "/" } ?: "/")
-        }
-    }.getOrElse {
-        url.substringBefore('?').trimEnd('/').ifBlank { url }
+/**
+ * Extracts and normalizes the endpoint path from [url], ignoring scheme, host, port,
+ * query string, fragment, and trailing slash.
+ */
+internal fun normalizeCurlEndpointPath(url: String): String {
+    val noFragment = url.substringBefore(delimiter = '#')
+    val noQuery = noFragment.substringBefore(delimiter = '?')
+    val schemeIdx = noQuery.indexOf(string = "://")
+    val rawPath = if (schemeIdx >= 0) {
+        val afterScheme = noQuery.substring(startIndex = schemeIdx + 3)
+        val slashIdx = afterScheme.indexOf(char = '/')
+        if (slashIdx >= 0) afterScheme.substring(startIndex = slashIdx) else "/"
+    } else {
+        noQuery
     }
+    val trimmed = rawPath.trim()
+    if (trimmed.isEmpty() || trimmed == "/") return "/"
+    val withLeadingSlash = if (trimmed.startsWith(prefix = "/")) trimmed else "/$trimmed"
+    return withLeadingSlash.trimEnd('/').ifEmpty { "/" }
+}

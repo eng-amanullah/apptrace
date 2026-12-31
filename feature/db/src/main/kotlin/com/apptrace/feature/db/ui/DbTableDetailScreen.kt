@@ -2,7 +2,6 @@ package com.apptrace.feature.db.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,20 +17,22 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,18 +51,23 @@ import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
+import com.apptrace.core.ui.extensions.labelResId
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
+import com.apptrace.domain.model.DbTablePage
 import com.apptrace.feature.db.composable.DbRowAccordionItem
 import com.apptrace.feature.db.composable.DbRowEditBottomSheet
+import com.apptrace.feature.db.composable.DbTablePaginationFooter
 import com.apptrace.feature.db.composable.PreferenceAddKeyBottomSheet
 import com.apptrace.feature.db.composable.PreferenceDetailRow
+import com.apptrace.feature.db.model.DbTablePaginationState
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.navigation.PreferenceValueDetailRoute
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -87,7 +92,7 @@ private fun inferValueType(raw: String?): String = when {
 
 /**
  * Full-screen expanded detail view for a local DB table or SharedPreferences/DataStore entry,
- * matching the Local DB Table Expanded View and Preferences Expanded View layouts.
+ * supporting scroll-triggered storage pagination for both Local DB rows and Preference keys.
  */
 @Composable
 fun DbTableDetailScreen(
@@ -96,7 +101,9 @@ fun DbTableDetailScreen(
     palette: AppTracePalette,
     onBack: () -> Unit,
     onIntent: (intent: InspectorIntent) -> Unit,
+    onLoadMorePage: (suspend (offset: Int, limit: Int) -> DbTablePage?)? = null,
 ) {
+    val scope = rememberCoroutineScope()
     var searchVisible by remember { mutableStateOf(value = false) }
     var searchQuery by remember { mutableStateOf(value = "") }
     LaunchedEffect(key1 = searchVisible) {
@@ -104,14 +111,36 @@ fun DbTableDetailScreen(
             searchQuery = ""
         }
     }
-    var displayRows by remember(key1 = table) { mutableStateOf(value = table.rows) }
-    var expandedIndex by rememberSaveable(table.name) { mutableIntStateOf(value = 0) }
-    var visibleCount by rememberSaveable(table.name) {
-        mutableIntStateOf(value = AppTraceConstants.DB_TABLE_PAGE_SIZE)
+    var pagination by remember(key1 = table, key2 = onLoadMorePage != null) {
+        mutableStateOf(
+            value = DbTablePaginationState.fromTable(
+                table = table,
+                storagePaginationAvailable = onLoadMorePage != null,
+            ),
+        )
     }
+    var expandedIndex by rememberSaveable(table.name) { mutableIntStateOf(value = 0) }
     var editingTarget by remember { mutableStateOf<Pair<Int, Map<String, String?>>?>(value = null) }
     var showAddKeyDialog by remember { mutableStateOf(value = false) }
 
+    val loadNextPage: () -> Unit = {
+        if (!pagination.isLoadingNextPage) {
+            if ((!pagination.shouldFetchFromStorage) || (onLoadMorePage == null)) {
+                pagination = pagination.revealNextInMemory()
+            } else {
+                val requestOffset = pagination.nextStorageOffset
+                pagination = pagination.setLoading(loading = true)
+                scope.launch {
+                    val page = runCatching {
+                        onLoadMorePage(requestOffset, AppTraceConstants.DB_TABLE_PAGE_SIZE)
+                    }.getOrNull()
+                    pagination = pagination.applyStoragePage(page = page)
+                }
+            }
+        }
+    }
+
+    val displayRows = pagination.rows
     val indexedFilteredRows = remember(key1 = displayRows, key2 = searchQuery) {
         val q = searchQuery.trim()
         val indexed = displayRows.withIndex().toList()
@@ -125,15 +154,43 @@ fun DbTableDetailScreen(
             }
         }
     }
+    val pageRows = remember(key1 = indexedFilteredRows, key2 = pagination.visibleCount) {
+        indexedFilteredRows.take(n = pagination.visibleCount)
+    }
+    val hasMore = pagination.hasMore(
+        filteredCount = indexedFilteredRows.size,
+        shownCount = pageRows.size,
+    )
     val columns = remember(key1 = table) { table.effectiveColumns }
     val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
+    val totalKnownCount = maxOf(displayRows.size, pagination.totalRowCount)
     val subtitle = if (isPreference) {
-        stringResource(id = R.string.apptrace_db_table_meta_keys, table.type.name, displayRows.size)
+        stringResource(id = R.string.apptrace_db_table_meta_keys, table.type.name, totalKnownCount)
     } else {
-        stringResource(id = R.string.apptrace_db_table_meta_rows, table.type.name, displayRows.size)
+        stringResource(id = R.string.apptrace_db_table_meta_rows, table.type.name, totalKnownCount)
     }
 
     val listState = rememberLazyListState()
+    val shouldLoadMore by remember(
+        key1 = listState,
+        key2 = pageRows.size,
+        key3 = hasMore,
+    ) {
+        derivedStateOf {
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            searchQuery.isBlank() &&
+                hasMore &&
+                !pagination.isLoadingNextPage &&
+                pageRows.isNotEmpty() &&
+                lastVisible >= pageRows.size - 3
+        }
+    }
+    LaunchedEffect(key1 = shouldLoadMore, key2 = pagination.isLoadingNextPage, key3 = pagination.nextStorageOffset) {
+        if (shouldLoadMore) {
+            loadNextPage()
+        }
+    }
+
     val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
 
     editingTarget?.let { (sourceIdx, rowData) ->
@@ -144,9 +201,7 @@ fun DbTableDetailScreen(
             palette = palette,
             onDismiss = { editingTarget = null },
             onSave = { updated ->
-                displayRows = displayRows.toMutableList().apply {
-                    if (sourceIdx in indices) set(index = sourceIdx, element = updated)
-                }
+                pagination = pagination.updateRow(index = sourceIdx, updated = updated)
                 editingTarget = null
             },
         )
@@ -160,7 +215,7 @@ fun DbTableDetailScreen(
             onDismiss = { showAddKeyDialog = false },
             onAdd = { newKey, newValue ->
                 val newRow = mapOf("key" to newKey, "value" to newValue)
-                displayRows = listOf(newRow) + displayRows
+                pagination = pagination.prependRow(row = newRow)
                 expandedIndex = 0
                 showAddKeyDialog = false
             },
@@ -175,9 +230,7 @@ fun DbTableDetailScreen(
             palette = palette,
             onConfirm = {
                 pendingDeleteRowIndex = null
-                displayRows = displayRows.toMutableList().apply {
-                    if (targetIdx in indices) removeAt(targetIdx)
-                }
+                pagination = pagination.removeRow(index = targetIdx)
                 if (expandedIndex == targetIdx) expandedIndex = -1
             },
             onDismissRequest = { pendingDeleteRowIndex = null },
@@ -233,7 +286,7 @@ fun DbTableDetailScreen(
                     },
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Download,
+                        imageVector = Icons.Rounded.ContentCopy,
                         contentDescription = stringResource(id = R.string.apptrace_storage_export_cd),
                         tint = headerIconTint,
                         modifier = Modifier.size(size = 20.dp),
@@ -293,13 +346,7 @@ fun DbTableDetailScreen(
                     )
                     Text(
                         text = if (isPreference) {
-                            stringResource(
-                                id = if (table.type == DbStoreType.DATA_STORE) {
-                                    R.string.apptrace_storage_badge_ds
-                                } else {
-                                    R.string.apptrace_storage_badge_xml
-                                },
-                            )
+                            stringResource(id = table.type.labelResId())
                         } else {
                             stringResource(id = R.string.apptrace_storage_cols_count, columns.size)
                         },
@@ -312,10 +359,6 @@ fun DbTableDetailScreen(
             }
         },
     ) { innerPadding ->
-        val pageRows = remember(key1 = indexedFilteredRows, key2 = visibleCount) {
-            indexedFilteredRows.take(n = visibleCount)
-        }
-
         if (indexedFilteredRows.isEmpty()) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -347,6 +390,11 @@ fun DbTableDetailScreen(
                 )
             }
         } else {
+            val footerTotalCount = if (searchQuery.isNotBlank()) {
+                indexedFilteredRows.size
+            } else {
+                totalKnownCount
+            }
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(bottom = 16.dp),
@@ -395,25 +443,19 @@ fun DbTableDetailScreen(
                                 )
                             },
                             onSave = { updatedValue ->
-                                displayRows = displayRows.toMutableList().apply {
-                                    if (srcIdx in indices) {
-                                        val updated = LinkedHashMap(get(srcIdx))
-                                        updated["value"] = updatedValue
-                                        set(index = srcIdx, element = updated)
-                                    }
-                                }
+                                val existing = displayRows.getOrNull(srcIdx) ?: return@PreferenceDetailRow
+                                val updated = LinkedHashMap(existing)
+                                updated["value"] = updatedValue
+                                pagination = pagination.updateRow(index = srcIdx, updated = updated)
                             },
                             onDelete = {
                                 pendingDeleteRowIndex = srcIdx
                             },
                             onToggleBoolean = { checked ->
-                                displayRows = displayRows.toMutableList().apply {
-                                    if (srcIdx in indices) {
-                                        val updated = LinkedHashMap(get(srcIdx))
-                                        updated["value"] = checked.toString()
-                                        set(index = srcIdx, element = updated)
-                                    }
-                                }
+                                val existing = displayRows.getOrNull(srcIdx) ?: return@PreferenceDetailRow
+                                val updated = LinkedHashMap(existing)
+                                updated["value"] = checked.toString()
+                                pagination = pagination.updateRow(index = srcIdx, updated = updated)
                             },
                         )
                         HorizontalDivider(thickness = 1.dp, color = dividerColor)
@@ -441,6 +483,14 @@ fun DbTableDetailScreen(
                                     ),
                                 )
                             },
+                            onCopyValue = { label, value ->
+                                onIntent(
+                                    InspectorIntent.CopyText(
+                                        label = "${table.name} #${srcIdx + 1} · $label",
+                                        text = value,
+                                    ),
+                                )
+                            },
                             onEditRow = {
                                 editingTarget = srcIdx to row
                             },
@@ -450,42 +500,18 @@ fun DbTableDetailScreen(
                         )
                         HorizontalDivider(thickness = 1.dp, color = dividerColor)
                     }
+                }
 
-                    item(key = "pagination_footer") {
-                        val hasMore = pageRows.size < indexedFilteredRows.size
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    id = R.string.apptrace_storage_showing_rows,
-                                    pageRows.size,
-                                    indexedFilteredRows.size,
-                                ),
-                                fontSize = 12.sp,
-                                color = palette.onSurfaceVariant,
-                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                            )
-                            if (hasMore) {
-                                Text(
-                                    text = stringResource(
-                                        id = R.string.apptrace_storage_load_next,
-                                        AppTraceConstants.DB_TABLE_PAGE_SIZE,
-                                    ),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = palette.primary,
-                                    modifier = Modifier.clickable {
-                                        visibleCount += AppTraceConstants.DB_TABLE_PAGE_SIZE
-                                    },
-                                )
-                            }
-                        }
-                    }
+                item(key = "pagination_footer") {
+                    DbTablePaginationFooter(
+                        isPreference = isPreference,
+                        shownCount = pageRows.size,
+                        totalCount = footerTotalCount,
+                        hasMore = hasMore,
+                        isLoading = pagination.isLoadingNextPage,
+                        palette = palette,
+                        onLoadNext = loadNextPage,
+                    )
                 }
             }
         }

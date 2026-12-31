@@ -20,7 +20,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.apptrace.core.ui.R
-import com.apptrace.core.ui.island.AppTraceIslandManager
 import com.apptrace.core.ui.permissions.AppTracePermissionUtils
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.feature.inspector.mvi.InspectorIntent
@@ -55,8 +54,6 @@ fun SettingsTab(
             event = SettingsEvent.SyncPermissions(
                 notifGranted = AppTracePermissionUtils.hasNotificationPermission(context = context),
                 overlayGranted = AppTracePermissionUtils.canDrawOverlays(context = context),
-                accessibilityOverlayGranted = AppTraceIslandManager.isAccessibilityOverlayEnabled(context = context),
-                promotedNotificationsGranted = AppTraceIslandManager.canPostPromotedNotifications(context = context),
             ),
         )
     }
@@ -107,8 +104,6 @@ fun SettingsTab(
                     event = SettingsEvent.SyncPermissions(
                         notifGranted = notifGranted,
                         overlayGranted = overlayGranted,
-                        accessibilityOverlayGranted = AppTraceIslandManager.isAccessibilityOverlayEnabled(context = context),
-                        promotedNotificationsGranted = AppTraceIslandManager.canPostPromotedNotifications(context = context),
                         onIntent = onIntent,
                     ),
                 )
@@ -206,19 +201,6 @@ fun SettingsTab(
                         AppTracePermissionUtils.openNotificationSettings(context = context)
                     }
                 }
-            }
-        },
-        supportsLiveUpdates = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA,
-        onOpenAccessibilitySettings = {
-            runCatching {
-                context.startActivity(AppTraceIslandManager.createAccessibilitySettingsIntent())
-            }
-        },
-        onOpenLiveUpdateSettings = {
-            runCatching {
-                context.startActivity(
-                    AppTraceIslandManager.createPromotedNotificationSettingsIntent(context = context),
-                )
             }
         },
     )

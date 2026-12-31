@@ -55,12 +55,12 @@ import com.apptrace.feature.feed.composable.FeedStatusStrip
 import com.apptrace.feature.feed.composable.NetworkFeedCard
 import com.apptrace.feature.feed.contract.FeedEvent
 import com.apptrace.feature.feed.contract.FeedState
-import com.apptrace.feature.feed.util.DEFAULT_EVENT_PROVIDERS
+import com.apptrace.feature.feed.util.EVENT_SOURCE_ALL
 import com.apptrace.feature.feed.util.buildCacheSummaryLines
+import com.apptrace.feature.feed.util.buildEventSources
 import com.apptrace.feature.feed.util.eventMatchesSource
 import com.apptrace.feature.feed.util.eventSourceCounts
 import com.apptrace.feature.feed.util.groupFeedItems
-import com.apptrace.feature.feed.util.hasMultipleEventSources
 import com.apptrace.feature.inspector.mvi.FeedFilter
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorState
@@ -102,18 +102,21 @@ fun FeedContent(
     val expandedRowIds = rememberSaveable(saver = SaveableBooleanMap.saver) {
         mutableStateMapOf()
     }
-    var activeEventSource by rememberSaveable { mutableStateOf(value = "ALL") }
+    var activeEventSource by rememberSaveable { mutableStateOf(value = EVENT_SOURCE_ALL) }
     var onlyUnseen by rememberSaveable { mutableStateOf(value = false) }
     var selectedFeedIds by rememberSaveable { mutableStateOf(value = emptySet<String>()) }
-    val sourceCounts = remember(key1 = state.events) {
-        eventSourceCounts(events = state.events)
+    val eventTabEvents = remember(key1 = state.events) {
+        state.events.filter { it.type == TraceEventType.EVENT }
+    }
+    val sourceCounts = remember(key1 = eventTabEvents) {
+        eventSourceCounts(events = eventTabEvents)
     }
     val eventSources = remember(key1 = sourceCounts) {
-        (listOf("ALL") + DEFAULT_EVENT_PROVIDERS + sourceCounts.keys).distinct()
+        buildEventSources(counts = sourceCounts)
     }
     LaunchedEffect(key1 = eventSources) {
-        if (activeEventSource != "ALL" && activeEventSource !in eventSources) {
-            activeEventSource = "ALL"
+        if (activeEventSource != EVENT_SOURCE_ALL && activeEventSource !in eventSources) {
+            activeEventSource = EVENT_SOURCE_ALL
         }
     }
     var showDeleteConfirm by remember { mutableStateOf(value = false) }
@@ -203,6 +206,13 @@ fun FeedContent(
 
     LaunchedEffect(key1 = pagerState.settledPage) {
         onIntent(InspectorIntent.SelectFeedPage(pageIndex = pagerState.settledPage))
+    }
+
+    LaunchedEffect(key1 = pagerState.currentPage) {
+        if (selectedFeedIds.isNotEmpty() || showDeleteConfirm) {
+            selectedFeedIds = emptySet()
+            showDeleteConfirm = false
+        }
     }
 
     LaunchedEffect(key1 = state.activeFeedPageIndex) {
@@ -307,10 +317,10 @@ fun FeedContent(
                         listState = eventSourceChipRowState,
                         palette = palette,
                         sourceCount = { src ->
-                            if (src == "ALL") {
-                                state.events.size
+                            if (src == EVENT_SOURCE_ALL) {
+                                eventTabEvents.size
                             } else {
-                                state.events.count { event -> eventMatchesSource(event = event, source = src) }
+                                eventTabEvents.count { event -> eventMatchesSource(event = event, source = src) }
                             }
                         },
                         onSelectSource = { source -> activeEventSource = source },

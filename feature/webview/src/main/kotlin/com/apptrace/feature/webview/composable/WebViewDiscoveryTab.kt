@@ -42,6 +42,7 @@ import com.apptrace.feature.webview.contract.WebViewToolkitEvent
 import com.apptrace.feature.webview.contract.WebViewToolkitState
 import com.apptrace.feature.webview.model.WebViewRegistrationMode
 import com.apptrace.feature.webview.model.WebViewSession
+import java.util.Locale
 
 /**
  * Stitch-aligned Discovery & Registration tab listing managed, registered, and discovered WebViews.
@@ -99,7 +100,7 @@ fun WebViewDiscoveryTab(
                         modifier = Modifier.clickable { selectedFilter = option },
                     ) {
                         Text(
-                            text = if (option == "ALL") "All ($count)" else "${option.lowercase().replaceFirstChar { it.uppercase() }} ($count)",
+                            text = if (option == "ALL") "All ($count)" else "${option.lowercase(Locale.US).replaceFirstChar { it.uppercase(Locale.US) }} ($count)",
                             fontSize = 11.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                             color = if (isSelected) palette.onPrimary else palette.onSurface,

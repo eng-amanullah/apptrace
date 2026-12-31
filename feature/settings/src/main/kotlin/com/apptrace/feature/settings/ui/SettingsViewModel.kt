@@ -25,8 +25,6 @@ class SettingsViewModel : ViewModel() {
             is SettingsEvent.SyncPermissions -> syncPermissions(
                 notifGranted = event.notifGranted,
                 overlayGranted = event.overlayGranted,
-                accessibilityOverlayGranted = event.accessibilityOverlayGranted,
-                promotedNotificationsGranted = event.promotedNotificationsGranted,
                 onIntent = event.onIntent,
             )
 
@@ -52,8 +50,6 @@ class SettingsViewModel : ViewModel() {
     fun syncPermissions(
         notifGranted: Boolean,
         overlayGranted: Boolean,
-        accessibilityOverlayGranted: Boolean = false,
-        promotedNotificationsGranted: Boolean = false,
         onIntent: ((intent: InspectorIntent) -> Unit)? = null,
     ) {
         val shouldAutoEnableNotif = _state.value.pendingEnableNotification && notifGranted
@@ -62,8 +58,6 @@ class SettingsViewModel : ViewModel() {
             it.copy(
                 notifGranted = notifGranted,
                 overlayGranted = overlayGranted,
-                accessibilityOverlayGranted = accessibilityOverlayGranted,
-                promotedNotificationsGranted = promotedNotificationsGranted,
                 notifDeniedOnce = if (notifGranted) false else it.notifDeniedOnce,
                 pendingEnableNotification = !shouldAutoEnableNotif && it.pendingEnableNotification,
                 pendingEnableBubble = !shouldAutoEnableBubble && it.pendingEnableBubble,

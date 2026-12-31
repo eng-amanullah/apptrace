@@ -60,3 +60,22 @@ internal fun captureThreadsSnapshot(): List<ThreadSnapshot> = runCatching {
             ),
         )
 }.getOrDefault(defaultValue = emptyList())
+
+/**
+ * Formats captured [ThreadSnapshot] entries as plain text for copying from the Threads tab.
+ */
+internal fun formatThreadsForCopy(threads: List<ThreadSnapshot>): String =
+    threads.joinToString(separator = "\n\n") { thread ->
+        buildString {
+            append("${thread.name} (tid=${thread.id}, prio=${thread.priority}) [${thread.stateLabel}]")
+            if (thread.frames.isNotEmpty()) {
+                thread.frames.forEach { frame ->
+                    append('\n')
+                    append(frame)
+                }
+            } else if (thread.topFrame.isNotBlank()) {
+                append('\n')
+                append(thread.topFrame)
+            }
+        }
+    }
