@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateMap
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -40,17 +42,28 @@ internal fun MinimalTreeBodyViewer(
     expandAllTrigger: Int,
     autoPaginate: Boolean,
     enabled: Boolean = true,
+    areAllExpanded: Boolean = true,
+    onToggleExpandCollapse: () -> Unit = {},
+    onCopyAll: () -> Unit = {},
     onPaginationChange: ((shown: Int, total: Int) -> Unit)?,
+    onFlatteningChange: ((isFlattening: Boolean) -> Unit)? = null,
     onMatchCountChange: ((Int?) -> Unit)?,
     @SuppressLint("ModifierParameter") modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     showScrollbar: Boolean = true,
     pageLimitsOverride: MutableMap<String, Int>? = null,
     isScrolling: () -> Boolean = { false },
+    onCopyNode: ((label: String, value: String) -> Unit)? = null,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(space = 6.dp),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                bottom = 16.dp,
+            ),
     ) {
         Box(
             modifier = if (fillAvailableHeight) {
@@ -78,22 +91,34 @@ internal fun MinimalTreeBodyViewer(
                 pageLimitsOverride = pageLimitsOverride,
                 isScrolling = isScrolling,
                 onPaginationChange = onPaginationChange,
+                onFlatteningChange = onFlatteningChange,
+                onCopyNode = onCopyNode,
                 modifier = if (fillAvailableHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
                 onMatchCountChange = { count -> onMatchCountChange?.invoke(count) },
+            )
+            MinimalJsonCardOverlayActions(
+                showExpandCollapse = true,
+                areAllExpanded = areAllExpanded,
+                enabled = enabled,
+                palette = palette,
+                onToggleExpandCollapse = onToggleExpandCollapse,
+                onCopyAll = onCopyAll,
+                modifier = Modifier
+                    .align(alignment = Alignment.TopEnd)
+                    .padding(top = 8.dp, end = 8.dp),
             )
         }
     }
 }
 
-@Preview(name = "MinimalTreeBodyViewer — Light", showBackground = true, widthDp = 390, heightDp = 260)
+private const val TREE_PREVIEW_JSON =
+    """{"appVersion":"5.0.23-stage","channel":{"id":"376a7dabda827434","name":"BD20008376"},"place":[{"id":"latitude","name":"23.8305781"},{"id":"longitude","name":"90.4148962"}]}"""
+
+@Preview(name = "MinimalTreeBodyViewer — Light", showBackground = true, widthDp = 390, heightDp = 280)
 @Composable
 private fun MinimalTreeBodyViewerLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
-        val sample = remember {
-            Json.parseToJsonElement(
-                string = """{"status":true,"count":2,"items":[{"id":"A-1","name":"Alpha"},{"id":"B-2","name":"Beta"}]}""",
-            )
-        }
+        val sample = remember { Json.parseToJsonElement(string = TREE_PREVIEW_JSON) }
         MinimalTreeBodyViewer(
             element = sample,
             collapsedNodes = remember { mutableStateMapOf() },
@@ -107,24 +132,20 @@ private fun MinimalTreeBodyViewerLightPreview() {
             autoPaginate = false,
             onPaginationChange = null,
             onMatchCountChange = null,
-            modifier = Modifier.height(height = 240.dp),
+            modifier = Modifier.height(height = 260.dp),
         )
     }
 }
 
-@Preview(name = "MinimalTreeBodyViewer — Dark", showBackground = true, widthDp = 390, heightDp = 260)
+@Preview(name = "MinimalTreeBodyViewer — Dark", showBackground = true, widthDp = 390, heightDp = 280)
 @Composable
 private fun MinimalTreeBodyViewerDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
-        val sample = remember {
-            Json.parseToJsonElement(
-                string = """{"status":false,"count":1,"items":[{"id":"C-3","name":"Gamma"}]}""",
-            )
-        }
+        val sample = remember { Json.parseToJsonElement(string = TREE_PREVIEW_JSON) }
         MinimalTreeBodyViewer(
             element = sample,
             collapsedNodes = remember { mutableStateMapOf() },
-            searchQuery = "Gamma",
+            searchQuery = "channel",
             palette = LocalAppTracePalette.current,
             fillAvailableHeight = true,
             activeMatchIndex = 0,
@@ -134,7 +155,7 @@ private fun MinimalTreeBodyViewerDarkPreview() {
             autoPaginate = false,
             onPaginationChange = null,
             onMatchCountChange = null,
-            modifier = Modifier.height(height = 240.dp),
+            modifier = Modifier.height(height = 260.dp),
         )
     }
 }

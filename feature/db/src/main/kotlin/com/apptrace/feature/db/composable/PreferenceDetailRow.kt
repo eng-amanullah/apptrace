@@ -1,37 +1,28 @@
 package com.apptrace.feature.db.composable
 
-import com.apptrace.core.common.extensions.equalsIgnoreCase
-
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -41,19 +32,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.common.extensions.equalsIgnoreCase
 import com.apptrace.core.ui.R
-import com.apptrace.core.ui.components.CommonJsonShimmer
-import com.apptrace.core.ui.components.CommonJsonTreeView
+import com.apptrace.core.ui.common.CommonTextField
 import com.apptrace.core.ui.components.rememberAsyncJsonState
-import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
- * Expandable preference entry row supporting typed badges, inline JSON tree preview,
- * full-screen details navigation, and copy action.
+ * Expandable preference entry row matching the Preferences Expanded View:
+ * inline multiline editor with Delete/Copy/Save actions when expanded,
+ * and compact Boolean toggle switch or formatted value when collapsed.
  */
 @Composable
 internal fun PreferenceDetailRow(
@@ -65,27 +56,33 @@ internal fun PreferenceDetailRow(
     onToggleExpand: () -> Unit,
     onCopy: () -> Unit,
     onOpenDetails: () -> Unit,
+    onSave: (newValue: String) -> Unit = {},
+    onDelete: () -> Unit = {},
+    onToggleBoolean: (newValue: Boolean) -> Unit = {},
 ) {
     if (expanded) {
         val jsonState = rememberAsyncJsonState(raw = prefValue)
-        val parsedJson = jsonState.parsed
-        val collapsedNodes = rememberSaveable(prefKey, prefValue, saver = SaveableBooleanMap.saver) {
-            mutableStateMapOf<String, Boolean>()
+        val isJson = jsonState.parsed != null
+        var draftValue by remember(prefKey, prefValue) { mutableStateOf(value = prefValue) }
+        val containerColor = if (palette.isDark) {
+            palette.surfaceContainerLow
+        } else {
+            palette.surfaceContainerLow.copy(alpha = 0.6f)
         }
 
         Column(
             verticalArrangement = Arrangement.spacedBy(space = 8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .background(color = palette.surfaceContainerLow.copy(alpha = 0.6f)),
+                .background(color = containerColor)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onToggleExpand() }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .clickable { onToggleExpand() },
             ) {
                 Column(modifier = Modifier.weight(weight = 1f)) {
                     Text(
@@ -98,7 +95,7 @@ internal fun PreferenceDetailRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = if (parsedJson != null) {
+                        text = if (isJson) {
                             stringResource(id = R.string.apptrace_db_pref_json_meta, valueType, prefValue.length)
                         } else {
                             stringResource(id = R.string.apptrace_db_pref_meta, valueType, prefValue.length)
@@ -107,110 +104,121 @@ internal fun PreferenceDetailRow(
                         color = palette.onSurfaceVariant,
                     )
                 }
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowUp,
-                    contentDescription = stringResource(id = R.string.apptrace_studio_collapse),
-                    tint = palette.primary,
-                    modifier = Modifier
-                        .padding(start = 8.dp)
-                        .size(size = 20.dp),
+                Text(
+                    text = stringResource(id = R.string.apptrace_storage_expanded),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.primary,
+                    modifier = Modifier.padding(start = 8.dp),
                 )
             }
 
-            Surface(
-                shape = RoundedCornerShape(size = 8.dp),
-                color = palette.surface,
-                border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 260.dp)
-                    .padding(horizontal = 16.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(state = rememberScrollState())
-                        .padding(all = 8.dp),
-                ) {
-                    if (jsonState.isLoading) {
-                        CommonJsonShimmer(palette = palette, lineCount = 5)
-                    } else if (parsedJson != null) {
-                        SelectionContainer {
-                            CommonJsonTreeView(
-                                element = parsedJson,
-                                collapsedNodes = collapsedNodes,
-                                palette = palette,
-                            )
-                        }
-                    } else {
-                        SelectionContainer {
-                            Text(
-                                text = prefValue.ifEmpty { stringResource(id = R.string.apptrace_db_empty_value) },
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
-                                color = palette.onSurface,
-                            )
-                        }
-                    }
-                }
-            }
+            CommonTextField(
+                value = draftValue,
+                onValueChange = { updated -> draftValue = updated },
+                placeholder = stringResource(id = R.string.apptrace_db_empty_value),
+                singleLine = false,
+                minLines = 4,
+                maxLines = 8,
+                containerColor = if (palette.isDark) palette.surfaceContainer else palette.surface,
+                borderColor = palette.outlineVariant,
+                focusedBorderColor = palette.primary,
+                palette = palette,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space = 8.dp, alignment = Alignment.End),
-                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
             ) {
-                if (parsedJson != null || prefValue.length > 200) {
-                    TextButton(
-                        onClick = onOpenDetails,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
+                    modifier = Modifier.clickable { onDelete() },
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = null,
+                        tint = palette.error,
+                        modifier = Modifier.size(size = 16.dp),
+                    )
+                    Text(
+                        text = stringResource(id = R.string.apptrace_action_delete),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.error,
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
+                ) {
+                    if (isJson || prefValue.length > 200) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
+                            modifier = Modifier.clickable { onOpenDetails() },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.OpenInFull,
+                                contentDescription = null,
+                                tint = palette.primary,
+                                modifier = Modifier.size(size = 16.dp),
+                            )
+                            Text(
+                                text = stringResource(id = R.string.apptrace_db_details),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.primary,
+                            )
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
+                        modifier = Modifier.clickable { onCopy() },
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.OpenInFull,
+                            imageVector = Icons.Rounded.ContentCopy,
                             contentDescription = null,
                             tint = palette.primary,
-                            modifier = Modifier
-                                .padding(end = 4.dp)
-                                .size(size = 16.dp),
+                            modifier = Modifier.size(size = 16.dp),
                         )
                         Text(
-                            text = stringResource(id = R.string.apptrace_db_details),
+                            text = stringResource(id = R.string.apptrace_action_copy),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = palette.primary,
                         )
                     }
-                }
-                TextButton(
-                    modifier = Modifier.padding(end = 16.dp),
-                    onClick = onCopy,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ContentCopy,
-                        contentDescription = null,
-                        tint = palette.primary,
-                        modifier = Modifier
-                            .padding(end = 4.dp)
-                            .size(size = 16.dp),
-                    )
-                    Text(
-                        text = stringResource(id = R.string.apptrace_action_copy),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
+                    Surface(
+                        shape = RoundedCornerShape(size = 8.dp),
                         color = palette.primary,
-                    )
+                        modifier = Modifier.clickable { onSave(draftValue) },
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.apptrace_storage_pref_save),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.onPrimary,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        )
+                    }
                 }
             }
         }
     } else {
-        val hasData = prefValue.isNotBlank() && prefValue != "null"
+        val isBoolean = valueType == "Boolean"
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(enabled = hasData) { onToggleExpand() }
+                .clickable { onToggleExpand() }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Column(
@@ -223,7 +231,7 @@ internal fun PreferenceDetailRow(
                     fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = if (hasData) palette.onSurface else palette.onSurfaceVariant.copy(alpha = 0.5f),
+                    color = palette.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -233,40 +241,39 @@ internal fun PreferenceDetailRow(
                     color = palette.onSurfaceVariant,
                 )
             }
-            if (valueType == "Boolean") {
-                Switch(
+            if (isBoolean) {
+                PreferenceSwitch(
                     checked = prefValue.equalsIgnoreCase("true"),
-                    onCheckedChange = null,
+                    palette = palette,
+                    onCheckedChange = onToggleBoolean,
                 )
             } else {
                 Text(
                     text = if (valueType == "String") "\"$prefValue\"" else prefValue,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
                     color = if (valueType == "String") palette.primary else palette.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 160.dp),
+                    style = if (valueType != "String") {
+                        LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                    } else {
+                        LocalTextStyle.current
+                    },
+                    modifier = Modifier.widthIn(max = 180.dp),
                 )
             }
-            Icon(
-                imageVector = Icons.Rounded.KeyboardArrowDown,
-                contentDescription = stringResource(id = R.string.apptrace_studio_expand),
-                tint = if (hasData) palette.onSurfaceVariant else palette.onSurfaceVariant.copy(alpha = 0.38f),
-                modifier = Modifier
-                    .padding(start = 6.dp)
-                    .size(size = 18.dp),
-            )
         }
     }
 }
 
-@Preview(name = "PreferenceDetailRow — Collapsed", showBackground = true)
+@Preview(name = "PreferenceDetailRow — Collapsed", showBackground = true, widthDp = 390)
 @Composable
 private fun PreferenceDetailRowCollapsedPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
         PreferenceDetailRow(
-            prefKey = "onboarding_completed",
+            prefKey = "is_migrated",
             prefValue = "true",
             valueType = "Boolean",
             expanded = false,
@@ -278,13 +285,13 @@ private fun PreferenceDetailRowCollapsedPreview() {
     }
 }
 
-@Preview(name = "PreferenceDetailRow — Expanded Dark", showBackground = true)
+@Preview(name = "PreferenceDetailRow — Expanded Dark", showBackground = true, widthDp = 390)
 @Composable
 private fun PreferenceDetailRowExpandedDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         PreferenceDetailRow(
-            prefKey = "session_config",
-            prefValue = """{"env":"demo","retries":3}""",
+            prefKey = "cached_auth_jwt",
+            prefValue = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJCRDIwMDA4Mzc2In0.k9vX2mP8qL4wN7rT1yZ6",
             valueType = "String",
             expanded = true,
             palette = LocalAppTracePalette.current,

@@ -23,11 +23,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.apptrace.core.common.constants.AppTraceConstants
+import com.apptrace.core.format.AppTraceFormat
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.components.CommonJsonShimmer
+import com.apptrace.core.ui.components.CompactJsonTreeState
 import com.apptrace.core.ui.components.buildJsonBodySummaryMeta
 import com.apptrace.core.ui.components.isAllJsonContainersExpanded
 import com.apptrace.core.ui.components.isLikelyJsonBody
@@ -37,8 +41,6 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 
 /**
  * Orchestrates the Request / Response body area: loading shimmer, empty state,
@@ -59,6 +61,7 @@ internal fun MinimalBodySection(
     onLoadingChange: ((isLoading: Boolean) -> Unit)? = null,
     onTreeMatchCountChange: ((count: Int?) -> Unit)? = null,
     onTreePaginationChange: ((shown: Int, total: Int) -> Unit)? = null,
+    onTreeFlatteningChange: ((isFlattening: Boolean) -> Unit)? = null,
     treeLoadMoreTrigger: Int = 0,
     treeExpandAllTrigger: Int = 0,
     autoPaginate: Boolean = false,
@@ -70,7 +73,9 @@ internal fun MinimalBodySection(
     bodyListState: LazyListState = rememberLazyListState(),
     showScrollbar: Boolean = true,
     pageLimitsOverride: MutableMap<String, Int>? = null,
+    compactJsonState: CompactJsonTreeState? = null,
     isScrolling: () -> Boolean = { false },
+    onCopyNode: ((label: String, value: String) -> Unit)? = null,
 ) {
     val isResponse = label.equalsIgnoreCase("Response")
     if (isHydratingBody && rawBody.isNullOrBlank()) {
@@ -102,6 +107,168 @@ internal fun MinimalBodySection(
         }
         return
     }
+    if (compactJsonState != null) {
+        val bodyKey = rawBody.length
+        val byteSizeStr = remember(key1 = bodyKey) {
+            AppTraceFormat.bytes(size = bodyKey.toLong().coerceAtLeast(minimumValue = 0L))
+        }
+        val compactIndex = compactJsonState.index
+        val isCompactJson = !compactJsonState.isInvalidJson
+        val isCompactStreaming = isCompactJson && !compactJsonState.isComplete
+        LaunchedEffect(key1 = isCompactStreaming) {
+            // Never lock top-bar or body actions while streaming in the background.
+            onLoadingChange?.invoke(false)
+            onTreeFlatteningChange?.invoke(isCompactStreaming)
+        }
+        LaunchedEffect(key1 = label, key2 = compactJsonState.isComplete, key3 = compactJsonState.bytesProcessed) {
+            if (isCompactJson) {
+                onRawPaginationChange?.invoke(0, 0)
+                onTreePaginationChange?.invoke(compactJsonState.bytesProcessed, compactJsonState.totalBytes)
+                onViewModeChange?.invoke(true)
+            } else {
+                onTreeMatchCountChange?.invoke(null)
+                onTreePaginationChange?.invoke(0, 0)
+                onViewModeChange?.invoke(false)
+            }
+        }
+        DisposableEffect(key1 = label) {
+            onDispose {
+                onLoadingChange?.invoke(false)
+                onTreeFlatteningChange?.invoke(false)
+                onTreeMatchCountChange?.invoke(null)
+            }
+        }
+        var defaultCollapsed by rememberSaveable(label, bodyKey) {
+            mutableStateOf(value = false)
+        }
+        val collapsedOverrides = remember(key1 = label, key2 = bodyKey) {
+            mutableStateMapOf<Int, Boolean>()
+        }
+        val overridesSnapshot by remember(key1 = compactIndex, key2 = collapsedOverrides) {
+            derivedStateOf { collapsedOverrides.toMap() }
+        }
+        val areAllExpanded = remember(
+            key1 = compactIndex,
+            key2 = defaultCollapsed,
+            key3 = overridesSnapshot,
+        ) {
+            compactIndex?.areAllContainersExpanded(
+                defaultCollapsed = defaultCollapsed,
+                overrides = overridesSnapshot,
+            ) ?: false
+        }
+        var viewModeIsTree by rememberSaveable(label, bodyKey) {
+            mutableStateOf(value = true)
+        }
+        val rootSummary = if (compactIndex != null && compactIndex.nodeCount > 0) {
+            val isRootObj = compactIndex.isObject(index = 0)
+            val rootCount = compactIndex.childCount(index = 0)
+            val isRootObjArray = !isRootObj && compactIndex.isObjectArray(index = 0)
+            when {
+                isRootObj && rootCount == 1 -> stringResource(id = R.string.apptrace_json_key_singular)
+                isRootObj -> stringResource(id = R.string.apptrace_db_keys_count, rootCount)
+                isRootObjArray && rootCount == 1 -> stringResource(id = R.string.apptrace_json_object_singular)
+                isRootObjArray -> stringResource(id = R.string.apptrace_json_objects_count, rootCount)
+                rootCount == 1 -> stringResource(id = R.string.apptrace_json_item_singular)
+                else -> stringResource(id = R.string.apptrace_db_items_count, rootCount)
+            }
+        } else {
+            null
+        }
+        val summaryMeta = when {
+            isCompactJson && !compactJsonState.isComplete ->
+                stringResource(id = R.string.apptrace_json_body_meta_parsing_short, byteSizeStr)
+            isCompactJson && rootSummary != null ->
+                stringResource(id = R.string.apptrace_json_body_meta_summary, byteSizeStr, rootSummary)
+            isCompactJson ->
+                stringResource(id = R.string.apptrace_json_body_meta_json, byteSizeStr)
+            else -> byteSizeStr
+        }
+        var isRawPaginating by remember(key1 = label, key2 = bodyKey) {
+            mutableStateOf(value = rawBody.length > rawVisibleCharCount)
+        }
+        val copyEnabled = !isHydratingBody && rawBody.isNotBlank()
+        val canInteractWithTree = compactIndex != null
+        val onToggleExpandCollapse: () -> Unit = {
+            if (compactIndex != null) {
+                val currentlyAllExpanded = compactIndex.areAllContainersExpanded(
+                    defaultCollapsed = defaultCollapsed,
+                    overrides = collapsedOverrides,
+                )
+                defaultCollapsed = currentlyAllExpanded
+                collapsedOverrides.clear()
+            }
+        }
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(space = 10.dp),
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+        ) {
+            MinimalBodyHeaderRow(
+                summaryMeta = summaryMeta,
+                showSelectHint = isCompactJson,
+                showJsonModeToggle = isCompactJson && canInteractWithTree,
+                isTreeMode = viewModeIsTree,
+                onJsonModeChange = { isTree -> viewModeIsTree = isTree },
+                palette = palette,
+            )
+            when {
+                isCompactJson && compactIndex != null -> {
+                    MinimalCompactTreeBodyViewer(
+                        index = compactIndex,
+                        defaultCollapsed = defaultCollapsed,
+                        collapsedOverrides = collapsedOverrides,
+                        searchQuery = searchQuery,
+                        palette = palette,
+                        fillAvailableHeight = fillAvailableHeight,
+                        activeMatchIndex = activeMatchIndex,
+                        matchNavNonce = matchNavNonce,
+                        isStreaming = isCompactStreaming,
+                        enabled = true,
+                        isTreeMode = viewModeIsTree,
+                        areAllExpanded = areAllExpanded,
+                        onToggleExpandCollapse = onToggleExpandCollapse,
+                        onCopyAll = { onCopy(rawBody) },
+                        onMatchCountChange = onTreeMatchCountChange,
+                        onCopyNode = onCopyNode ?: { _, value -> onCopy(value) },
+                        modifier = if (fillAvailableHeight) Modifier.weight(weight = 1f) else Modifier,
+                        listState = bodyListState,
+                        showScrollbar = showScrollbar,
+                    )
+                }
+                isCompactJson -> {
+                    CommonJsonShimmer(
+                        palette = palette,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+                else -> {
+                    MinimalRawBodyViewer(
+                        rawBodyLength = rawBody.length,
+                        displayText = rawBody,
+                        searchQuery = searchQuery,
+                        rawVisibleCharCount = rawVisibleCharCount,
+                        activeMatchIndex = activeMatchIndex,
+                        matchNavNonce = matchNavNonce,
+                        fillAvailableHeight = fillAvailableHeight,
+                        palette = palette,
+                        copyEnabled = copyEnabled,
+                        onCopyAll = { onCopy(rawBody) },
+                        onRawPaginationChange = { shown, total ->
+                            isRawPaginating = total > 0 && shown < total
+                            onRawPaginationChange?.invoke(shown, total)
+                        },
+                        modifier = if (fillAvailableHeight) Modifier.weight(weight = 1f) else Modifier,
+                        listState = bodyListState,
+                        showScrollbar = showScrollbar,
+                    )
+                }
+            }
+        }
+        return
+    }
     val jsonState = rememberAsyncJsonState(raw = rawBody)
     LaunchedEffect(key1 = jsonState.isLoading) {
         onLoadingChange?.invoke(jsonState.isLoading)
@@ -109,6 +276,7 @@ internal fun MinimalBodySection(
     DisposableEffect(key1 = label) {
         onDispose {
             onLoadingChange?.invoke(false)
+            onTreeFlatteningChange?.invoke(false)
             onTreeMatchCountChange?.invoke(null)
         }
     }
@@ -120,7 +288,10 @@ internal fun MinimalBodySection(
         else -> rawBody
     }
     val bodyKey = rawBody.length
-    val summaryMeta = remember(key1 = parsedJson, key2 = bodyKey, key3 = jsonState.isLoading) {
+    val byteSizeStr = remember(key1 = bodyKey) {
+        AppTraceFormat.bytes(size = bodyKey.toLong().coerceAtLeast(minimumValue = 0L))
+    }
+    val fallbackSummaryMeta = remember(key1 = parsedJson, key2 = bodyKey, key3 = jsonState.isLoading) {
         buildJsonBodySummaryMeta(
             rawBodyLength = bodyKey,
             parsedJson = parsedJson,
@@ -129,6 +300,11 @@ internal fun MinimalBodySection(
     }
     val isLikelyJson = remember(key1 = bodyKey, key2 = rawBody.take(n = 32)) {
         isLikelyJsonBody(rawBody = rawBody)
+    }
+    val summaryMeta = when {
+        jsonState.isLoading && isLikelyJson -> stringResource(id = R.string.apptrace_json_body_meta_parsing, byteSizeStr)
+        parsedJson != null -> stringResource(id = R.string.apptrace_json_body_meta_json, byteSizeStr)
+        else -> fallbackSummaryMeta
     }
     var viewTree by rememberSaveable(label, bodyKey) {
         mutableStateOf(value = isLikelyJson)
@@ -158,25 +334,21 @@ internal fun MinimalBodySection(
         }
     }
 
-    val initialTreePaginating = remember(key1 = parsedJson) {
-        when (parsedJson) {
-            is JsonObject -> parsedJson.size > AppTraceConstants.JSON_TREE_PAGE_SIZE
-            is JsonArray -> parsedJson.size > AppTraceConstants.JSON_TREE_PAGE_SIZE
-            else -> false
-        }
-    }
     val initialRawPaginating = remember(key1 = rawBody, key2 = rawVisibleCharCount) {
         (rawBody?.length ?: 0) > rawVisibleCharCount
     }
 
-    var isTreePaginating by remember(key1 = label, key2 = bodyKey, key3 = parsedJson) {
-        mutableStateOf(value = initialTreePaginating)
+    var isTreeFlattening by remember(key1 = label, key2 = bodyKey, key3 = parsedJson) {
+        mutableStateOf(value = false)
     }
     var isRawPaginating by remember(key1 = label, key2 = bodyKey) {
         mutableStateOf(value = initialRawPaginating)
     }
+    LaunchedEffect(key1 = isTreeFlattening) {
+        onTreeFlatteningChange?.invoke(isTreeFlattening)
+    }
 
-    val isPaginating = if (viewTree && parsedJson != null) isTreePaginating else isRawPaginating
+    val isPaginating = if (viewTree && parsedJson != null) isTreeFlattening else isRawPaginating
     val isFetchingOrParsing = isHydratingBody || isLoadingBodies || jsonState.isLoading || isPaginating
     val isFullyLoaded = !isFetchingOrParsing && !rawBody.isNullOrBlank() && parsedJson != null
 
@@ -188,29 +360,22 @@ internal fun MinimalBodySection(
     ) {
         MinimalBodyHeaderRow(
             summaryMeta = summaryMeta,
-            showSelectHint = parsedJson != null || (jsonState.isLoading && isLikelyJson),
-            showCopyAction = !rawBody.isNullOrBlank() || isHydratingBody,
-            copyEnabled = isFullyLoaded,
-            showExpandCollapseAction = isLikelyJson || parsedJson != null || isHydratingBody,
-            areAllExpanded = areAllExpanded,
-            onToggleExpandCollapse = {
-                if (parsedJson != null && isFullyLoaded) {
-                    toggleAllJsonContainersExpansion(
-                        element = parsedJson,
-                        collapsedNodes = collapsedNodes,
-                    )
-                }
-            },
+            showSelectHint = parsedJson != null || isLikelyJson,
+            showJsonModeToggle = parsedJson != null,
+            isTreeMode = viewTree,
+            onJsonModeChange = { isTree -> viewTree = isTree },
             palette = palette,
-            onCopyAll = { onCopy(displayText) },
         )
 
         if (jsonState.isLoading) {
             LaunchedEffect(key1 = label) {
                 onRawPaginationChange?.invoke(0, 0)
             }
-            CommonJsonShimmer(palette = palette)
-        } else if (parsedJson != null) {
+            CommonJsonShimmer(
+                palette = palette,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        } else if (parsedJson != null && viewTree) {
             LaunchedEffect(key1 = label) {
                 onRawPaginationChange?.invoke(0, 0)
                 onViewModeChange?.invoke(true)
@@ -227,11 +392,24 @@ internal fun MinimalBodySection(
                 expandAllTrigger = treeExpandAllTrigger,
                 autoPaginate = autoPaginate,
                 enabled = isFullyLoaded,
+                areAllExpanded = areAllExpanded,
+                onToggleExpandCollapse = {
+                    if (isFullyLoaded) {
+                        toggleAllJsonContainersExpansion(
+                            element = parsedJson,
+                            collapsedNodes = collapsedNodes,
+                        )
+                    }
+                },
+                onCopyAll = { onCopy(displayText) },
                 onPaginationChange = { shown, total ->
-                    isTreePaginating = total > 0 && shown < total
                     onTreePaginationChange?.invoke(shown, total)
                 },
+                onFlatteningChange = { flattening ->
+                    isTreeFlattening = flattening
+                },
                 onMatchCountChange = onTreeMatchCountChange,
+                onCopyNode = onCopyNode ?: { _, value -> onCopy(value) },
                 modifier = if (fillAvailableHeight) Modifier.weight(weight = 1f) else Modifier,
                 listState = bodyListState,
                 showScrollbar = showScrollbar,
@@ -252,6 +430,8 @@ internal fun MinimalBodySection(
                 matchNavNonce = matchNavNonce,
                 fillAvailableHeight = fillAvailableHeight,
                 palette = palette,
+                copyEnabled = !isFetchingOrParsing && !rawBody.isNullOrBlank(),
+                onCopyAll = { onCopy(displayText) },
                 onRawPaginationChange = { shown, total ->
                     isRawPaginating = total > 0 && shown < total
                     onRawPaginationChange?.invoke(shown, total)

@@ -35,7 +35,7 @@ fun JsonTreeLazyList(
     enabled: Boolean = true,
     onPaginationChange: ((shown: Int, total: Int) -> Unit)? = null,
     onMatchCountChange: ((count: Int) -> Unit)? = null,
-    @Suppress("UNUSED_PARAMETER") onCopyNode: ((String) -> Unit)? = null,
+    onCopyNode: ((String) -> Unit)? = null,
 ) {
     CommonJsonTreeLazyList(
         element = element,
@@ -53,6 +53,7 @@ fun JsonTreeLazyList(
         enabled = enabled,
         onPaginationChange = onPaginationChange,
         onMatchCountChange = onMatchCountChange,
+        onCopyNode = onCopyNode?.let { callback -> { _, value -> callback(value) } },
     )
 }
 

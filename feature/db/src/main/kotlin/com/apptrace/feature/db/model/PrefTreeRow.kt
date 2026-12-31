@@ -18,6 +18,8 @@ internal sealed class PrefTreeRow {
         val isLast: Boolean,
         val isCollapsed: Boolean,
         override val depth: Int,
+        val arrayIndex: Int? = null,
+        val isObjectArray: Boolean = false,
     ) : PrefTreeRow() {
         override val searchText: String = keyName.orEmpty()
     }
@@ -37,6 +39,7 @@ internal sealed class PrefTreeRow {
         val element: JsonPrimitive,
         val isLast: Boolean,
         override val depth: Int,
+        val arrayIndex: Int? = null,
     ) : PrefTreeRow() {
         val formattedValue: String = if (element is JsonNull) {
             "null"

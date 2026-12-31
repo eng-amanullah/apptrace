@@ -1,9 +1,6 @@
 package com.apptrace.feature.db.ui
 
-import com.apptrace.core.common.extensions.equalsIgnoreCase
-
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,39 +10,26 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.OpenInFull
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,13 +45,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
+import com.apptrace.core.common.extensions.equalsIgnoreCase
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonSearchField
-import com.apptrace.core.ui.components.CommonJsonShimmer
-import com.apptrace.core.ui.components.CommonJsonTreeView
-import com.apptrace.core.ui.components.rememberAsyncJsonState
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -75,13 +57,15 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
 import com.apptrace.feature.db.composable.DbRowAccordionItem
+import com.apptrace.feature.db.composable.DbRowEditDialog
+import com.apptrace.feature.db.composable.PreferenceAddKeyDialog
 import com.apptrace.feature.db.composable.PreferenceDetailRow
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.navigation.PreferenceValueDetailRoute
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import java.util.Locale
 
 private val rowPrettyJson = Json { prettyPrint = true }
 
@@ -89,7 +73,7 @@ private fun rowToJson(row: Map<String, String?>): String = runCatching {
     val obj = buildJsonObject {
         row.forEach { (k, v) -> put(key = k, element = JsonPrimitive(value = v)) }
     }
-    rowPrettyJson.encodeToString(serializer = kotlinx.serialization.json.JsonObject.serializer(), value = obj)
+    rowPrettyJson.encodeToString(serializer = JsonObject.serializer(), value = obj)
 }.getOrDefault(defaultValue = row.toString())
 
 private fun inferValueType(raw: String?): String = when {
@@ -102,7 +86,7 @@ private fun inferValueType(raw: String?): String = when {
 
 /**
  * Full-screen expanded detail view for a local DB table or SharedPreferences/DataStore entry,
- * matching HTML 21 (`Local DB Table Expanded View`) and HTML 22 (`Preferences Expanded View`).
+ * matching the Local DB Table Expanded View and Preferences Expanded View layouts.
  */
 @Composable
 fun DbTableDetailScreen(
@@ -119,45 +103,80 @@ fun DbTableDetailScreen(
             searchQuery = ""
         }
     }
+    var displayRows by remember(key1 = table) { mutableStateOf(value = table.rows) }
     var expandedIndex by rememberSaveable(table.name) { mutableIntStateOf(value = 0) }
     var visibleCount by rememberSaveable(table.name) {
-        mutableIntStateOf(value = AppTraceConstants.DEFAULT_PAGE_SIZE)
+        mutableIntStateOf(value = AppTraceConstants.DB_TABLE_PAGE_SIZE)
     }
+    var editingTarget by remember { mutableStateOf<Pair<Int, Map<String, String?>>?>(value = null) }
+    var showAddKeyDialog by remember { mutableStateOf(value = false) }
 
-    val filteredRows = remember(key1 = table.rows, key2 = searchQuery) {
+    val indexedFilteredRows = remember(key1 = displayRows, key2 = searchQuery) {
         val q = searchQuery.trim()
-        if (q.isEmpty()) table.rows
-        else table.rows.filter { row ->
-            row.any { (k, v) ->
-                k.containsIgnoreCase(other = q) || (v?.containsIgnoreCase(other = q) == true)
+        val indexed = displayRows.withIndex().toList()
+        if (q.isEmpty()) {
+            indexed
+        } else {
+            indexed.filter { (_, row) ->
+                row.any { (k, v) ->
+                    k.containsIgnoreCase(other = q) || (v?.containsIgnoreCase(other = q) == true)
+                }
             }
         }
     }
     val columns = remember(key1 = table) { table.effectiveColumns }
     val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
     val subtitle = if (isPreference) {
-        stringResource(id = R.string.apptrace_db_table_meta_keys, table.type.name, table.rows.size)
+        stringResource(id = R.string.apptrace_db_table_meta_keys, table.type.name, displayRows.size)
     } else {
-        stringResource(id = R.string.apptrace_db_table_meta_rows, table.type.name, table.rows.size)
+        stringResource(id = R.string.apptrace_db_table_meta_rows, table.type.name, displayRows.size)
     }
 
     val listState = rememberLazyListState()
     val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
+
+    editingTarget?.let { (sourceIdx, rowData) ->
+        DbRowEditDialog(
+            rowIndex = sourceIdx,
+            columns = columns,
+            row = rowData,
+            palette = palette,
+            onDismiss = { editingTarget = null },
+            onSave = { updated ->
+                displayRows = displayRows.toMutableList().apply {
+                    if (sourceIdx in indices) set(index = sourceIdx, element = updated)
+                }
+                editingTarget = null
+            },
+        )
+    }
+
+    if (showAddKeyDialog) {
+        PreferenceAddKeyDialog(
+            palette = palette,
+            onDismiss = { showAddKeyDialog = false },
+            onAdd = { newKey, newValue ->
+                val newRow = mapOf("key" to newKey, "value" to newValue)
+                displayRows = listOf(newRow) + displayRows
+                expandedIndex = 0
+                showAddKeyDialog = false
+            },
+        )
+    }
+
     CommonScaffold(
         title = table.name,
         subtitle = subtitle,
         palette = palette,
         onBackClick = onBack,
-        showScrollJumpControls = filteredRows.isNotEmpty(),
+        showScrollJumpControls = indexedFilteredRows.isNotEmpty(),
         listState = listState,
         actions = {
             IconButton(
                 onClick = {
                     val next = !searchVisible
                     searchVisible = next
-                    if (!next) {
-                        searchQuery = ""
-                    }
+                    if (!next) searchQuery = ""
                 },
             ) {
                 Icon(
@@ -173,20 +192,29 @@ fun DbTableDetailScreen(
                     modifier = Modifier.size(size = 20.dp),
                 )
             }
-            if (!isPreference) {
+            if (isPreference) {
+                IconButton(onClick = { showAddKeyDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(id = R.string.apptrace_storage_add_pref_cd),
+                        tint = headerIconTint,
+                        modifier = Modifier.size(size = 20.dp),
+                    )
+                }
+            } else {
                 IconButton(
                     onClick = {
                         onIntent(
                             InspectorIntent.CopyText(
                                 label = table.name,
-                                text = table.toPrettyJson(),
+                                text = table.copy(rows = displayRows).toPrettyJson(),
                             ),
                         )
                     },
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.ContentCopy,
-                        contentDescription = stringResource(id = R.string.apptrace_copy_json),
+                        imageVector = Icons.Rounded.Download,
+                        contentDescription = stringResource(id = R.string.apptrace_storage_export_cd),
                         tint = headerIconTint,
                         modifier = Modifier.size(size = 20.dp),
                     )
@@ -217,6 +245,7 @@ fun DbTableDetailScreen(
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
+                HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -227,11 +256,15 @@ fun DbTableDetailScreen(
                 ) {
                     Text(
                         text = if (isPreference) {
-                            stringResource(id = R.string.apptrace_db_tap_key_hint)
+                            stringResource(id = R.string.apptrace_storage_tap_key_edit_hint)
                         } else {
-                            stringResource(id = R.string.apptrace_db_tap_row_hint)
+                            stringResource(
+                                id = R.string.apptrace_storage_sql_preview,
+                                table.name,
+                                AppTraceConstants.DB_TABLE_PAGE_SIZE,
+                            )
                         },
-                        fontFamily = FontFamily.Default,
+                        fontFamily = if (isPreference) FontFamily.Default else FontFamily.Monospace,
                         fontSize = 12.sp,
                         color = palette.onSurfaceVariant,
                         maxLines = 1,
@@ -242,9 +275,15 @@ fun DbTableDetailScreen(
                     )
                     Text(
                         text = if (isPreference) {
-                            if (table.type == DbStoreType.DATA_STORE) "DS" else "XML"
+                            stringResource(
+                                id = if (table.type == DbStoreType.DATA_STORE) {
+                                    R.string.apptrace_storage_badge_ds
+                                } else {
+                                    R.string.apptrace_storage_badge_xml
+                                },
+                            )
                         } else {
-                            "${columns.size} cols"
+                            stringResource(id = R.string.apptrace_storage_cols_count, columns.size)
                         },
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -255,22 +294,11 @@ fun DbTableDetailScreen(
             }
         },
     ) { innerPadding ->
-        val pageRows = remember(key1 = filteredRows, key2 = visibleCount) {
-            filteredRows.take(n = visibleCount)
-        }
-        val shouldLoadMore by remember(key1 = listState, key2 = pageRows.size, key3 = filteredRows.size) {
-            derivedStateOf {
-                val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                pageRows.size < filteredRows.size && lastVisible >= pageRows.size - 3
-            }
-        }
-        LaunchedEffect(key1 = shouldLoadMore) {
-            if (shouldLoadMore) {
-                visibleCount += AppTraceConstants.DEFAULT_PAGE_SIZE
-            }
+        val pageRows = remember(key1 = indexedFilteredRows, key2 = visibleCount) {
+            indexedFilteredRows.take(n = visibleCount)
         }
 
-        if (filteredRows.isEmpty()) {
+        if (indexedFilteredRows.isEmpty()) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -281,99 +309,173 @@ fun DbTableDetailScreen(
             ) {
                 CommonEmptyState(
                     icon = Icons.Rounded.Storage,
-                    title = if (searchQuery.isNotBlank()) {
-                        if (isPreference) "No matching keys" else "No matching rows"
-                    } else {
-                        if (isPreference) "No keys stored" else "No rows in table"
-                    },
-                    subtitle = if (searchQuery.isNotBlank()) {
-                        "Try clearing your search filter."
-                    } else {
-                        "This ${if (isPreference) "preference store" else "table"} is currently empty."
-                    },
+                    title = stringResource(
+                        id = when {
+                            searchQuery.isNotBlank() && isPreference -> R.string.apptrace_storage_no_matching_keys
+                            searchQuery.isNotBlank() -> R.string.apptrace_storage_no_matching_rows
+                            isPreference -> R.string.apptrace_storage_no_keys_stored
+                            else -> R.string.apptrace_storage_no_rows_in_table
+                        },
+                    ),
+                    subtitle = stringResource(
+                        id = when {
+                            searchQuery.isNotBlank() -> R.string.apptrace_db_empty_search_subtitle
+                            isPreference -> R.string.apptrace_storage_empty_pref_store
+                            else -> R.string.apptrace_storage_empty_table
+                        },
+                    ),
                     palette = palette,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         } else {
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(all = 0.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .background(color = palette.surface)
-                .padding(paddingValues = innerPadding),
-        ) {
-            if (isPreference) {
-                itemsIndexed(
-                    items = pageRows,
-                    key = { index, row -> "pref_${index}_${row["key"] ?: index}" },
-                ) { index, row ->
-                    val prefKey = row["key"] ?: columns.firstOrNull()?.let { row[it] } ?: "key_$index"
-                    val prefValue = row["value"] ?: columns.getOrNull(index = 1)?.let { row[it] }.orEmpty()
-                    val valueType = inferValueType(raw = prefValue)
-                    val isExpanded = index == expandedIndex
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(bottom = 16.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(color = palette.surface)
+                    .padding(paddingValues = innerPadding),
+            ) {
+                if (isPreference) {
+                    itemsIndexed(
+                        items = pageRows,
+                        key = { index, (srcIdx, row) -> "pref_${srcIdx}_${index}_${row["key"] ?: index}" },
+                    ) { index, (srcIdx, row) ->
+                        val prefKey = row["key"] ?: columns.firstOrNull()?.let { row[it] } ?: "key_$srcIdx"
+                        val prefValue = row["value"] ?: columns.getOrNull(index = 1)?.let { row[it] }.orEmpty()
+                        val valueType = inferValueType(raw = prefValue)
+                        val isExpanded = index == expandedIndex
 
-                    PreferenceDetailRow(
-                        prefKey = prefKey,
-                        prefValue = prefValue,
-                        valueType = valueType,
-                        expanded = isExpanded,
-                        palette = palette,
-                        onToggleExpand = {
-                            expandedIndex = if (isExpanded) -1 else index
-                        },
-                        onCopy = {
-                            onIntent(
-                                InspectorIntent.CopyText(
-                                    label = prefKey,
-                                    text = prefValue,
-                                ),
-                            )
-                        },
-                        onOpenDetails = {
-                            onIntent(
-                                InspectorIntent.PushRoute(
-                                    route = PreferenceValueDetailRoute(
-                                        storeName = table.name,
-                                        prefKey = prefKey,
-                                        prefValue = prefValue,
-                                        valueType = valueType,
+                        PreferenceDetailRow(
+                            prefKey = prefKey,
+                            prefValue = prefValue,
+                            valueType = valueType,
+                            expanded = isExpanded,
+                            palette = palette,
+                            onToggleExpand = {
+                                expandedIndex = if (isExpanded) -1 else index
+                            },
+                            onCopy = {
+                                onIntent(
+                                    InspectorIntent.CopyText(
+                                        label = prefKey,
+                                        text = prefValue,
                                     ),
+                                )
+                            },
+                            onOpenDetails = {
+                                onIntent(
+                                    InspectorIntent.PushRoute(
+                                        route = PreferenceValueDetailRoute(
+                                            storeName = table.name,
+                                            prefKey = prefKey,
+                                            prefValue = prefValue,
+                                            valueType = valueType,
+                                        ),
+                                    ),
+                                )
+                            },
+                            onSave = { updatedValue ->
+                                displayRows = displayRows.toMutableList().apply {
+                                    if (srcIdx in indices) {
+                                        val updated = LinkedHashMap(get(srcIdx))
+                                        updated["value"] = updatedValue
+                                        set(index = srcIdx, element = updated)
+                                    }
+                                }
+                            },
+                            onDelete = {
+                                displayRows = displayRows.toMutableList().apply {
+                                    if (srcIdx in indices) removeAt(index = srcIdx)
+                                }
+                                if (expandedIndex == index) expandedIndex = -1
+                            },
+                            onToggleBoolean = { checked ->
+                                displayRows = displayRows.toMutableList().apply {
+                                    if (srcIdx in indices) {
+                                        val updated = LinkedHashMap(get(srcIdx))
+                                        updated["value"] = checked.toString()
+                                        set(index = srcIdx, element = updated)
+                                    }
+                                }
+                            },
+                        )
+                        HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                    }
+                } else {
+                    itemsIndexed(
+                        items = pageRows,
+                        key = { index, (srcIdx, _) -> "row_${srcIdx}_$index" },
+                    ) { index, (srcIdx, row) ->
+                        val isExpanded = index == expandedIndex
+                        DbRowAccordionItem(
+                            rowIndex = srcIdx,
+                            columns = columns,
+                            row = row,
+                            expanded = isExpanded,
+                            palette = palette,
+                            onToggleExpand = {
+                                expandedIndex = if (isExpanded) -1 else index
+                            },
+                            onCopyJson = {
+                                onIntent(
+                                    InspectorIntent.CopyText(
+                                        label = "${table.name} #${srcIdx + 1}",
+                                        text = rowToJson(row = row),
+                                    ),
+                                )
+                            },
+                            onEditRow = {
+                                editingTarget = srcIdx to row
+                            },
+                            onDeleteRow = {
+                                displayRows = displayRows.toMutableList().apply {
+                                    if (srcIdx in indices) removeAt(index = srcIdx)
+                                }
+                                if (expandedIndex == index) expandedIndex = -1
+                            },
+                        )
+                        HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                    }
+
+                    item(key = "pagination_footer") {
+                        val hasMore = pageRows.size < indexedFilteredRows.size
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    id = R.string.apptrace_storage_showing_rows,
+                                    pageRows.size,
+                                    indexedFilteredRows.size,
                                 ),
+                                fontSize = 12.sp,
+                                color = palette.onSurfaceVariant,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                             )
-                        },
-                    )
-                    HorizontalDivider(thickness = 1.dp, color = dividerColor)
-                }
-            } else {
-                itemsIndexed(
-                    items = pageRows,
-                    key = { index, _ -> "row_$index" },
-                ) { index, row ->
-                    val isExpanded = index == expandedIndex
-                    DbRowAccordionItem(
-                        rowIndex = index,
-                        columns = columns,
-                        row = row,
-                        expanded = isExpanded,
-                        palette = palette,
-                        onToggleExpand = {
-                            expandedIndex = if (isExpanded) -1 else index
-                        },
-                        onCopyJson = {
-                            onIntent(
-                                InspectorIntent.CopyText(
-                                    label = "${table.name} #${index + 1}",
-                                    text = rowToJson(row = row),
-                                ),
-                            )
-                        },
-                    )
-                    HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                            if (hasMore) {
+                                Text(
+                                    text = stringResource(
+                                        id = R.string.apptrace_storage_load_next,
+                                        AppTraceConstants.DB_TABLE_PAGE_SIZE,
+                                    ),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.primary,
+                                    modifier = Modifier.clickable {
+                                        visibleCount += AppTraceConstants.DB_TABLE_PAGE_SIZE
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             }
-        }
         }
     }
 }
@@ -391,7 +493,7 @@ private val previewLocalTable = DbTable(
 )
 
 private val previewPrefsTable = DbTable(
-    name = "sample_app_prefs.xml",
+    name = "cockpit_prefs.xml",
     type = DbStoreType.SHARED_PREFS,
     columns = listOf("key", "value"),
     rows = listOf(

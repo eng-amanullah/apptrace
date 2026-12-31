@@ -1,6 +1,5 @@
 package com.apptrace.feature.detail.network.composable
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +34,7 @@ import com.apptrace.core.common.extensions.countMatchesIgnoreCase
 import com.apptrace.core.ui.common.CommonCard
 import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.components.CommonJsonShimmer
+import com.apptrace.core.ui.components.jsonTreeContainerColor
 import com.apptrace.core.ui.components.rememberAsyncJsonState
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -144,20 +144,16 @@ fun PayloadBodyCard(
     ) {
         Surface(
             shape = RoundedCornerShape(size = 8.dp),
-            color = palette.surfaceContainerLow,
-            border = BorderStroke(
-                width = 1.dp,
-                color = palette.outlineVariant.copy(alpha = 0.6f),
-            ),
+            color = jsonTreeContainerColor(palette = palette),
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (jsonState.isLoading) {
                 CommonJsonShimmer(
                     palette = palette,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(all = 12.dp),
                 )
             } else if (parsedJson != null) {
-                Column(modifier = Modifier.padding(all = 10.dp)) {
+                Column(modifier = Modifier.padding(all = 12.dp)) {
                     JsonTreeNode(
                         keyName = null,
                         element = parsedJson,

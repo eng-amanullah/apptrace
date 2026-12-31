@@ -43,7 +43,10 @@ import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
+import com.apptrace.core.ui.components.CompactJsonTreeParser
+import com.apptrace.core.ui.components.CompactJsonTreeState
 import com.apptrace.core.ui.components.findConflictingActiveMocks
+import com.apptrace.core.ui.components.isLikelyJsonBody
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -125,20 +128,59 @@ fun NetworkDetailContent(
     )
     val resBodyKey = log.responseBody?.length ?: -1
     val hasActualResponseBody = !log.responseBody.isNullOrBlank()
-    var responsePayloadLoading by remember(key1 = log.id, key2 = resBodyKey) {
+    val reqBodyKey = log.requestBody?.length ?: -1
+    var requestCompactState by remember(key1 = log.id, key2 = reqBodyKey) {
         mutableStateOf(
-            value = (log.responseBody == null && isLoadingBodies) ||
-                    (log.responseBody?.length ?: 0) > 2_048,
+            value = if (!log.requestBody.isNullOrBlank()) {
+                CompactJsonTreeState(
+                    isLoading = true,
+                    isComplete = false,
+                    totalBytes = log.requestBody?.length ?: 0,
+                )
+            } else {
+                CompactJsonTreeState()
+            },
         )
     }
-    val responseLikelyHasBody = hasActualResponseBody || (log.responseBody == null && isLoadingBodies)
-    var responseTreePagination by remember(key1 = log.id, key2 = resBodyKey) {
-        mutableStateOf(value = if (responseLikelyHasBody) -1 to -1 else 0 to 0)
+    var responseCompactState by remember(key1 = log.id, key2 = resBodyKey) {
+        mutableStateOf(
+            value = if (!log.responseBody.isNullOrBlank()) {
+                CompactJsonTreeState(
+                    isLoading = true,
+                    isComplete = false,
+                    totalBytes = log.responseBody?.length ?: 0,
+                )
+            } else {
+                CompactJsonTreeState()
+            },
+        )
     }
-    LaunchedEffect(key1 = log.id, key2 = isLoadingBodies, key3 = hasActualResponseBody) {
+    var responsePayloadLoading by remember(key1 = log.id, key2 = resBodyKey) {
+        mutableStateOf(value = false)
+    }
+    var responseTreePagination by remember(key1 = log.id, key2 = resBodyKey) {
+        mutableStateOf(value = 0 to 0)
+    }
+    var responseTreeFlattening by remember(key1 = log.id, key2 = resBodyKey) {
+        mutableStateOf(value = false)
+    }
+    var requestTreeFlattening by remember(key1 = log.id, key2 = reqBodyKey) {
+        mutableStateOf(value = false)
+    }
+    val hasActualRequestBody = !log.requestBody.isNullOrBlank()
+    LaunchedEffect(
+        key1 = log.id,
+        key2 = isLoadingBodies,
+        key3 = hasActualRequestBody to hasActualResponseBody,
+    ) {
+        if (!isLoadingBodies && !hasActualRequestBody) {
+            requestCompactState = CompactJsonTreeState()
+        }
         if (!isLoadingBodies && !hasActualResponseBody) {
+            responseCompactState = CompactJsonTreeState()
             responsePayloadLoading = false
             responseTreePagination = 0 to 0
+            responseTreeFlattening = false
         }
     }
     val isMockTabLocked by remember(key1 = log.id, key2 = isLoadingBodies, key3 = resBodyKey) {
@@ -146,12 +188,11 @@ fun NetworkDetailContent(
             resolveMockTabLocked(
                 isLoadingBodies = isLoadingBodies,
                 responseBody = log.responseBody,
-                responsePayloadLoading = responsePayloadLoading,
-                responseTreePagination = responseTreePagination,
+                responsePayloadLoading = false,
+                responseTreePagination = 0 to 0,
             )
         }
     }
-    val reqBodyKey = log.requestBody?.length ?: -1
     var requestPayloadLoading by remember(key1 = log.id, key2 = reqBodyKey) {
         mutableStateOf(value = false)
     }
@@ -236,8 +277,68 @@ fun NetworkDetailContent(
     var responseIsTreeMode by remember(key1 = log.id, key2 = resBodyKey) {
         mutableStateOf(value = true)
     }
-    // Continuously auto-paginate BOTH Request and Response immediately when opening Details,
-    // pausing only during the swipe gesture (via snapshotFlow to avoid recomposing on drag start/end).
+    // Automatically stream BOTH Request and Response into compact byte-indexed trees on landing,
+    // prioritizing the active tab first with zero parallel GC contention or AST explosion.
+    LaunchedEffect(key1 = log.id, key2 = reqBodyKey, key3 = resBodyKey) {
+        val reqBody = log.requestBody?.takeIf { it.isNotBlank() }
+        val resBody = log.responseBody?.takeIf { it.isNotBlank() }
+        val responseFirst = initialPagerPage == 2
+
+        suspend fun streamPayload(
+            raw: String?,
+            onState: (CompactJsonTreeState) -> Unit,
+        ) {
+            if (raw == null) {
+                onState(
+                    if (isLoadingBodies) {
+                        CompactJsonTreeState(isLoading = true, isComplete = false)
+                    } else {
+                        CompactJsonTreeState()
+                    },
+                )
+                return
+            }
+            if (!isLikelyJsonBody(rawBody = raw)) {
+                onState(
+                    CompactJsonTreeState(
+                        isLoading = false,
+                        isComplete = true,
+                        isInvalidJson = true,
+                        bytesProcessed = raw.length,
+                        totalBytes = raw.length,
+                    ),
+                )
+                return
+            }
+            onState(
+                CompactJsonTreeState(
+                    isLoading = true,
+                    isComplete = false,
+                    bytesProcessed = 0,
+                    totalBytes = raw.length,
+                ),
+            )
+            val result = withContext(context = Dispatchers.Default) {
+                CompactJsonTreeParser.parseStreaming(
+                    raw = raw,
+                    onProgress = { progressState ->
+                        withContext(context = Dispatchers.Main.immediate) {
+                            onState(progressState)
+                        }
+                    },
+                )
+            }
+            onState(result)
+        }
+
+        if (responseFirst) {
+            streamPayload(raw = resBody) { responseCompactState = it }
+            streamPayload(raw = reqBody) { requestCompactState = it }
+        } else {
+            streamPayload(raw = reqBody) { requestCompactState = it }
+            streamPayload(raw = resBody) { responseCompactState = it }
+        }
+    }
     val isPagerScrolling = remember(key1 = pagerState) { { pagerState.isScrollInProgress } }
     LaunchedEffect(
         key1 = requestRawPagination,
@@ -503,45 +604,62 @@ fun NetworkDetailContent(
                         }
                     },
                 )
-            } else if (activeBottomTab == 1 || activeBottomTab == 2) {
-                val isRequest = activeBottomTab == 1
-                val isTree = if (isRequest) requestIsTreeMode else responseIsTreeMode
-                val (shown, total) = if (isTree) {
-                    if (isRequest) requestTreePagination else responseTreePagination
-                } else {
-                    if (isRequest) requestRawPagination else responseRawPagination
+            } else {
+                val showFetchBar = shouldShowDetailFetchProgressBar(
+                    isLoadingBodies = isLoadingBodies,
+                    requestBody = log.requestBody,
+                    responseBody = log.responseBody,
+                    requestCompactState = requestCompactState,
+                    responseCompactState = responseCompactState,
+                )
+                val reqIncomplete = !requestCompactState.isComplete || (isLoadingBodies && log.requestBody == null)
+                val resIncomplete = !responseCompactState.isComplete || (isLoadingBodies && log.responseBody == null)
+                val isReqRawPaginating = !requestIsTreeMode && requestRawPagination.second > requestRawPagination.first
+                val isResRawPaginating = !responseIsTreeMode && responseRawPagination.second > responseRawPagination.first
+
+                val activeIsRaw = when (activeBottomTab) {
+                    1 -> isReqRawPaginating
+                    2 -> isResRawPaginating
+                    else -> false
                 }
-                if (total > shown && total > 0) {
+                if (activeIsRaw) {
+                    val (shown, total) = if (activeBottomTab == 1) requestRawPagination else responseRawPagination
                     val progress = (shown.toFloat() / total.toFloat()).coerceIn(
                         minimumValue = 0f,
                         maximumValue = 1f,
                     )
-                    val rawLength = (if (isRequest) log.requestBody?.length else log.responseBody?.length) ?: 0
-                    val totalBytes = if (isTree) {
-                        rawLength.toLong().coerceAtLeast(minimumValue = 0L)
-                    } else {
-                        total.toLong()
+                    val remainingBytes = (total - shown).toLong().coerceAtLeast(minimumValue = 0L)
+                    DetailFetchProgressBar(
+                        progress = progress,
+                        countLabel = "${AppTraceFormat.bytes(size = shown.toLong())} / ${AppTraceFormat.bytes(size = total.toLong())}",
+                        downloadedLabel = AppTraceFormat.bytes(size = shown.toLong()),
+                        remainingLabel = AppTraceFormat.bytes(size = remainingBytes),
+                        palette = palette,
+                    )
+                } else if (showFetchBar) {
+                    val reqTotal = (requestCompactState.totalBytes.takeIf { it > 0 } ?: log.requestBody?.length ?: 0).toLong()
+                    val resTotal = (responseCompactState.totalBytes.takeIf { it > 0 } ?: log.responseBody?.length ?: 0).toLong()
+                    val reqDone = requestCompactState.bytesProcessed.toLong().coerceIn(0L, reqTotal)
+                    val resDone = responseCompactState.bytesProcessed.toLong().coerceIn(0L, resTotal)
+
+                    val (downloadedBytes, totalBytes) = when {
+                        activeBottomTab == 1 && reqIncomplete && reqTotal > 0L -> reqDone to reqTotal
+                        activeBottomTab == 2 && resIncomplete && resTotal > 0L -> resDone to resTotal
+                        else -> (reqDone + resDone) to (reqTotal + resTotal)
                     }
-                    val downloadedBytes = if (isTree) {
-                        (totalBytes * progress).toLong().coerceIn(
-                            minimumValue = 0L,
-                            maximumValue = totalBytes,
+                    val progress = if (totalBytes > 0L) {
+                        (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(
+                            minimumValue = 0f,
+                            maximumValue = 1f,
                         )
                     } else {
-                        shown.toLong().coerceIn(
-                            minimumValue = 0L,
-                            maximumValue = totalBytes,
-                        )
+                        0f
                     }
                     val remainingBytes = (totalBytes - downloadedBytes).coerceAtLeast(minimumValue = 0L)
-                    val countLabel = if (isTree) {
-                        stringResource(
-                            id = R.string.apptrace_payload_chunk_items_count,
-                            shown.toString(),
-                            total.toString(),
-                        )
+                    val countLabel = if (totalBytes > 0L) {
+                        "${AppTraceFormat.bytes(size = downloadedBytes)} / ${AppTraceFormat.bytes(size = totalBytes)}"
                     } else {
-                        "${AppTraceFormat.bytes(size = shown.toLong())} / ${AppTraceFormat.bytes(size = total.toLong())}"
+                        ""
                     }
                     DetailFetchProgressBar(
                         progress = progress,
@@ -563,7 +681,7 @@ fun NetworkDetailContent(
             HorizontalPager(
                 state = pagerState,
                 userScrollEnabled = true,
-                beyondViewportPageCount = 1,
+                beyondViewportPageCount = 0,
                 modifier = Modifier.weight(weight = 1f),
             ) { pagerPage ->
                 val page = enabledTabIndices.getOrElse(index = pagerPage) { 0 }
@@ -625,10 +743,18 @@ fun NetworkDetailContent(
                                 responseTreePagination = shown to total
                             }
                         },
+                        onTreeFlatteningChange = { flattening ->
+                            if (isRequest) {
+                                requestTreeFlattening = flattening
+                            } else {
+                                responseTreeFlattening = flattening
+                            }
+                        },
                         treeLoadMoreTrigger = if (isRequest) requestTreeLoadMoreTrigger else responseTreeLoadMoreTrigger,
                         treeExpandAllTrigger = if (isRequest) requestTreeExpandAllTrigger else responseTreeExpandAllTrigger,
                         autoPaginate = true,
                         pageLimitsOverride = if (isRequest) requestTreePageLimits else responseTreePageLimits,
+                        compactJsonState = if (isRequest) requestCompactState else responseCompactState,
                         isScrolling = isPagerScrolling,
                         onViewModeChange = { isTree ->
                             if (isRequest) {
@@ -836,4 +962,20 @@ internal fun resolveMockTabLocked(
     val isResponsePaginating = responseTreePagination.second < 0 ||
         (responseTreePagination.second > 0 && responseTreePagination.first < responseTreePagination.second)
     return responsePayloadLoading || isResponsePaginating
+}
+
+/**
+ * Returns true as soon as body hydration or compact JSON streaming begins for either payload,
+ * and stays true until both request and response payloads finish loading.
+ */
+internal fun shouldShowDetailFetchProgressBar(
+    isLoadingBodies: Boolean,
+    requestBody: String?,
+    responseBody: String?,
+    requestCompactState: CompactJsonTreeState,
+    responseCompactState: CompactJsonTreeState,
+): Boolean {
+    val reqIncomplete = !requestCompactState.isComplete || (isLoadingBodies && requestBody == null)
+    val resIncomplete = !responseCompactState.isComplete || (isLoadingBodies && responseBody == null)
+    return reqIncomplete || resIncomplete
 }

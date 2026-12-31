@@ -3,13 +3,19 @@ package com.apptrace.core.ui
 import com.apptrace.core.ui.common.computeNextBodyVisibleChars
 import com.apptrace.core.ui.components.JsonTreeLazyRow
 import com.apptrace.core.ui.components.MAX_JSON_TREE_DEPTH
+import com.apptrace.core.ui.components.clearLargeJsonCache
 import com.apptrace.core.ui.components.collectCommonJsonContainerPaths
+import com.apptrace.core.ui.components.computeChunkPageLimit
 import com.apptrace.core.ui.components.computeNextTreePageLimit
 import com.apptrace.core.ui.components.flattenJsonTreeRows
+import com.apptrace.core.ui.components.isLikelyObjectArray
 import com.apptrace.core.ui.components.jsonCacheKeyFor
+import com.apptrace.core.ui.components.largeJsonCacheSize
 import com.apptrace.core.ui.components.parseCommonJsonIfValid
+import com.apptrace.core.ui.components.shouldAutoFetchShowMore
 import com.apptrace.core.ui.components.splitTextIntoRawChunks
 import com.apptrace.core.ui.components.tryFormatCommonPrettyJson
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
@@ -326,5 +332,75 @@ class CommonJsonTreePaginationTest {
             offset += chunk.length
         }
         assertEquals(bigRaw.length, offset)
+    }
+
+    @Test
+    fun emitContainerEndFalseSkipsContainerEndRowsWithoutFilteringCopy() {
+        val root = parseCommonJsonIfValid("""{"a":{"x":1},"b":[1,2]}""")!!
+        val withEnd = mutableListOf<JsonTreeLazyRow>()
+        val withoutEnd = mutableListOf<JsonTreeLazyRow>()
+        flattenJsonTreeRows(
+            keyName = null,
+            element = root,
+            path = "$",
+            depth = 0,
+            isLast = true,
+            collapsedNodes = emptyMap(),
+            pageLimits = emptyMap(),
+            out = withEnd,
+            emitContainerEnd = true,
+        )
+        flattenJsonTreeRows(
+            keyName = null,
+            element = root,
+            path = "$",
+            depth = 0,
+            isLast = true,
+            collapsedNodes = emptyMap(),
+            pageLimits = emptyMap(),
+            out = withoutEnd,
+            emitContainerEnd = false,
+        )
+        assertTrue(withEnd.any { it is JsonTreeLazyRow.ContainerEnd })
+        assertTrue(withoutEnd.none { it is JsonTreeLazyRow.ContainerEnd })
+        assertEquals(
+            withEnd.count { it !is JsonTreeLazyRow.ContainerEnd },
+            withoutEnd.size,
+        )
+    }
+
+    @Test
+    fun isLikelyObjectArraySamplesPrefixWithoutFullScan() {
+        val empty = JsonArray(emptyList())
+        assertEquals(false, isLikelyObjectArray(array = empty))
+
+        val objectsOnly = JsonArray(List(size = 100) { JsonObject(mapOf("id" to JsonPrimitive(it))) })
+        assertTrue(isLikelyObjectArray(array = objectsOnly, sampleLimit = 32))
+
+        val mixedEarly = JsonArray(listOf(JsonObject(emptyMap()), JsonPrimitive(1)))
+        assertEquals(false, isLikelyObjectArray(array = mixedEarly, sampleLimit = 32))
+
+        // Non-object beyond sampleLimit is intentionally ignored so huge arrays stay O(1).
+        val latePrimitive = JsonArray(
+            List(size = 40) { idx ->
+                if (idx == 39) JsonPrimitive("tail") else JsonObject(emptyMap())
+            },
+        )
+        assertTrue(isLikelyObjectArray(array = latePrimitive, sampleLimit = 32))
+    }
+
+    @Test
+    fun onDemandChunkHelpersStayBoundedAndLazy() {
+        assertEquals(150, computeChunkPageLimit(shown = 50, total = 10_000, pageSize = 50))
+        assertEquals(120, computeChunkPageLimit(shown = 50, total = 120, pageSize = 50))
+        assertEquals(10, computeChunkPageLimit(shown = 10, total = 10, pageSize = 50))
+
+        assertEquals(false, shouldAutoFetchShowMore(rowIndex = 500, lastVisibleItemIndex = 20, prefetchItems = 12))
+        assertTrue(shouldAutoFetchShowMore(rowIndex = 32, lastVisibleItemIndex = 20, prefetchItems = 12))
+        assertTrue(shouldAutoFetchShowMore(rowIndex = 15, lastVisibleItemIndex = 20, prefetchItems = 12))
+        assertEquals(false, shouldAutoFetchShowMore(rowIndex = 0, lastVisibleItemIndex = -1, prefetchItems = 12))
+
+        clearLargeJsonCache()
+        assertEquals(0, largeJsonCacheSize())
     }
 }

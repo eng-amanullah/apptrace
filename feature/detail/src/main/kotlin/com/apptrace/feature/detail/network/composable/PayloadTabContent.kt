@@ -65,6 +65,9 @@ fun LazyListScope.payloadTabContent(
             onCopy = { text ->
                 onIntent(InspectorIntent.CopyText(label = "$label Body", text = text))
             },
+            onCopyNode = { nodeLabel, nodeValue ->
+                onIntent(InspectorIntent.CopyText(label = nodeLabel, text = nodeValue))
+            },
             onNavigateToTab = onNavigateToTab,
             rawVisibleCharCount = rawVisibleCharCount,
             onRawPaginationChange = onRawPaginationChange,

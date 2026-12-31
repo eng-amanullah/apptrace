@@ -57,6 +57,7 @@ import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.components.CommonJsonTreeView
+import com.apptrace.core.ui.components.jsonTreeContainerColor
 import com.apptrace.core.ui.components.parseCommonJsonIfValid
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.common.SaveableBooleanMap
@@ -386,12 +387,8 @@ fun EventDetailContent(
                                             modifier = Modifier.padding(top = 4.dp),
                                         )
                                         Surface(
-                                            shape = RoundedCornerShape(size = 10.dp),
-                                            color = palette.surfaceContainerLow,
-                                            border = BorderStroke(
-                                                width = 1.dp,
-                                                color = palette.outlineVariant.copy(alpha = 0.7f),
-                                            ),
+                                            shape = RoundedCornerShape(size = 8.dp),
+                                            color = jsonTreeContainerColor(palette = palette),
                                             modifier = Modifier.fillMaxWidth(),
                                         ) {
                                             SelectionContainer {

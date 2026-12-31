@@ -1,6 +1,11 @@
 package com.apptrace.feature.detail.network.composable
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -103,20 +109,22 @@ internal fun DetailFetchProgressBar(
                         letterSpacing = 0.2.sp,
                         color = palette.onSurface,
                     )
-                    Text(
-                        text = "•",
-                        fontSize = 12.sp,
-                        color = palette.onSurfaceVariant.copy(alpha = 0.6f),
-                    )
-                    Text(
-                        text = countLabel,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                        style = TextStyle(fontFeatureSettings = "tnum"),
-                        color = palette.onSurfaceVariant,
-                    )
+                    if (countLabel.isNotBlank()) {
+                        Text(
+                            text = "•",
+                            fontSize = 12.sp,
+                            color = palette.onSurfaceVariant.copy(alpha = 0.6f),
+                        )
+                        Text(
+                            text = countLabel,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = FontWeight.Medium,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
+                            color = palette.onSurfaceVariant,
+                        )
+                    }
                 }
                 Text(
                     text = "$percent%",
@@ -128,20 +136,52 @@ internal fun DetailFetchProgressBar(
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(height = 6.dp)
-                    .clip(shape = RoundedCornerShape(percent = 50))
-                    .background(color = palette.outlineVariant.copy(alpha = 0.45f)),
-            ) {
+            if (!isComplete && (clampedProgress <= 0f)) {
+                val infiniteTransition = rememberInfiniteTransition(label = "apptrace_indeterminate_bar")
+                val slideFraction by infiniteTransition.animateFloat(
+                    initialValue = -0.35f,
+                    targetValue = 1.0f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 1_100, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart,
+                    ),
+                    label = "apptrace_indeterminate_slide",
+                )
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(fraction = animatedProgress)
-                        .fillMaxHeight()
+                        .fillMaxWidth()
+                        .height(height = 6.dp)
                         .clip(shape = RoundedCornerShape(percent = 50))
-                        .background(color = accentColor),
-                )
+                        .background(color = palette.outlineVariant.copy(alpha = 0.45f)),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction = 0.35f)
+                            .fillMaxHeight()
+                            .graphicsLayer {
+                                val trackWidth = size.width / 0.35f
+                                translationX = trackWidth * slideFraction
+                            }
+                            .clip(shape = RoundedCornerShape(percent = 50))
+                            .background(color = accentColor),
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(height = 6.dp)
+                        .clip(shape = RoundedCornerShape(percent = 50))
+                        .background(color = palette.outlineVariant.copy(alpha = 0.45f)),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction = animatedProgress)
+                            .fillMaxHeight()
+                            .clip(shape = RoundedCornerShape(percent = 50))
+                            .background(color = accentColor),
+                    )
+                }
             }
 
             Row(

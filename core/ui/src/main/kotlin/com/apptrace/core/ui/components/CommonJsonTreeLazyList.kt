@@ -1,24 +1,21 @@
 package com.apptrace.core.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +30,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -78,38 +76,76 @@ internal fun computeNextTreePageLimit(
     return (safeShown + step).coerceAtMost(maximumValue = total)
 }
 
-internal sealed class JsonTreeLazyRow(val stableKey: String, val depth: Int, val contentType: Int) {
+/**
+ * Samples the leading prefix of [array] in O(1) time to detect object arrays without
+ * iterating through tens of thousands of elements on every re-flatten.
+ */
+internal fun isLikelyObjectArray(
+    array: JsonArray,
+    sampleLimit: Int = AppTraceConstants.JSON_TREE_OBJECT_ARRAY_SAMPLE_SIZE,
+): Boolean {
+    val sampleSize = array.size.coerceAtMost(maximumValue = sampleLimit)
+    if (sampleSize <= 0) return false
+    for (i in 0 until sampleSize) {
+        if (array[i] !is JsonObject) return false
+    }
+    return true
+}
+
+/**
+ * Returns the next chunk limit when expanding a `ShowMore` boundary on scroll or tap.
+ */
+internal fun computeChunkPageLimit(
+    shown: Int,
+    total: Int,
+    pageSize: Int = AppTraceConstants.JSON_TREE_PAGE_SIZE,
+): Int {
+    if (total <= shown) return total
+    val safeShown = shown.coerceAtLeast(minimumValue = 0)
+    return (safeShown + pageSize * 2).coerceAtMost(maximumValue = total)
+}
+
+/**
+ * Returns true when a `ShowMore` row at [rowIndex] is inside the visible viewport or within
+ * [prefetchItems] rows of the last visible item so chunked loading stays strictly on-demand.
+ */
+internal fun shouldAutoFetchShowMore(
+    rowIndex: Int,
+    lastVisibleItemIndex: Int,
+    prefetchItems: Int = AppTraceConstants.JSON_TREE_SCROLL_PREFETCH_ITEMS,
+): Boolean = (lastVisibleItemIndex >= 0) && (rowIndex <= lastVisibleItemIndex + prefetchItems)
+
+internal sealed class JsonTreeLazyRow(val path: String, val depth: Int, val contentType: Int) {
     class ContainerStart(
-        val path: String,
+        path: String,
         val keyName: String?,
         val isObject: Boolean,
         val count: Int,
         val isCollapsed: Boolean,
-        val isLast: Boolean,
         depth: Int,
-    ) : JsonTreeLazyRow(stableKey = "s:$path", depth = depth, contentType = 0)
+        val arrayIndex: Int? = null,
+        val isObjectArray: Boolean = false,
+    ) : JsonTreeLazyRow(path = path, depth = depth, contentType = 0)
 
     class ContainerEnd(
-        val path: String,
-        val isObject: Boolean,
-        val isLast: Boolean,
+        path: String,
         depth: Int,
-    ) : JsonTreeLazyRow(stableKey = "e:$path", depth = depth, contentType = 1)
+    ) : JsonTreeLazyRow(path = path, depth = depth, contentType = 1)
 
     class Primitive(
-        val path: String,
+        path: String,
         val keyName: String?,
         val element: JsonPrimitive,
-        val isLast: Boolean,
         depth: Int,
-    ) : JsonTreeLazyRow(stableKey = "p:$path", depth = depth, contentType = 2)
+        val arrayIndex: Int? = null,
+    ) : JsonTreeLazyRow(path = path, depth = depth, contentType = 2)
 
     class ShowMore(
-        val path: String,
+        path: String,
         val shown: Int,
         val total: Int,
         depth: Int,
-    ) : JsonTreeLazyRow(stableKey = "m:$path", depth = depth, contentType = 3)
+    ) : JsonTreeLazyRow(path = path, depth = depth, contentType = 3)
 }
 
 internal fun flattenJsonTreeRows(
@@ -117,12 +153,14 @@ internal fun flattenJsonTreeRows(
     element: JsonElement,
     path: String,
     depth: Int,
-    isLast: Boolean,
+    @Suppress("UNUSED_PARAMETER") isLast: Boolean,
     collapsedNodes: Map<String, Boolean>,
     pageLimits: Map<String, Int>,
     out: MutableList<JsonTreeLazyRow>,
     maxRows: Int = Int.MAX_VALUE,
     maxDepth: Int = MAX_JSON_TREE_DEPTH,
+    arrayIndex: Int? = null,
+    emitContainerEnd: Boolean = true,
 ): Boolean {
     if (out.size >= maxRows) return false
     if (depth >= maxDepth) {
@@ -131,8 +169,8 @@ internal fun flattenJsonTreeRows(
                 path = path,
                 keyName = keyName,
                 element = JsonPrimitive("… (max depth reached)"),
-                isLast = isLast,
                 depth = depth,
+                arrayIndex = arrayIndex,
             ),
         )
         return true
@@ -148,8 +186,8 @@ internal fun flattenJsonTreeRows(
                     isObject = true,
                     count = count,
                     isCollapsed = isCollapsed,
-                    isLast = isLast,
                     depth = depth,
+                    arrayIndex = arrayIndex,
                 ),
             )
             if (count > 0 && !isCollapsed) {
@@ -169,6 +207,7 @@ internal fun flattenJsonTreeRows(
                         out = out,
                         maxRows = maxRows,
                         maxDepth = maxDepth,
+                        emitContainerEnd = emitContainerEnd,
                     )
                     if (!completed) return false
                     idx++
@@ -183,20 +222,21 @@ internal fun flattenJsonTreeRows(
                         ),
                     )
                 }
-                out.add(
-                    JsonTreeLazyRow.ContainerEnd(
-                        path = path,
-                        isObject = true,
-                        isLast = isLast,
-                        depth = depth,
-                    ),
-                )
+                if (emitContainerEnd) {
+                    out.add(
+                        JsonTreeLazyRow.ContainerEnd(
+                            path = path,
+                            depth = depth,
+                        ),
+                    )
+                }
             }
         }
 
         is JsonArray -> {
             val count = element.size
             val isCollapsed = collapsedNodes[path] ?: false
+            val isObjectArray = isLikelyObjectArray(array = element)
             out.add(
                 JsonTreeLazyRow.ContainerStart(
                     path = path,
@@ -204,8 +244,9 @@ internal fun flattenJsonTreeRows(
                     isObject = false,
                     count = count,
                     isCollapsed = isCollapsed,
-                    isLast = isLast,
                     depth = depth,
+                    arrayIndex = arrayIndex,
+                    isObjectArray = isObjectArray,
                 ),
             )
             if (count > 0 && !isCollapsed) {
@@ -223,6 +264,8 @@ internal fun flattenJsonTreeRows(
                         out = out,
                         maxRows = maxRows,
                         maxDepth = maxDepth,
+                        arrayIndex = idx,
+                        emitContainerEnd = emitContainerEnd,
                     )
                     if (!completed) return false
                 }
@@ -236,14 +279,14 @@ internal fun flattenJsonTreeRows(
                         ),
                     )
                 }
-                out.add(
-                    JsonTreeLazyRow.ContainerEnd(
-                        path = path,
-                        isObject = false,
-                        isLast = isLast,
-                        depth = depth,
-                    ),
-                )
+                if (emitContainerEnd) {
+                    out.add(
+                        JsonTreeLazyRow.ContainerEnd(
+                            path = path,
+                            depth = depth,
+                        ),
+                    )
+                }
             }
         }
 
@@ -253,8 +296,8 @@ internal fun flattenJsonTreeRows(
                     path = path,
                     keyName = keyName,
                     element = element,
-                    isLast = isLast,
                     depth = depth,
+                    arrayIndex = arrayIndex,
                 ),
             )
         }
@@ -285,11 +328,16 @@ fun CommonJsonTreeLazyList(
     pageLimitsOverride: MutableMap<String, Int>? = null,
     isScrolling: () -> Boolean = { false },
     onPaginationChange: ((shown: Int, total: Int) -> Unit)? = null,
+    onFlatteningChange: ((isFlattening: Boolean) -> Unit)? = null,
     onMatchCountChange: ((count: Int) -> Unit)? = null,
+    onCopyNode: ((label: String, value: String) -> Unit)? = null,
 ) {
     val internalPageLimits = remember(key1 = element) { mutableStateMapOf<String, Int>() }
     val pageLimits = pageLimitsOverride ?: internalPageLimits
     var isFlattening by remember(key1 = element) { mutableStateOf(value = false) }
+    LaunchedEffect(key1 = isFlattening) {
+        onFlatteningChange?.invoke(isFlattening)
+    }
     val collapsedSnapshot by remember(key1 = element, key2 = collapsedNodes) {
         derivedStateOf { collapsedNodes.toMap() }
     }
@@ -309,6 +357,7 @@ fun CommonJsonTreeLazyList(
             pageLimits = limitsSnapshot,
             out = previewOut,
             maxRows = AppTraceConstants.JSON_TREE_PAGE_SIZE,
+            emitContainerEnd = false,
         )
         if (completed) previewOut else null
     }
@@ -326,24 +375,40 @@ fun CommonJsonTreeLazyList(
         }
         isFlattening = true
         val computed = withContext(context = Dispatchers.Default) {
-            ArrayList<JsonTreeLazyRow>(128).also { list ->
-                flattenJsonTreeRows(
-                    keyName = null,
-                    element = element,
-                    path = "$",
-                    depth = 0,
-                    isLast = true,
-                    collapsedNodes = collapsedSnapshot,
-                    pageLimits = limitsSnapshot,
-                    out = list,
-                )
+            try {
+                ArrayList<JsonTreeLazyRow>(128).also { list ->
+                    flattenJsonTreeRows(
+                        keyName = null,
+                        element = element,
+                        path = "$",
+                        depth = 0,
+                        isLast = true,
+                        collapsedNodes = collapsedSnapshot,
+                        pageLimits = limitsSnapshot,
+                        out = list,
+                        emitContainerEnd = false,
+                    )
+                }
+            } catch (_: OutOfMemoryError) {
+                clearLargeJsonCache()
+                value
             }
         }
         value = computed
         isFlattening = false
     }
-    val pendingShowMore = remember(key1 = rows) {
-        rows.filterIsInstance<JsonTreeLazyRow.ShowMore>()
+    val indexedShowMore = remember(key1 = rows) {
+        val found = ArrayList<Pair<Int, JsonTreeLazyRow.ShowMore>>(4)
+        for (i in rows.indices) {
+            val row = rows[i]
+            if (row is JsonTreeLazyRow.ShowMore) {
+                found.add(i to row)
+            }
+        }
+        found
+    }
+    val pendingShowMore = remember(key1 = indexedShowMore) {
+        indexedShowMore.map { (_, row) -> row }
     }
     LaunchedEffect(key1 = pendingShowMore, key2 = rows.size, key3 = isFlattening) {
         if (isFlattening || rows.isEmpty()) return@LaunchedEffect
@@ -356,30 +421,43 @@ fun CommonJsonTreeLazyList(
             )
         }
     }
-    LaunchedEffect(key1 = element, key2 = pendingShowMore, key3 = autoPaginate) {
-        if (!autoPaginate || pendingShowMore.isEmpty()) return@LaunchedEffect
+    // True on-demand chunk fetching: only expand a ShowMore boundary when the user
+    // scrolls near it so arbitrarily large JSON payloads never materialize 100% in RAM.
+    LaunchedEffect(element, indexedShowMore, autoPaginate, listState) {
+        if (!autoPaginate || indexedShowMore.isEmpty()) return@LaunchedEffect
+        val toExpand = snapshotFlow {
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            indexedShowMore.firstOrNull { (rowIndex, _) ->
+                shouldAutoFetchShowMore(rowIndex = rowIndex, lastVisibleItemIndex = lastVisible)
+            }?.second
+        }.first { it != null } ?: return@LaunchedEffect
         snapshotFlow { !isScrolling() }.first { it }
         delay(timeMillis = AUTO_PAGE_DELAY_MS)
         snapshotFlow { !isScrolling() }.first { it }
-        pendingShowMore.forEach { pending ->
-            pageLimits[pending.path] = computeNextTreePageLimit(
-                shown = pending.shown,
-                total = pending.total,
-                pageSize = AppTraceConstants.JSON_TREE_PAGE_SIZE,
-            )
-        }
+        pageLimits[toExpand.path] = computeChunkPageLimit(
+            shown = toExpand.shown,
+            total = toExpand.total,
+            pageSize = AppTraceConstants.JSON_TREE_PAGE_SIZE,
+        )
     }
     LaunchedEffect(key1 = loadMoreTrigger) {
         if (loadMoreTrigger <= 0) return@LaunchedEffect
         val next = pendingShowMore.firstOrNull() ?: return@LaunchedEffect
-        pageLimits[next.path] = (next.shown + AppTraceConstants.JSON_TREE_PAGE_SIZE * 2)
-            .coerceAtMost(maximumValue = next.total)
+        pageLimits[next.path] = computeChunkPageLimit(
+            shown = next.shown,
+            total = next.total,
+            pageSize = AppTraceConstants.JSON_TREE_PAGE_SIZE,
+        )
     }
     LaunchedEffect(key1 = expandAllTrigger) {
         if (expandAllTrigger <= 0) return@LaunchedEffect
         if (pendingShowMore.isEmpty()) return@LaunchedEffect
         pendingShowMore.forEach { row ->
-            pageLimits[row.path] = row.total
+            pageLimits[row.path] = computeChunkPageLimit(
+                shown = row.shown,
+                total = row.total,
+                pageSize = AppTraceConstants.JSON_TREE_PAGE_SIZE * 2,
+            )
         }
     }
     val cleanQuery = searchQuery.trim()
@@ -411,7 +489,6 @@ fun CommonJsonTreeLazyList(
     } else {
         -1
     }
-    val activeMatchedRowKey = rows.getOrNull(index = activeMatchedRowIndex)?.stableKey
     LaunchedEffect(matchNavNonce, activeMatchedRowIndex, cleanQuery, rows.size) {
         if (cleanQuery.isNotEmpty() && activeMatchedRowIndex in rows.indices) {
             if (matchNavNonce > 0) {
@@ -421,10 +498,16 @@ fun CommonJsonTreeLazyList(
             }
         }
     }
-    Box(modifier = modifier.fillMaxWidth()) {
-        SelectionContainer(modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        shape = RoundedCornerShape(size = 12.dp),
+        color = palette.surfaceContainerLow,
+        border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        CommonTrackedSelectionContainer(modifier = Modifier.fillMaxWidth()) { isSelectionActive, dismissSelection ->
             LazyColumn(
                 state = listState,
+                contentPadding = PaddingValues(all = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(other = if (useMaxHeightCap) Modifier.heightIn(max = 520.dp) else Modifier)
@@ -440,48 +523,101 @@ fun CommonJsonTreeLazyList(
                         },
                     ),
             ) {
-                items(
+                itemsIndexed(
                     items = rows,
-                    key = { it.stableKey },
-                    contentType = { it.contentType },
-                ) { row ->
-                    val indent = (row.depth * 14).dp
-                    val isActiveMatchRow = activeMatchedRowKey != null && activeMatchedRowKey == row.stableKey
+                    key = { index, row -> "${row.contentType}:${row.path}_$index" },
+                    contentType = { _, row -> row.contentType },
+                ) { index, row ->
+                    val indent = JSON_TREE_INDENT_STEP * row.depth
+                    val trailingEndPadding = if (index == 0) 64.dp else 0.dp
+                    val isActiveMatchRow = index == activeMatchedRowIndex
                     when (row) {
                         is JsonTreeLazyRow.ContainerStart -> {
                             val isEmpty = row.count == 0
-                            val trailingComma = if (row.isLast) "" else ","
-                            val openBrace = if (row.isObject) "{" else "["
-                            val closeBrace = if (row.isObject) "}" else "]"
-                            val summary = if (row.isObject) {
-                                if (row.count == 1) "1 key" else "${row.count} keys"
-                            } else {
-                                if (row.count == 1) "1 item" else "${row.count} items"
+                            val summary = when {
+                                row.isObject && row.count == 1 -> stringResource(id = R.string.apptrace_json_key_singular)
+                                row.isObject -> stringResource(id = R.string.apptrace_db_keys_count, row.count)
+                                row.isObjectArray && row.count == 1 -> stringResource(id = R.string.apptrace_json_object_singular)
+                                row.isObjectArray -> stringResource(id = R.string.apptrace_json_objects_count, row.count)
+                                row.count == 1 -> stringResource(id = R.string.apptrace_json_item_singular)
+                                else -> stringResource(id = R.string.apptrace_db_items_count, row.count)
                             }
                             val startText = remember(
-                                row.stableKey,
+                                row.path,
                                 row.isCollapsed,
                                 searchQuery,
                                 palette,
                                 isActiveMatchRow,
+                                summary,
                             ) {
                                 buildAnnotatedString {
-                                    if (row.keyName != null) {
-                                        appendJsonHighlighted(
-                                            text = "\"${row.keyName}\"",
-                                            baseColor = palette.success,
-                                            query = searchQuery,
-                                            palette = palette,
-                                            bold = false,
-                                            isActiveMatch = isActiveMatchRow,
-                                        )
-                                        append(text = ": ")
-                                    }
-                                    append(text = openBrace)
-                                    if (isEmpty) {
-                                        append(text = "$closeBrace$trailingComma")
-                                    } else if (row.isCollapsed) {
-                                        append(text = " … $summary $closeBrace$trailingComma")
+                                    when {
+                                        row.keyName != null -> {
+                                            appendJsonHighlighted(
+                                                text = "\"${row.keyName}\"",
+                                                baseColor = palette.success,
+                                                query = searchQuery,
+                                                palette = palette,
+                                                bold = false,
+                                                isActiveMatch = isActiveMatchRow,
+                                            )
+                                            pushStyle(SpanStyle(color = palette.onSurface))
+                                            append(text = ": ")
+                                            pop()
+                                            if (isEmpty) {
+                                                pushStyle(SpanStyle(color = palette.onSurface))
+                                                append(text = if (row.isObject) "{}" else "[]")
+                                                pop()
+                                            } else {
+                                                pushStyle(SpanStyle(color = palette.onSurfaceVariant))
+                                                append(text = if (row.isObject) "{ $summary }" else "[$summary]")
+                                                pop()
+                                            }
+                                        }
+                                        row.arrayIndex != null -> {
+                                            pushStyle(SpanStyle(color = palette.onSurfaceVariant))
+                                            append(text = "[${row.arrayIndex}] ")
+                                            if (isEmpty) {
+                                                append(text = if (row.isObject) "{}" else "[]")
+                                            } else {
+                                                append(text = if (row.isObject) "{ $summary }" else "[$summary]")
+                                            }
+                                            pop()
+                                        }
+                                        row.isObject -> {
+                                            if (isEmpty) {
+                                                pushStyle(SpanStyle(color = palette.onSurface))
+                                                append(text = "{}")
+                                                pop()
+                                            } else {
+                                                pushStyle(SpanStyle(color = palette.onSurface))
+                                                append(text = "{ ")
+                                                pop()
+                                                pushStyle(SpanStyle(color = palette.onSurfaceVariant))
+                                                append(text = summary)
+                                                pop()
+                                                pushStyle(SpanStyle(color = palette.onSurface))
+                                                append(text = " }")
+                                                pop()
+                                            }
+                                        }
+                                        else -> {
+                                            if (isEmpty) {
+                                                pushStyle(SpanStyle(color = palette.onSurface))
+                                                append(text = "[]")
+                                                pop()
+                                            } else {
+                                                pushStyle(SpanStyle(color = palette.onSurface))
+                                                append(text = "[")
+                                                pop()
+                                                pushStyle(SpanStyle(color = palette.onSurfaceVariant))
+                                                append(text = summary)
+                                                pop()
+                                                pushStyle(SpanStyle(color = palette.onSurface))
+                                                append(text = "]")
+                                                pop()
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -489,70 +625,55 @@ fun CommonJsonTreeLazyList(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .jsonTreeIndentGuides(depth = row.depth, palette = palette)
                                     .then(
                                         other = if (!isEmpty && enabled) {
                                             Modifier.clickable {
-                                                collapsedNodes[row.path] = !row.isCollapsed
+                                                if (isSelectionActive) {
+                                                    dismissSelection()
+                                                } else {
+                                                    collapsedNodes[row.path] = !row.isCollapsed
+                                                }
                                             }
                                         } else {
                                             Modifier
                                         },
                                     )
                                     .padding(
-                                        start = 16.dp + indent,
-                                        end = 16.dp,
-                                        top = 1.dp,
-                                        bottom = 1.dp,
+                                        start = indent,
+                                        end = trailingEndPadding,
+                                        top = 2.dp,
+                                        bottom = 2.dp,
                                     ),
                             ) {
-                                if (!isEmpty) {
-                                    Icon(
-                                        imageVector = if (row.isCollapsed) {
-                                            Icons.AutoMirrored.Rounded.KeyboardArrowRight
-                                        } else {
-                                            Icons.Rounded.KeyboardArrowDown
-                                        },
-                                        contentDescription = if (row.isCollapsed) {
-                                            stringResource(id = R.string.apptrace_studio_expand)
-                                        } else {
-                                            stringResource(id = R.string.apptrace_studio_collapse)
-                                        },
-                                        tint = palette.onSurfaceVariant,
-                                        modifier = Modifier.size(size = 14.dp),
-                                    )
-                                }
                                 Text(
                                     text = startText,
                                     fontFamily = FontFamily.Monospace,
-                                    fontSize = 14.sp,
-                                    lineHeight = 22.sp,
-                                    color = palette.onSurfaceVariant,
-                                    modifier = if (isEmpty) Modifier.padding(start = 14.dp) else Modifier,
+                                    fontSize = 12.sp,
+                                    lineHeight = 18.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = palette.onSurface,
                                 )
                             }
                         }
 
-                        is JsonTreeLazyRow.ContainerEnd -> {
-                            val closeBrace = if (row.isObject) "}" else "]"
-                            val trailingComma = if (row.isLast) "" else ","
-                            Text(
-                                text = "$closeBrace$trailingComma",
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 14.sp,
-                                lineHeight = 22.sp,
-                                color = palette.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 16.dp + indent + 14.dp, end = 16.dp),
-                            )
-                        }
+                        is JsonTreeLazyRow.ContainerEnd -> Unit
 
                         is JsonTreeLazyRow.ShowMore -> {
                             if (autoPaginate) {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .jsonTreeIndentGuides(depth = row.depth + 1, palette = palette)
+                                        .clickable {
+                                            pageLimits[row.path] = computeChunkPageLimit(
+                                                shown = row.shown,
+                                                total = row.total,
+                                                pageSize = AppTraceConstants.JSON_TREE_PAGE_SIZE,
+                                            )
+                                        }
                                         .padding(
-                                            start = 16.dp + indent + 14.dp,
-                                            end = 16.dp,
+                                            start = indent + JSON_TREE_INDENT_STEP,
                                             top = 4.dp,
                                         ),
                                 ) {
@@ -587,17 +708,18 @@ fun CommonJsonTreeLazyList(
                                     ),
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 12.sp,
+                                    lineHeight = 18.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = palette.primary,
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .jsonTreeIndentGuides(depth = row.depth + 1, palette = palette)
                                         .clickable {
                                             pageLimits[row.path] = (row.shown + AppTraceConstants.JSON_TREE_PAGE_SIZE * 2)
                                                 .coerceAtMost(maximumValue = row.total)
                                         }
                                         .padding(
-                                            start = 16.dp + indent + 18.dp,
-                                            end = 16.dp,
+                                            start = indent + JSON_TREE_INDENT_STEP,
                                             top = 6.dp,
                                             bottom = 6.dp,
                                         ),
@@ -606,7 +728,6 @@ fun CommonJsonTreeLazyList(
                         }
 
                         is JsonTreeLazyRow.Primitive -> {
-                            val trailingComma = if (row.isLast) "" else ","
                             val valueColor = when {
                                 row.element is JsonNull -> palette.error
                                 row.element.isString -> palette.primary
@@ -617,7 +738,7 @@ fun CommonJsonTreeLazyList(
                                 (!row.element.isString && (row.element.content == "true" || row.element.content == "false"))
                             val valueText = if (row.element.isString) "\"${row.element.content}\"" else row.element.content
                             val primitiveText = remember(
-                                row.stableKey,
+                                row.path,
                                 searchQuery,
                                 palette,
                                 isActiveMatchRow,
@@ -632,7 +753,13 @@ fun CommonJsonTreeLazyList(
                                             bold = false,
                                             isActiveMatch = isActiveMatchRow,
                                         )
+                                        pushStyle(SpanStyle(color = palette.onSurface))
                                         append(text = ": ")
+                                        pop()
+                                    } else if (row.arrayIndex != null) {
+                                        pushStyle(SpanStyle(color = palette.onSurfaceVariant))
+                                        append(text = "[${row.arrayIndex}] ")
+                                        pop()
                                     }
                                     appendJsonHighlighted(
                                         text = valueText,
@@ -642,22 +769,36 @@ fun CommonJsonTreeLazyList(
                                         bold = boldVal,
                                         isActiveMatch = isActiveMatchRow,
                                     )
-                                    append(text = trailingComma)
                                 }
                             }
+                            val copyLabel = row.keyName ?: row.arrayIndex?.let { "[$it]" } ?: "value"
                             Text(
                                 text = primitiveText,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 14.sp,
-                                lineHeight = 22.sp,
-                                color = palette.onSurfaceVariant,
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = palette.onSurface,
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .jsonTreeIndentGuides(depth = row.depth, palette = palette)
+                                    .then(
+                                        other = if (onCopyNode != null && enabled) {
+                                            Modifier.clickable {
+                                                if (isSelectionActive) {
+                                                    dismissSelection()
+                                                } else {
+                                                    onCopyNode(copyLabel, row.element.content)
+                                                }
+                                            }
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
                                     .padding(
-                                        start = 16.dp + indent + 14.dp,
-                                        end = 16.dp,
-                                        top = 1.dp,
-                                        bottom = 1.dp,
+                                        start = indent,
+                                        top = 2.dp,
+                                        bottom = 2.dp,
                                     ),
                             )
                         }
@@ -679,36 +820,37 @@ fun CommonJsonTreeLazyList(
     }
 }
 
-@Preview(name = "CommonJsonTreeLazyList — Light", showBackground = true, widthDp = 360, heightDp = 220)
+private const val PREVIEW_SAMPLE_JSON =
+    """{"appVersion":"5.0.23-stage","channel":{"id":"376a7dabda827434","name":"BD20008376"},"place":[{"id":"latitude","name":"23.8305781"},{"id":"longitude","name":"90.4148962"}]}"""
+
+@Preview(name = "CommonJsonTreeLazyList — Light", showBackground = true, widthDp = 360, heightDp = 280)
 @Composable
 private fun CommonJsonTreeLazyListLightPreview() {
-    val sample = remember {
-        Json.parseToJsonElement(string = """{"id":1,"name":"AppTrace","active":true,"tags":["qa","dev"]}""")
-    }
+    val sample = remember { Json.parseToJsonElement(string = PREVIEW_SAMPLE_JSON) }
     val collapsed = remember { mutableStateMapOf<String, Boolean>() }
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
         CommonJsonTreeLazyList(
             element = sample,
             collapsedNodes = collapsed,
-            searchQuery = "name",
+            searchQuery = "",
             palette = LocalAppTracePalette.current,
+            modifier = Modifier.padding(all = 16.dp),
         )
     }
 }
 
-@Preview(name = "CommonJsonTreeLazyList — Dark", showBackground = true, widthDp = 360, heightDp = 220)
+@Preview(name = "CommonJsonTreeLazyList — Dark", showBackground = true, widthDp = 360, heightDp = 280)
 @Composable
 private fun CommonJsonTreeLazyListDarkPreview() {
-    val sample = remember {
-        Json.parseToJsonElement(string = """{"id":1,"name":"AppTrace","active":false,"tags":["qa","dev"]}""")
-    }
+    val sample = remember { Json.parseToJsonElement(string = PREVIEW_SAMPLE_JSON) }
     val collapsed = remember { mutableStateMapOf<String, Boolean>() }
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         CommonJsonTreeLazyList(
             element = sample,
             collapsedNodes = collapsed,
-            searchQuery = "qa",
+            searchQuery = "channel",
             palette = LocalAppTracePalette.current,
+            modifier = Modifier.padding(all = 16.dp),
         )
     }
 }

@@ -1,10 +1,14 @@
 package com.apptrace.feature.detail.network.composable
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -16,7 +20,8 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
- * Chunked, scrollable raw text viewer delegating to the shared [CommonChunkedRawTextViewer].
+ * Chunked, scrollable raw text viewer delegating to [CommonChunkedRawTextViewer] with a
+ * floating top-right Copy button matching the JSON card styling.
  */
 @Composable
 internal fun MinimalRawBodyViewer(
@@ -32,21 +37,40 @@ internal fun MinimalRawBodyViewer(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     showScrollbar: Boolean = true,
+    copyEnabled: Boolean = true,
+    onCopyAll: () -> Unit = {},
 ) {
-    CommonChunkedRawTextViewer(
-        rawBodyLength = rawBodyLength,
-        displayText = displayText,
-        searchQuery = searchQuery,
-        rawVisibleCharCount = rawVisibleCharCount,
-        activeMatchIndex = activeMatchIndex,
-        matchNavNonce = matchNavNonce,
-        fillAvailableHeight = fillAvailableHeight,
-        palette = palette,
-        onRawPaginationChange = onRawPaginationChange,
-        modifier = modifier,
-        listState = listState,
-        showScrollbar = showScrollbar,
-    )
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+    ) {
+        CommonChunkedRawTextViewer(
+            rawBodyLength = rawBodyLength,
+            displayText = displayText,
+            searchQuery = searchQuery,
+            rawVisibleCharCount = rawVisibleCharCount,
+            activeMatchIndex = activeMatchIndex,
+            matchNavNonce = matchNavNonce,
+            fillAvailableHeight = fillAvailableHeight,
+            palette = palette,
+            onRawPaginationChange = onRawPaginationChange,
+            modifier = if (fillAvailableHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
+            listState = listState,
+            showScrollbar = showScrollbar,
+        )
+        MinimalJsonCardOverlayActions(
+            showExpandCollapse = false,
+            areAllExpanded = false,
+            enabled = copyEnabled,
+            palette = palette,
+            onToggleExpandCollapse = {},
+            onCopyAll = onCopyAll,
+            modifier = Modifier
+                .align(alignment = Alignment.TopEnd)
+                .padding(top = 8.dp, end = 8.dp),
+        )
+    }
 }
 
 @Preview(name = "MinimalRawBodyViewer — Light", showBackground = true, widthDp = 390, heightDp = 180)

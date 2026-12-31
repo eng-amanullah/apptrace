@@ -28,6 +28,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.apptrace.core.ui.components.CompactJsonTreeState
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -58,6 +59,7 @@ fun PayloadTabScreen(
     onLoadingChange: ((isLoading: Boolean) -> Unit)? = null,
     onTreeMatchCountChange: ((count: Int?) -> Unit)? = null,
     onTreePaginationChange: ((shown: Int, total: Int) -> Unit)? = null,
+    onTreeFlatteningChange: ((isFlattening: Boolean) -> Unit)? = null,
     treeLoadMoreTrigger: Int = 0,
     treeExpandAllTrigger: Int = 0,
     autoPaginate: Boolean = false,
@@ -69,6 +71,7 @@ fun PayloadTabScreen(
     onBodyVisibilityChange: ((Boolean) -> Unit)? = null,
     showBodyScrollbar: Boolean = true,
     pageLimitsOverride: MutableMap<String, Int>? = null,
+    compactJsonState: CompactJsonTreeState? = null,
     isScrolling: () -> Boolean = { false },
 ) {
     val hasBody = !body.isNullOrBlank() || isHydratingBody
@@ -147,6 +150,9 @@ fun PayloadTabScreen(
                 onCopy = { text ->
                     onIntent(InspectorIntent.CopyText(label = "$label Body", text = text))
                 },
+                onCopyNode = { nodeLabel, nodeValue ->
+                    onIntent(InspectorIntent.CopyText(label = nodeLabel, text = nodeValue))
+                },
                 onNavigateToTab = onNavigateToTab,
                 rawVisibleCharCount = rawVisibleCharCount,
                 onRawPaginationChange = onRawPaginationChange,
@@ -155,6 +161,7 @@ fun PayloadTabScreen(
                 onLoadingChange = onLoadingChange,
                 onTreeMatchCountChange = onTreeMatchCountChange,
                 onTreePaginationChange = onTreePaginationChange,
+                onTreeFlatteningChange = onTreeFlatteningChange,
                 treeLoadMoreTrigger = treeLoadMoreTrigger,
                 treeExpandAllTrigger = treeExpandAllTrigger,
                 autoPaginate = autoPaginate,
@@ -173,6 +180,7 @@ fun PayloadTabScreen(
                 bodyListState = bodyListState,
                 showScrollbar = showBodyScrollbar,
                 pageLimitsOverride = pageLimitsOverride,
+                compactJsonState = compactJsonState,
                 isScrolling = isScrolling,
             )
         }

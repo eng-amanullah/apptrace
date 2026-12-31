@@ -1,5 +1,6 @@
 package com.apptrace.core.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -179,8 +179,9 @@ fun CommonChunkedRawTextViewer(
     }
 
     Surface(
-        shape = RoundedCornerShape(size = 8.dp),
+        shape = RoundedCornerShape(size = 12.dp),
         color = palette.surfaceContainerLow,
+        border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
         modifier = if (fillAvailableHeight) {
             modifier.fillMaxWidth()
         } else {
@@ -190,7 +191,7 @@ fun CommonChunkedRawTextViewer(
         },
     ) {
         Box(modifier = if (fillAvailableHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
-            SelectionContainer(modifier = Modifier.fillMaxWidth()) {
+            CommonTrackedSelectionContainer(modifier = Modifier.fillMaxWidth()) { _, _ ->
                 LazyColumn(
                     state = listState,
                     contentPadding = PaddingValues(all = 12.dp),

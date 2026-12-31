@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,9 +34,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,10 +62,11 @@ import com.apptrace.feature.db.contract.DatabaseEvent
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.navigation.DbTableDetailRoute
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /**
- * Pure stateless UI for the Storage / Database tab matching the AppTrace Minimal design:
- * 2-tab underline strip (`Local DB` | `Preferences`), summary header bar, flat hairline rows.
+ * Pure stateless UI for the Storage tab matching the AppTrace Minimal design:
+ * 2-tab underline strip (`LOCAL DB (ROOM)` | `PREFERENCES`), summary header bar, flat hairline rows.
  */
 @Composable
 fun DatabaseContent(
@@ -86,13 +90,13 @@ fun DatabaseContent(
         onTabChanged(categoryPagerState.currentPage)
     }
     val tabs = listOf(
-        stringResource(id = R.string.apptrace_db_tab_local, localDbTables.size),
-        stringResource(id = R.string.apptrace_db_tab_preference, preferenceTables.size),
+        stringResource(id = R.string.apptrace_storage_tab_local).uppercase(locale = Locale.US),
+        stringResource(id = R.string.apptrace_storage_tab_preferences).uppercase(locale = Locale.US),
     )
 
     val listStates = listOf(rememberLazyListState(), rememberLazyListState())
     CommonScaffold(
-        title = "Database",
+        title = stringResource(id = R.string.apptrace_tab_db),
         palette = palette,
         showTopBar = false,
         showScrollbar = false,
@@ -129,14 +133,13 @@ fun DatabaseContent(
                     } else {
                         tables.filter { table ->
                             table.name.containsIgnoreCase(query) ||
-                                    table.effectiveColumns.any { it.containsIgnoreCase(query) } ||
-                                    table.rows.any { row ->
-                                        row.any { (key, value) ->
-                                            key.containsIgnoreCase(query) || value?.containsIgnoreCase(
-                                                query
-                                            ) == true
-                                        }
+                                table.effectiveColumns.any { it.containsIgnoreCase(query) } ||
+                                table.rows.any { row ->
+                                    row.any { (key, value) ->
+                                        key.containsIgnoreCase(query) ||
+                                            value?.containsIgnoreCase(query) == true
                                     }
+                                }
                         }
                     }
                 }
@@ -187,13 +190,13 @@ fun DatabaseContent(
                     var visibleCount by remember(key1 = pageIndex, key2 = visibleTables.size) {
                         mutableIntStateOf(value = AppTraceConstants.DEFAULT_PAGE_SIZE)
                     }
-                    val pagedTables = remember(key1 = tables, key2 = visibleCount) {
+                    val pagedTables = remember(key1 = visibleTables, key2 = visibleCount) {
                         visibleTables.take(n = visibleCount)
                     }
                     val shouldLoadMore by remember(
                         key1 = listState,
                         key2 = pagedTables.size,
-                        key3 = visibleTables.size
+                        key3 = visibleTables.size,
                     ) {
                         derivedStateOf {
                             val lastVisible =
@@ -212,15 +215,35 @@ fun DatabaseContent(
                             .background(color = palette.surface),
                     ) {
                         CommonSummaryBar(
-                            title = if (isPrefs) "SharedPreferences / DataStore" else "Local Database",
-                            subtitle = "${visibleTables.size} ${if (isPrefs) "stores" else "tables"} · $totalRows rows",
+                            title = stringResource(
+                                id = if (isPrefs) {
+                                    R.string.apptrace_storage_prefs_summary_title
+                                } else {
+                                    R.string.apptrace_storage_local_summary_title
+                                },
+                            ),
+                            subtitle = stringResource(
+                                id = if (isPrefs) {
+                                    R.string.apptrace_storage_summary_stores
+                                } else {
+                                    R.string.apptrace_storage_summary_tables
+                                },
+                                visibleTables.size,
+                                totalRows,
+                            ),
                             titleColor = palette.onSurface,
                             useMonospaceTitle = true,
                             verticalPadding = 12.dp,
                             palette = palette,
                             trailing = {
                                 Text(
-                                    text = if (isPrefs) "Prefs" else "SQLite",
+                                    text = stringResource(
+                                        id = if (isPrefs) {
+                                            R.string.apptrace_storage_badge_prefs
+                                        } else {
+                                            R.string.apptrace_storage_badge_sqlite
+                                        },
+                                    ),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = palette.primary,
@@ -249,65 +272,89 @@ fun DatabaseContent(
                                         alignEnd = true,
                                     ),
                             ) {
-
-                        itemsIndexed(
-                            items = pagedTables,
-                            key = { _, table -> "${pageIndex}_${table.name}" },
-                        ) { index, table ->
-                            val hasRows = table.rows.isNotEmpty()
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(enabled = hasRows) {
-                                        onEvent(
-                                            DatabaseEvent.SelectTable(
-                                                isPreferenceTab = isPrefs,
-                                                index = index,
-                                            ),
-                                        )
-                                        onIntent(
-                                            InspectorIntent.PushRoute(
-                                                route = DbTableDetailRoute(
-                                                    table = table,
-                                                    isPreference = isPrefs,
+                                itemsIndexed(
+                                    items = pagedTables,
+                                    key = { index, table -> "${pageIndex}_${table.name}_$index" },
+                                ) { index, table ->
+                                    val hasRows = table.rows.isNotEmpty()
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable(enabled = hasRows) {
+                                                onEvent(
+                                                    DatabaseEvent.SelectTable(
+                                                        isPreferenceTab = isPrefs,
+                                                        index = index,
+                                                    ),
+                                                )
+                                                onIntent(
+                                                    InspectorIntent.PushRoute(
+                                                        route = DbTableDetailRoute(
+                                                            table = table,
+                                                            isPreference = isPrefs,
+                                                        ),
+                                                    ),
+                                                )
+                                            }
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    ) {
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+                                            modifier = Modifier
+                                                .weight(weight = 1f)
+                                                .padding(end = 12.dp),
+                                        ) {
+                                            Text(
+                                                text = table.name,
+                                                fontFamily = FontFamily.Monospace,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = if (hasRows) {
+                                                    palette.onSurface
+                                                } else {
+                                                    palette.onSurfaceVariant.copy(alpha = 0.5f)
+                                                },
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                text = table.effectiveColumns.joinToString(separator = ", "),
+                                                fontSize = 12.sp,
+                                                color = palette.onSurfaceVariant,
+                                                style = LocalTextStyle.current.copy(
+                                                    fontFeatureSettings = "tnum",
                                                 ),
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        Text(
+                                            text = pluralStringResource(
+                                                id = R.plurals.apptrace_db_row_count,
+                                                count = table.rows.size,
+                                                table.rows.size,
+                                            ),
+                                            fontFamily = FontFamily.Monospace,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = if (hasRows) {
+                                                palette.primary
+                                            } else {
+                                                palette.onSurfaceVariant.copy(alpha = 0.5f)
+                                            },
+                                            style = LocalTextStyle.current.copy(
+                                                fontFeatureSettings = "tnum",
                                             ),
                                         )
                                     }
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                            ) {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-                                    modifier = Modifier
-                                        .weight(weight = 1f)
-                                        .padding(end = 12.dp),
-                                ) {
-                                    Text(
-                                        text = table.name,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = if (hasRows) palette.onSurface else palette.onSurfaceVariant.copy(alpha = 0.5f),
-                                    )
-                                    Text(
-                                        text = table.effectiveColumns.joinToString(separator = ", "),
-                                        fontSize = 12.sp,
-                                        color = palette.onSurfaceVariant,
+                                    HorizontalDivider(
+                                        thickness = 1.dp,
+                                        color = palette.outlineVariant.copy(alpha = 0.6f),
                                     )
                                 }
-                                Text(
-                                    text = "${table.rows.size} rows",
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 12.sp,
-                                    color = if (hasRows) palette.primary else palette.onSurfaceVariant.copy(alpha = 0.5f),
-                                )
                             }
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = palette.outlineVariant.copy(alpha = 0.6f),
-                            )
                         }
                     }
                 }
@@ -315,20 +362,33 @@ fun DatabaseContent(
         }
     }
 }
-}
-}
 
 private val previewLocalTables = listOf(
     DbTable(
         name = "user_sessions",
         type = DbStoreType.ROOM,
-        columns = listOf("userId", "tokenExpiry", "partnerType"),
+        columns = listOf("userId", "tokenExpiry", "partnerType", "isMigrated"),
         rows = listOf(
             mapOf(
-                "userId" to "BD2000",
-                "tokenExpiry" to "179801",
-                "partnerType" to "RET"
-            )
+                "userId" to "BD20008376",
+                "tokenExpiry" to "1798017600",
+                "partnerType" to "RET",
+                "isMigrated" to "1",
+            ),
+        ),
+        updatedAtMillis = 0L,
+    ),
+    DbTable(
+        name = "product_offerings",
+        type = DbStoreType.ROOM,
+        columns = listOf("offeringId", "category", "billingAccount", "cachedAt"),
+        rows = listOf(
+            mapOf(
+                "offeringId" to "OFF-101",
+                "category" to "data",
+                "billingAccount" to "PREPAID",
+                "cachedAt" to "1798014105",
+            ),
         ),
         updatedAtMillis = 0L,
     ),
@@ -340,8 +400,8 @@ private val previewLocalTables = listOf(
             mapOf(
                 "flagKey" to "mock_v2",
                 "enabled" to "true",
-                "environment" to "stage"
-            )
+                "environment" to "stage",
+            ),
         ),
         updatedAtMillis = 0L,
     ),
@@ -349,7 +409,7 @@ private val previewLocalTables = listOf(
 
 private val previewPrefTables = listOf(
     DbTable(
-        name = "app_prefs.xml",
+        name = "cockpit_prefs.xml",
         type = DbStoreType.SHARED_PREFS,
         columns = listOf("key", "value"),
         rows = listOf(mapOf("key" to "environment", "value" to "stage")),
@@ -357,7 +417,7 @@ private val previewPrefTables = listOf(
     ),
 )
 
-@Preview(name = "DatabaseContent — Light", showBackground = true, widthDp = 390, heightDp = 760)
+@Preview(name = "StorageContent — Light", showBackground = true, widthDp = 390, heightDp = 760)
 @Composable
 private fun DatabaseContentLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
@@ -373,7 +433,7 @@ private fun DatabaseContentLightPreview() {
     }
 }
 
-@Preview(name = "DatabaseContent — Dark", showBackground = true, widthDp = 390, heightDp = 760)
+@Preview(name = "StorageContent — Dark", showBackground = true, widthDp = 390, heightDp = 760)
 @Composable
 private fun DatabaseContentDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {

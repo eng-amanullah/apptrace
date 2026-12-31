@@ -1,44 +1,33 @@
 package com.apptrace.feature.detail.network.composable
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.selection.SelectionContainer
-import com.apptrace.core.ui.components.CommonJsonShimmer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.R
+import com.apptrace.core.ui.components.JSON_TREE_INDENT_STEP
+import com.apptrace.core.ui.components.jsonTreeContainerColor
+import com.apptrace.core.ui.components.jsonTreeIndentGuides
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -50,72 +39,101 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+/**
+ * Recursive JSON tree node renderer styled with vertical indent guides, green keys,
+ * cobalt/periwinkle string values, and collapsible count summaries.
+ */
 @Composable
 fun JsonTreeNode(
     keyName: String?,
     element: JsonElement,
     path: String,
     depth: Int,
-    isLast: Boolean,
+    @Suppress("UNUSED_PARAMETER") isLast: Boolean,
     collapsedNodes: MutableMap<String, Boolean>,
     searchQuery: String,
     palette: AppTracePalette,
+    arrayIndex: Int? = null,
 ) {
-    val indent = (depth * 14).dp
-    val trailingComma = if (isLast) "" else ","
+    val indent = JSON_TREE_INDENT_STEP * depth
 
     when (element) {
         is JsonObject -> {
             val count = element.size
             val defaultCollapsed = count > 20
             val isCollapsed = collapsedNodes[path] ?: defaultCollapsed
-            val summary = if (count == 1) "1 key" else "$count keys"
+            val summary = if (count == 1) {
+                stringResource(id = R.string.apptrace_json_key_singular)
+            } else {
+                stringResource(id = R.string.apptrace_db_keys_count, count)
+            }
             val isEmpty = count == 0
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .jsonTreeIndentGuides(depth = depth, palette = palette)
                     .then(
-                        other = if (!isEmpty) Modifier.clickable {
-                            collapsedNodes[path] = !isCollapsed
-                        }
-                        else Modifier,
+                        other = if (!isEmpty) {
+                            Modifier.clickable { collapsedNodes[path] = !isCollapsed }
+                        } else {
+                            Modifier
+                        },
                     )
-                    .padding(start = indent, top = 1.dp, bottom = 1.dp),
+                    .padding(start = indent, top = 2.dp, bottom = 2.dp),
             ) {
-                if (!isEmpty) {
-                    Icon(
-                        imageVector = if (isCollapsed) Icons.AutoMirrored.Rounded.KeyboardArrowRight else Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = if (isCollapsed) "Expand" else "Collapse",
-                        tint = palette.onSurfaceVariant,
-                        modifier = Modifier.size(size = 14.dp),
-                    )
-                }
                 Text(
                     text = buildAnnotatedString {
-                        if (keyName != null) {
-                            appendHighlighted(
-                                text = "\"$keyName\"",
-                                baseColor = palette.primary,
-                                query = searchQuery,
-                                palette = palette,
-                                bold = true
-                            )
-                            append(text = ": ")
-                        }
-                        append(text = "{")
-                        if (isEmpty) {
-                            append(text = "}$trailingComma")
-                        } else if (isCollapsed) {
-                            append(text = " … $summary }$trailingComma")
+                        when {
+                            keyName != null -> {
+                                appendHighlighted(
+                                    text = "\"$keyName\"",
+                                    baseColor = palette.success,
+                                    query = searchQuery,
+                                    palette = palette,
+                                    bold = false,
+                                )
+                                pushStyle(SpanStyle(color = palette.onSurface))
+                                append(text = ": ")
+                                if (isEmpty) {
+                                    append(text = "{}")
+                                    pop()
+                                } else {
+                                    pop()
+                                    pushStyle(SpanStyle(color = palette.onSurfaceVariant))
+                                    append(text = "{ $summary }")
+                                    pop()
+                                }
+                            }
+                            arrayIndex != null -> {
+                                pushStyle(SpanStyle(color = palette.onSurfaceVariant))
+                                append(text = if (isEmpty) "[$arrayIndex] {}" else "[$arrayIndex] { $summary }")
+                                pop()
+                            }
+                            isEmpty -> {
+                                pushStyle(SpanStyle(color = palette.onSurface))
+                                append(text = "{}")
+                                pop()
+                            }
+                            else -> {
+                                pushStyle(SpanStyle(color = palette.onSurface))
+                                append(text = "{ ")
+                                pop()
+                                pushStyle(SpanStyle(color = palette.onSurfaceVariant))
+                                append(text = summary)
+                                pop()
+                                pushStyle(SpanStyle(color = palette.onSurface))
+                                append(text = " }")
+                                pop()
+                            }
                         }
                     },
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 14.sp,
-                    lineHeight = 22.sp,
-                    color = palette.onSurfaceVariant,
-                    modifier = if (isEmpty) Modifier.padding(start = 14.dp) else Modifier,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.onSurface,
                 )
             }
 
@@ -142,77 +160,100 @@ fun JsonTreeNode(
                 }
                 if (effectiveCount < count) {
                     Text(
-                        text = "… Show more keys ($effectiveCount / $count)",
+                        text = stringResource(id = R.string.apptrace_payload_tap_load_more, effectiveCount, count),
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = palette.primary,
                         modifier = Modifier
+                            .fillMaxWidth()
+                            .jsonTreeIndentGuides(depth = depth + 1, palette = palette)
                             .clickable { visibleCount += pageSize }
-                            .padding(start = indent + 18.dp, top = 4.dp, bottom = 4.dp),
+                            .padding(start = indent + JSON_TREE_INDENT_STEP, top = 4.dp, bottom = 4.dp),
                     )
                 }
-                Text(
-                    text = "}$trailingComma",
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 14.sp,
-                    lineHeight = 22.sp,
-                    color = palette.onSurfaceVariant,
-                    modifier = Modifier.padding(start = indent + 14.dp),
-                )
             }
         }
 
         is JsonArray -> {
             val count = element.size
+            val isObjectArray = count > 0 && element.all { it is JsonObject }
             val defaultCollapsed = count > 20
             val isCollapsed = collapsedNodes[path] ?: defaultCollapsed
-            val summary = if (count == 1) "1 item" else "$count items"
+            val summary = when {
+                isObjectArray && count == 1 -> stringResource(id = R.string.apptrace_json_object_singular)
+                isObjectArray -> stringResource(id = R.string.apptrace_json_objects_count, count)
+                count == 1 -> stringResource(id = R.string.apptrace_json_item_singular)
+                else -> stringResource(id = R.string.apptrace_db_items_count, count)
+            }
             val isEmpty = count == 0
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .jsonTreeIndentGuides(depth = depth, palette = palette)
                     .then(
-                        other = if (!isEmpty) Modifier.clickable {
-                            collapsedNodes[path] = !isCollapsed
-                        }
-                        else Modifier,
+                        other = if (!isEmpty) {
+                            Modifier.clickable { collapsedNodes[path] = !isCollapsed }
+                        } else {
+                            Modifier
+                        },
                     )
-                    .padding(start = indent, top = 1.dp, bottom = 1.dp),
+                    .padding(start = indent, top = 2.dp, bottom = 2.dp),
             ) {
-                if (!isEmpty) {
-                    Icon(
-                        imageVector = if (isCollapsed) Icons.AutoMirrored.Rounded.KeyboardArrowRight else Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = if (isCollapsed) "Expand" else "Collapse",
-                        tint = palette.onSurfaceVariant,
-                        modifier = Modifier.size(size = 14.dp),
-                    )
-                }
                 Text(
                     text = buildAnnotatedString {
-                        if (keyName != null) {
-                            appendHighlighted(
-                                text = "\"$keyName\"",
-                                baseColor = palette.primary,
-                                query = searchQuery,
-                                palette = palette,
-                                bold = true
-                            )
-                            append(text = ": ")
-                        }
-                        append(text = "[")
-                        if (isEmpty) {
-                            append(text = "]$trailingComma")
-                        } else if (isCollapsed) {
-                            append(text = " … $summary ]$trailingComma")
+                        when {
+                            keyName != null -> {
+                                appendHighlighted(
+                                    text = "\"$keyName\"",
+                                    baseColor = palette.success,
+                                    query = searchQuery,
+                                    palette = palette,
+                                    bold = false,
+                                )
+                                pushStyle(SpanStyle(color = palette.onSurface))
+                                append(text = ": ")
+                                if (isEmpty) {
+                                    append(text = "[]")
+                                    pop()
+                                } else {
+                                    pop()
+                                    pushStyle(SpanStyle(color = palette.onSurfaceVariant))
+                                    append(text = "[$summary]")
+                                    pop()
+                                }
+                            }
+                            arrayIndex != null -> {
+                                pushStyle(SpanStyle(color = palette.onSurfaceVariant))
+                                append(text = if (isEmpty) "[$arrayIndex] []" else "[$arrayIndex] [$summary]")
+                                pop()
+                            }
+                            isEmpty -> {
+                                pushStyle(SpanStyle(color = palette.onSurface))
+                                append(text = "[]")
+                                pop()
+                            }
+                            else -> {
+                                pushStyle(SpanStyle(color = palette.onSurface))
+                                append(text = "[")
+                                pop()
+                                pushStyle(SpanStyle(color = palette.onSurfaceVariant))
+                                append(text = summary)
+                                pop()
+                                pushStyle(SpanStyle(color = palette.onSurface))
+                                append(text = "]")
+                                pop()
+                            }
                         }
                     },
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 14.sp,
-                    lineHeight = 22.sp,
-                    color = palette.onSurfaceVariant,
-                    modifier = if (isEmpty) Modifier.padding(start = 14.dp) else Modifier,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.onSurface,
                 )
             }
 
@@ -232,39 +273,36 @@ fun JsonTreeNode(
                         collapsedNodes = collapsedNodes,
                         searchQuery = searchQuery,
                         palette = palette,
+                        arrayIndex = idx,
                     )
                 }
                 if (effectiveCount < count) {
                     Text(
-                        text = "… Show more items ($effectiveCount / $count)",
+                        text = stringResource(id = R.string.apptrace_payload_tap_load_more, effectiveCount, count),
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = palette.primary,
                         modifier = Modifier
+                            .fillMaxWidth()
+                            .jsonTreeIndentGuides(depth = depth + 1, palette = palette)
                             .clickable { visibleCount += pageSize }
-                            .padding(start = indent + 18.dp, top = 4.dp, bottom = 4.dp),
+                            .padding(start = indent + JSON_TREE_INDENT_STEP, top = 4.dp, bottom = 4.dp),
                     )
                 }
-                Text(
-                    text = "]$trailingComma",
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 14.sp,
-                    lineHeight = 22.sp,
-                    color = palette.onSurfaceVariant,
-                    modifier = Modifier.padding(start = indent + 14.dp),
-                )
             }
         }
 
         is JsonPrimitive -> {
+            val isBool = !element.isString && (element.content == "true" || element.content == "false")
             val valueColor = when {
                 element is JsonNull -> palette.error
-                element.isString -> palette.success
-                element.content == "true" || element.content == "false" -> palette.error
+                element.isString -> palette.primary
+                isBool -> palette.primary
                 else -> palette.warning
             }
-            val boldVal =
-                element is JsonNull || (!element.isString && (element.content == "true" || element.content == "false"))
+            val boldVal = element is JsonNull || isBool
             val valueText = if (element.isString) "\"${element.content}\"" else element.content
 
             Text(
@@ -272,67 +310,95 @@ fun JsonTreeNode(
                     if (keyName != null) {
                         appendHighlighted(
                             text = "\"$keyName\"",
-                            baseColor = palette.primary,
+                            baseColor = palette.success,
                             query = searchQuery,
                             palette = palette,
-                            bold = true
+                            bold = false,
                         )
+                        pushStyle(SpanStyle(color = palette.onSurface))
                         append(text = ": ")
+                        pop()
+                    } else if (arrayIndex != null) {
+                        pushStyle(SpanStyle(color = palette.onSurfaceVariant))
+                        append(text = "[$arrayIndex] ")
+                        pop()
                     }
                     appendHighlighted(
                         text = valueText,
                         baseColor = valueColor,
                         query = searchQuery,
                         palette = palette,
-                        bold = boldVal
+                        bold = boldVal,
                     )
-                    append(text = trailingComma)
                 },
                 fontFamily = FontFamily.Monospace,
-                fontSize = 14.sp,
-                lineHeight = 22.sp,
-                modifier = Modifier.padding(start = indent + 14.dp, top = 1.dp, bottom = 1.dp),
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .jsonTreeIndentGuides(depth = depth, palette = palette)
+                    .padding(start = indent, top = 2.dp, bottom = 2.dp),
             )
         }
     }
 }
 
+private const val NODE_PREVIEW_JSON =
+    """{"appVersion":"5.0.23-stage","channel":{"id":"376a7dabda827434","name":"BD20008376"},"place":[{"id":"latitude","name":"23.8305781"},{"id":"longitude","name":"90.4148962"}]}"""
+
 @Preview(name = "JsonTreeNode — Light", showBackground = true, widthDp = 360)
 @Composable
 private fun JsonTreeNodeLightPreview() {
-    val sample =
-        remember { Json.parseToJsonElement(string = "{\"id\": 1, \"name\": \"AppTrace\", \"active\": true, \"tags\": [\"qa\", \"dev\"]}") }
+    val sample = remember { Json.parseToJsonElement(string = NODE_PREVIEW_JSON) }
     val collapsed = remember { mutableStateMapOf<String, Boolean>() }
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
-        JsonTreeNode(
-            keyName = null,
-            element = sample,
-            path = "$",
-            depth = 0,
-            isLast = true,
-            collapsedNodes = collapsed,
-            searchQuery = "",
-            palette = LocalAppTracePalette.current,
-        )
+        val palette = LocalAppTracePalette.current
+        Surface(
+            shape = RoundedCornerShape(size = 8.dp),
+            color = jsonTreeContainerColor(palette = palette),
+            modifier = Modifier.padding(all = 12.dp),
+        ) {
+            Column(modifier = Modifier.padding(all = 12.dp)) {
+                JsonTreeNode(
+                    keyName = null,
+                    element = sample,
+                    path = "$",
+                    depth = 0,
+                    isLast = true,
+                    collapsedNodes = collapsed,
+                    searchQuery = "",
+                    palette = palette,
+                )
+            }
+        }
     }
 }
 
 @Preview(name = "JsonTreeNode — Dark", showBackground = true, widthDp = 360)
 @Composable
 private fun JsonTreeNodeDarkPreview() {
-    val sample =
-        remember { Json.parseToJsonElement(string = "{\"id\": 1, \"status\": \"ok\", \"items\": [1, 2, 3]}") }
+    val sample = remember { Json.parseToJsonElement(string = NODE_PREVIEW_JSON) }
     val collapsed = remember { mutableStateMapOf<String, Boolean>() }
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
-        JsonTreeNode(
-            keyName = null,
-            element = sample,
-            path = "$",
-            depth = 0,
-            isLast = true,
-            collapsedNodes = collapsed,
-            searchQuery = "",
-            palette = LocalAppTracePalette.current,
-        )
+        val palette = LocalAppTracePalette.current
+        Surface(
+            shape = RoundedCornerShape(size = 8.dp),
+            color = jsonTreeContainerColor(palette = palette),
+            modifier = Modifier.padding(all = 12.dp),
+        ) {
+            Column(modifier = Modifier.padding(all = 12.dp)) {
+                JsonTreeNode(
+                    keyName = null,
+                    element = sample,
+                    path = "$",
+                    depth = 0,
+                    isLast = true,
+                    collapsedNodes = collapsed,
+                    searchQuery = "channel",
+                    palette = palette,
+                )
+            }
+        }
     }
 }
