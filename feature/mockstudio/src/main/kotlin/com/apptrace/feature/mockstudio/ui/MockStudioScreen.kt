@@ -11,12 +11,13 @@ import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.mockstudio.contract.MockStudioEffect
 
 /**
- * Stateful entry point connecting [MockStudioViewModel] to [MockStudio Content].
+ * Stateful entry point connecting [MockStudioViewModel] to [MockStudioContent].
  */
 @Composable
 fun MockStudioScreen(
     palette: AppTracePalette,
     onIntent: (intent: InspectorIntent) -> Unit,
+    searchQuery: String = "",
     viewModel: MockStudioViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -36,6 +37,7 @@ fun MockStudioScreen(
     MockStudioContent(
         state = state,
         palette = palette,
+        searchQuery = searchQuery,
         onEvent = viewModel::onEvent,
     )
 }

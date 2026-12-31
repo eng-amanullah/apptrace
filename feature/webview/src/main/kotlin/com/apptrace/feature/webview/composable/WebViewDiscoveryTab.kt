@@ -1,5 +1,7 @@
 package com.apptrace.feature.webview.composable
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,14 +10,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Radar
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,7 +44,7 @@ import com.apptrace.feature.webview.model.WebViewRegistrationMode
 import com.apptrace.feature.webview.model.WebViewSession
 
 /**
- * Discovery & Registration tab listing managed, registered, and discovered WebViews.
+ * Stitch-aligned Discovery & Registration tab listing managed, registered, and discovered WebViews.
  */
 @Composable
 fun WebViewDiscoveryTab(
@@ -42,11 +53,63 @@ fun WebViewDiscoveryTab(
     onEvent: (WebViewToolkitEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var selectedFilter by rememberSaveable { mutableStateOf("ALL") }
+
+    val filterOptions = listOf("ALL", "MANAGED", "EXISTING", "DISCOVERED")
+
+    val filteredSessions = remember(state.sessions, selectedFilter) {
+        when (selectedFilter) {
+            "MANAGED" -> state.sessions.filter { it.mode == WebViewRegistrationMode.MANAGED }
+            "EXISTING" -> state.sessions.filter { it.mode == WebViewRegistrationMode.REGISTERED }
+            "DISCOVERED" -> state.sessions.filter { it.mode == WebViewRegistrationMode.DISCOVERED }
+            else -> state.sessions
+        }
+    }
+
     LazyColumn(
         contentPadding = PaddingValues(all = 12.dp),
         verticalArrangement = Arrangement.spacedBy(space = 10.dp),
         modifier = modifier.fillMaxSize(),
     ) {
+        // Mode Filter Chips
+        item(key = "wv_disc_chips") {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                itemsIndexed(
+                    items = filterOptions,
+                    key = { index, item -> "disc_chip_${item}_$index" },
+                ) { _, option ->
+                    val isSelected = selectedFilter == option
+                    val count = when (option) {
+                        "MANAGED" -> state.sessions.count { it.mode == WebViewRegistrationMode.MANAGED }
+                        "EXISTING" -> state.sessions.count { it.mode == WebViewRegistrationMode.REGISTERED }
+                        "DISCOVERED" -> state.sessions.count { it.mode == WebViewRegistrationMode.DISCOVERED }
+                        else -> state.sessions.size
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(percent = 50),
+                        color = if (isSelected) palette.primary else palette.surfaceContainerLow,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (isSelected) palette.primary else palette.outlineVariant,
+                        ),
+                        modifier = Modifier.clickable { selectedFilter = option },
+                    ) {
+                        Text(
+                            text = if (option == "ALL") "All ($count)" else "${option.lowercase().replaceFirstChar { it.uppercase() }} ($count)",
+                            fontSize = 11.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isSelected) palette.onPrimary else palette.onSurface,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+            }
+        }
+
         item(key = "wv_disc_note") {
             CommonCard(palette = palette) {
                 Column(
@@ -72,7 +135,7 @@ fun WebViewDiscoveryTab(
             }
         }
 
-        if (state.sessions.isEmpty()) {
+        if (filteredSessions.isEmpty()) {
             item(key = "wv_disc_empty") {
                 CommonEmptyState(
                     icon = Icons.Rounded.Public,
@@ -83,7 +146,7 @@ fun WebViewDiscoveryTab(
             }
         } else {
             itemsIndexed(
-                items = state.sessions,
+                items = filteredSessions,
                 key = { index, item -> "${item.id}_$index" },
             ) { _, session ->
                 WebViewSessionCard(

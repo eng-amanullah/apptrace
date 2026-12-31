@@ -76,7 +76,7 @@ fun CommonBadge(
                 )
             }
             if (!text.isNullOrEmpty()) {
-                Text(
+                CommonAutoResizedText(
                     text = text,
                     color = contentColor,
                     fontSize = fontSize,

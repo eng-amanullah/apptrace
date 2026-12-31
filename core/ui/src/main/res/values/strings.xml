@@ -416,7 +416,7 @@
     <string name="apptrace_json_body_meta_summary">%1$s • %2$s</string>
     <string name="apptrace_json_body_meta_parsing_short">%1$s • Parsing…</string>
     <string name="apptrace_json_mode_tree">Tree</string>
-    <string name="apptrace_json_mode_text">Text</string>
+    <string name="apptrace_json_mode_raw">Raw</string>
     <string name="apptrace_payload_select_hint">Long-press any node to copy</string>
     <string name="apptrace_payload_auto_loading">Auto-loading</string>
     <string name="apptrace_payload_all_chunks_loaded">All chunks loaded</string>
@@ -1088,7 +1088,7 @@
 
     <!-- Device Studio tabs -->
     <string name="apptrace_studio_tab_webview">WebView</string>
-    <string name="apptrace_studio_tab_mock_studio">Mock Studio</string>
+    <string name="apptrace_studio_tab_mock_studio">Mock Site</string>
 
     <!-- WebView Toolkit -->
     <string name="apptrace_wv_title">WebView Toolkit</string>
@@ -1097,6 +1097,9 @@
     <string name="apptrace_wv_tab_discovery">Discovery</string>
     <string name="apptrace_wv_tab_inspector">Inspector</string>
     <string name="apptrace_wv_tab_mocks">Mocks</string>
+    <string name="apptrace_wv_tab_mock_site">Mock Site</string>
+    <string name="apptrace_wv_tab_compat">Compatibility</string>
+    <string name="apptrace_wv_tab_settings">Settings</string>
     <string name="apptrace_wv_tab_tools">More</string>
     <string name="apptrace_wv_capture_active">Capture Active</string>
     <string name="apptrace_wv_capture_paused">Capture Paused</string>
@@ -1109,7 +1112,7 @@
     <string name="apptrace_wv_network_requests">Network Calls</string>
     <string name="apptrace_wv_mocked_hits">Mocked Hits</string>
     <string name="apptrace_wv_security_warnings">Security Alerts</string>
-    <string name="apptrace_wv_mock_studio_card_title">Mock Website Studio</string>
+    <string name="apptrace_wv_mock_studio_card_title">Mock Site Studio</string>
     <string name="apptrace_wv_mock_studio_available">Optional module installed — create, import ZIP/URL, and preview local mock sites safely.</string>
     <string name="apptrace_wv_mock_studio_unavailable">Optional module not installed. Add :feature:mockstudio to enable local website building &amp; importing.</string>
     <string name="apptrace_wv_open_mock_studio">Open Studio</string>
@@ -1201,10 +1204,10 @@
     <string name="apptrace_settings_open_device_studio">Open Device Studio</string>
     <string name="apptrace_settings_device_studio_desc">Logcat, Memory Leaks, Live Profiler &amp; Screens</string>
     <string name="apptrace_settings_open_web_studio">Open Web Studio</string>
-    <string name="apptrace_settings_web_studio_desc">WebView Discovery, Inspector, Network, DOM, Security Audit &amp; Mock Studio</string>
+    <string name="apptrace_settings_web_studio_desc">WebView Discovery, Inspector, Network, DOM, Security Audit &amp; Mock Site</string>
 
     <!-- Mock Website Studio -->
-    <string name="apptrace_mock_studio_title">Mock Website Studio</string>
+    <string name="apptrace_mock_studio_title">Mock Site Studio</string>
     <string name="apptrace_mock_studio_subtitle">Optional local site builder &amp; asset-loader runtime</string>
     <string name="apptrace_mock_studio_home">Projects</string>
     <string name="apptrace_mock_studio_create">Create Site</string>
@@ -1214,7 +1217,7 @@
     <string name="apptrace_mock_studio_scenarios">Scenarios</string>
     <string name="apptrace_mock_studio_preview">Preview</string>
     <string name="apptrace_mock_studio_settings">Settings</string>
-    <string name="apptrace_mock_studio_empty_title">No Mock Websites Yet</string>
+    <string name="apptrace_mock_studio_empty_title">No Mock Sites Yet</string>
     <string name="apptrace_mock_studio_empty_subtitle">Create a site from scratch, import a static ZIP bundle, or fetch a public page snapshot.</string>
     <string name="apptrace_mock_studio_method_builder">Build Visually</string>
     <string name="apptrace_mock_studio_method_builder_desc">Assemble mobile-friendly UI blocks, pages, forms, and API calls without writing HTML.</string>

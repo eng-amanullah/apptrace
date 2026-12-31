@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -25,8 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.apptrace.core.ui.components.CommonCompactJsonTableList
 import com.apptrace.core.ui.components.CommonCompactJsonTextList
 import com.apptrace.core.ui.components.CommonCompactJsonTreeList
+import com.apptrace.core.ui.components.CommonJsonViewerMode
 import com.apptrace.core.ui.components.CompactJsonTreeIndex
 import com.apptrace.core.ui.components.CompactJsonTreeParser
 import com.apptrace.core.ui.components.CompactJsonTreeState
@@ -46,8 +47,7 @@ private data class CachedCompactTextRows(
 )
 
 /**
- * Memory-safe JSON card switching between [CommonCompactJsonTreeList] (Tree view) and
- * [CommonCompactJsonTextList] (Text view) with shared floating Expand/Collapse and Copy buttons.
+ * Memory-safe JSON card switching between Tree, Text, and Table views matching Stitch spec.
  */
 @Composable
 internal fun MinimalCompactTreeBodyViewer(
@@ -61,7 +61,7 @@ internal fun MinimalCompactTreeBodyViewer(
     matchNavNonce: Int,
     isStreaming: Boolean,
     enabled: Boolean = true,
-    isTreeMode: Boolean = true,
+    selectedMode: CommonJsonViewerMode = CommonJsonViewerMode.TREE,
     areAllExpanded: Boolean = true,
     onToggleExpandCollapse: () -> Unit = {},
     onCopyAll: () -> Unit = {},
@@ -80,7 +80,7 @@ internal fun MinimalCompactTreeBodyViewer(
             cached.defaultCollapsed == defaultCollapsed &&
             cached.overrides == overridesSnapshot
     } ?: false
-    val shouldBuildTextRows = !isTreeMode || !isStreaming
+    val shouldBuildTextRows = selectedMode == CommonJsonViewerMode.RAW && !isStreaming
     LaunchedEffect(index, defaultCollapsed, overridesSnapshot, shouldBuildTextRows) {
         if (shouldBuildTextRows && !isTextRowsFresh) {
             val built = withContext(context = Dispatchers.Default) {
@@ -98,15 +98,6 @@ internal fun MinimalCompactTreeBodyViewer(
         }
     }
     val textRowsForDisplay = cachedTextRows?.takeIf { it.index === index }?.rows
-    var displayedIsTreeMode by remember { mutableStateOf(value = isTreeMode) }
-    val effectiveIsTreeMode = when {
-        isTreeMode -> true
-        isTextRowsFresh -> false
-        else -> displayedIsTreeMode
-    }
-    SideEffect {
-        displayedIsTreeMode = effectiveIsTreeMode
-    }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(space = 6.dp),
@@ -127,43 +118,57 @@ internal fun MinimalCompactTreeBodyViewer(
                 Modifier.fillMaxWidth()
             },
         ) {
-            if (effectiveIsTreeMode) {
-                CommonCompactJsonTreeList(
-                    index = index,
-                    defaultCollapsed = defaultCollapsed,
-                    collapsedOverrides = collapsedOverrides,
-                    searchQuery = searchQuery,
-                    palette = palette,
-                    isStreaming = isStreaming,
-                    useMaxHeightCap = !fillAvailableHeight,
-                    listState = listState,
-                    activeMatchIndex = activeMatchIndex,
-                    matchNavNonce = matchNavNonce,
-                    enabled = enabled,
-                    showScrollbar = showScrollbar,
-                    onCopyNode = onCopyNode,
-                    modifier = if (fillAvailableHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
-                    onMatchCountChange = { count -> onMatchCountChange?.invoke(count) },
-                )
-            } else {
-                CommonCompactJsonTextList(
-                    index = index,
-                    defaultCollapsed = defaultCollapsed,
-                    collapsedOverrides = collapsedOverrides,
-                    searchQuery = searchQuery,
-                    palette = palette,
-                    isStreaming = isStreaming,
-                    useMaxHeightCap = !fillAvailableHeight,
-                    listState = listState,
-                    activeMatchIndex = activeMatchIndex,
-                    matchNavNonce = matchNavNonce,
-                    enabled = enabled,
-                    showScrollbar = showScrollbar,
-                    onCopyNode = onCopyNode,
-                    precomputedTextRows = textRowsForDisplay,
-                    modifier = if (fillAvailableHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
-                    onMatchCountChange = { count -> onMatchCountChange?.invoke(count) },
-                )
+            when (selectedMode) {
+                CommonJsonViewerMode.TREE -> {
+                    CommonCompactJsonTreeList(
+                        index = index,
+                        defaultCollapsed = defaultCollapsed,
+                        collapsedOverrides = collapsedOverrides,
+                        searchQuery = searchQuery,
+                        palette = palette,
+                        isStreaming = isStreaming,
+                        useMaxHeightCap = !fillAvailableHeight,
+                        listState = listState,
+                        activeMatchIndex = activeMatchIndex,
+                        matchNavNonce = matchNavNonce,
+                        enabled = enabled,
+                        showScrollbar = showScrollbar,
+                        onCopyNode = onCopyNode,
+                        modifier = if (fillAvailableHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
+                        onMatchCountChange = { count -> onMatchCountChange?.invoke(count) },
+                    )
+                }
+                CommonJsonViewerMode.RAW -> {
+                    CommonCompactJsonTextList(
+                        index = index,
+                        defaultCollapsed = defaultCollapsed,
+                        collapsedOverrides = collapsedOverrides,
+                        searchQuery = searchQuery,
+                        palette = palette,
+                        isStreaming = isStreaming,
+                        useMaxHeightCap = !fillAvailableHeight,
+                        listState = listState,
+                        activeMatchIndex = activeMatchIndex,
+                        matchNavNonce = matchNavNonce,
+                        enabled = enabled,
+                        showScrollbar = showScrollbar,
+                        onCopyNode = onCopyNode,
+                        precomputedTextRows = textRowsForDisplay,
+                        modifier = if (fillAvailableHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
+                        onMatchCountChange = { count -> onMatchCountChange?.invoke(count) },
+                    )
+                }
+                CommonJsonViewerMode.TABLE -> {
+                    CommonCompactJsonTableList(
+                        index = index,
+                        defaultCollapsed = defaultCollapsed,
+                        collapsedOverrides = collapsedOverrides,
+                        palette = palette,
+                        listState = listState,
+                        onCopy = { onCopyAll() },
+                        modifier = if (fillAvailableHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
+                    )
+                }
             }
 
             MinimalJsonCardOverlayActions(
@@ -184,7 +189,7 @@ internal fun MinimalCompactTreeBodyViewer(
 private const val COMPACT_TREE_PREVIEW_JSON =
     """{"appVersion":"5.0.23-stage","channel":{"id":"376a7dabda827434","name":"BD20008376"},"place":[{"id":"latitude","name":"23.8305781"},{"id":"longitude","name":"90.4148962"}]}"""
 
-@Preview(name = "MinimalCompactTreeBodyViewer — Tree Light", showBackground = true, widthDp = 390, heightDp = 280)
+@Preview(name = "MinimalCompactTreeBodyViewer — Table Light", showBackground = true, widthDp = 390, heightDp = 280)
 @Composable
 private fun MinimalCompactTreeBodyViewerLightPreview() {
     val overrides = remember { mutableStateMapOf<Int, Boolean>() }
@@ -203,34 +208,7 @@ private fun MinimalCompactTreeBodyViewerLightPreview() {
                 activeMatchIndex = 0,
                 matchNavNonce = 0,
                 isStreaming = false,
-                isTreeMode = true,
-                onMatchCountChange = null,
-                modifier = Modifier.height(height = 260.dp),
-            )
-        }
-    }
-}
-
-@Preview(name = "MinimalCompactTreeBodyViewer — Text Dark", showBackground = true, widthDp = 390, heightDp = 280)
-@Composable
-private fun MinimalCompactTreeBodyViewerDarkPreview() {
-    val overrides = remember { mutableStateMapOf<Int, Boolean>() }
-    val state by produceState(initialValue = CompactJsonTreeState(isLoading = true)) {
-        value = CompactJsonTreeParser.parseStreaming(raw = COMPACT_TREE_PREVIEW_JSON, yieldMillis = 0L)
-    }
-    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
-        state.index?.let { idx ->
-            MinimalCompactTreeBodyViewer(
-                index = idx,
-                defaultCollapsed = false,
-                collapsedOverrides = overrides,
-                searchQuery = "channel",
-                palette = LocalAppTracePalette.current,
-                fillAvailableHeight = true,
-                activeMatchIndex = 0,
-                matchNavNonce = 0,
-                isStreaming = true,
-                isTreeMode = false,
+                selectedMode = CommonJsonViewerMode.TABLE,
                 onMatchCountChange = null,
                 modifier = Modifier.height(height = 260.dp),
             )

@@ -18,24 +18,21 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Web
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonBadge
 import com.apptrace.core.ui.common.CommonButton
@@ -58,6 +55,7 @@ import com.apptrace.feature.mockstudio.contract.MockStudioTab
 import com.apptrace.feature.mockstudio.engine.MockSiteLocalRuntime
 import com.apptrace.feature.mockstudio.model.MockSiteProject
 import com.apptrace.feature.mockstudio.model.MockSiteSourceType
+import kotlinx.coroutines.launch
 
 @Composable
 private fun localizedStudioTabTitle(tab: MockStudioTab): String = when (tab) {
@@ -73,6 +71,7 @@ private fun localizedStudioTabTitle(tab: MockStudioTab): String = when (tab) {
 
 /**
  * Pure stateless content layout for Mock Website Studio.
+ * Set [showTopBar] to false when embedded inside WebStudioScreen to eliminate duplicate stacked top bars.
  */
 @Composable
 fun MockStudioContent(
@@ -80,6 +79,8 @@ fun MockStudioContent(
     palette: AppTracePalette,
     onEvent: (MockStudioEvent) -> Unit,
     modifier: Modifier = Modifier,
+    searchQuery: String = "",
+    showTopBar: Boolean = false,
 ) {
     val tabs = MockStudioTab.entries
     val tabItems = tabs.map { CommonTabItem(label = localizedStudioTabTitle(it)) }
@@ -102,19 +103,16 @@ fun MockStudioContent(
         }
     }
 
+    val filteredProjects = if (searchQuery.isBlank()) state.projects else state.projects.filter {
+        it.name.containsIgnoreCase(other = searchQuery)
+    }
+    val filteredState = state.copy(projects = filteredProjects)
+
     CommonScaffold(
         title = stringResource(id = R.string.apptrace_mock_studio_title),
         subtitle = state.selectedProject?.name ?: stringResource(id = R.string.apptrace_mock_studio_subtitle),
         palette = palette,
-        actions = {
-            IconButton(onClick = { onEvent(MockStudioEvent.CopyRenderedHtml) }) {
-                Icon(
-                    imageVector = Icons.Rounded.ContentCopy,
-                    contentDescription = stringResource(id = R.string.apptrace_mock_studio_export_html),
-                    tint = palette.onPrimary,
-                )
-            }
-        },
+        showTopBar = showTopBar,
         headerBottomContent = {
             CommonTabBar(
                 tabs = tabItems,
@@ -138,18 +136,18 @@ fun MockStudioContent(
         ) {
             androidx.compose.foundation.pager.HorizontalPager(
                 state = pagerState,
-                verticalAlignment = androidx.compose.ui.Alignment.Top,
+                verticalAlignment = Alignment.Top,
                 modifier = Modifier.fillMaxSize(),
             ) { pageIdx ->
                 when (tabs[pageIdx]) {
-                    MockStudioTab.PROJECTS -> MockStudioProjectsTab(state = state, palette = palette, onEvent = onEvent)
-                    MockStudioTab.CREATE -> MockStudioCreateTab(state = state, palette = palette, onEvent = onEvent)
-                    MockStudioTab.BUILDER -> MockStudioBuilderTab(state = state, palette = palette, onEvent = onEvent)
-                    MockStudioTab.PAGES -> MockStudioPagesTab(state = state, palette = palette, onEvent = onEvent)
-                    MockStudioTab.APIS -> MockStudioApisTab(state = state, palette = palette, onEvent = onEvent)
-                    MockStudioTab.SCENARIOS -> MockStudioScenariosTab(state = state, palette = palette, onEvent = onEvent)
-                    MockStudioTab.PREVIEW -> MockStudioPreviewTab(state = state, palette = palette)
-                    MockStudioTab.SETTINGS -> MockStudioSettingsTab(state = state, palette = palette, onEvent = onEvent)
+                    MockStudioTab.PROJECTS -> MockStudioProjectsTab(state = filteredState, palette = palette, onEvent = onEvent)
+                    MockStudioTab.CREATE -> MockStudioCreateTab(state = filteredState, palette = palette, onEvent = onEvent)
+                    MockStudioTab.BUILDER -> MockStudioBuilderTab(state = filteredState, palette = palette, onEvent = onEvent)
+                    MockStudioTab.PAGES -> MockStudioPagesTab(state = filteredState, palette = palette, onEvent = onEvent)
+                    MockStudioTab.APIS -> MockStudioApisTab(state = filteredState, palette = palette, onEvent = onEvent)
+                    MockStudioTab.SCENARIOS -> MockStudioScenariosTab(state = filteredState, palette = palette, onEvent = onEvent)
+                    MockStudioTab.PREVIEW -> MockStudioPreviewTab(state = filteredState, palette = palette)
+                    MockStudioTab.SETTINGS -> MockStudioSettingsTab(state = filteredState, palette = palette, onEvent = onEvent)
                 }
             }
         }

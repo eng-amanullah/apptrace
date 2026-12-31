@@ -18,3 +18,5 @@ captures/
 *.keystore
 *.jks
 sample/release/
+.mcp.json
+

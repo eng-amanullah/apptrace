@@ -58,7 +58,7 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
 import com.apptrace.feature.db.composable.DbRowAccordionItem
-import com.apptrace.feature.db.composable.DbRowEditDialog
+import com.apptrace.feature.db.composable.DbRowEditBottomSheet
 import com.apptrace.feature.db.composable.PreferenceAddKeyBottomSheet
 import com.apptrace.feature.db.composable.PreferenceDetailRow
 import com.apptrace.feature.inspector.mvi.InspectorIntent
@@ -137,7 +137,7 @@ fun DbTableDetailScreen(
     val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
 
     editingTarget?.let { (sourceIdx, rowData) ->
-        DbRowEditDialog(
+        DbRowEditBottomSheet(
             rowIndex = sourceIdx,
             columns = columns,
             row = rowData,

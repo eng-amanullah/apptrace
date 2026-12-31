@@ -20,8 +20,8 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
- * Chunked, scrollable raw text viewer delegating to [CommonChunkedRawTextViewer] with a
- * floating top-right Copy button matching the JSON card styling.
+ * Chunked, scrollable raw text viewer delegating to [CommonChunkedRawTextViewer] with
+ * disabled Expand/Collapse icon and enabled floating Copy button matching the JSON card styling.
  */
 @Composable
 internal fun MinimalRawBodyViewer(
@@ -38,6 +38,8 @@ internal fun MinimalRawBodyViewer(
     listState: LazyListState = rememberLazyListState(),
     showScrollbar: Boolean = true,
     copyEnabled: Boolean = true,
+    isFormattable: Boolean = false,
+    onFormat: (() -> Unit)? = null,
     onCopyAll: () -> Unit = {},
 ) {
     Box(
@@ -60,10 +62,15 @@ internal fun MinimalRawBodyViewer(
             showScrollbar = showScrollbar,
         )
         MinimalJsonCardOverlayActions(
-            showExpandCollapse = false,
+            showExpandCollapse = true,
             areAllExpanded = false,
             enabled = copyEnabled,
+            expandCollapseEnabled = false,
+            copyEnabled = copyEnabled,
             palette = palette,
+            showFormatButton = false,
+            isFormattable = false,
+            onFormat = null,
             onToggleExpandCollapse = {},
             onCopyAll = onCopyAll,
             modifier = Modifier
@@ -88,6 +95,7 @@ private fun MinimalRawBodyViewerLightPreview() {
             fillAvailableHeight = true,
             palette = LocalAppTracePalette.current,
             onRawPaginationChange = null,
+            isFormattable = true,
             modifier = Modifier
                 .padding(all = 16.dp)
                 .height(height = 140.dp),
@@ -110,6 +118,7 @@ private fun MinimalRawBodyViewerDarkPreview() {
             fillAvailableHeight = true,
             palette = LocalAppTracePalette.current,
             onRawPaginationChange = null,
+            isFormattable = false,
             modifier = Modifier
                 .padding(all = 16.dp)
                 .height(height = 140.dp),

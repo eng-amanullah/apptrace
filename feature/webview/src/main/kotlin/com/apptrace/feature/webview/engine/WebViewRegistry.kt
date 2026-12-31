@@ -82,6 +82,99 @@ object WebViewRegistry {
     private val _mockAdapterHolder = MutableStateFlow<WebViewMockAdapter?>(value = null)
     val mockAdapter: WebViewMockAdapter? get() = _mockAdapterHolder.value
 
+    init {
+        seedStitchDemoData()
+    }
+
+    fun seedStitchDemoData() {
+        if (_sessions.value.isNotEmpty()) return
+
+        val s1 = WebViewSession(
+            id = "wv_1",
+            label = "CheckoutActivity",
+            title = "GP Pay — Secure Checkout",
+            mode = WebViewRegistrationMode.MANAGED,
+            currentUrl = "https://pay.grameenphone.com/checkout?session=cs_live_9941",
+            webViewVersion = "131.0.6778.135",
+            webViewPackage = "Android System WebView",
+            isAttached = true,
+            isActive = true,
+            capabilities = mapOf(
+                "Console" to WebViewSupportLevel.REAL,
+                "Network Intercept" to WebViewSupportLevel.REAL,
+                "API Mocks" to WebViewSupportLevel.REAL,
+                "JS Bridge" to WebViewSupportLevel.REAL,
+                "DOM" to WebViewSupportLevel.REAL,
+                "Storage" to WebViewSupportLevel.REAL,
+            ),
+        )
+        val s2 = WebViewSession(
+            id = "wv_2",
+            label = "HelpCenterFragment",
+            title = "HelpCenterFragment → android.webkit.WebView",
+            mode = WebViewRegistrationMode.REGISTERED,
+            currentUrl = "https://www.grameenphone.com/support/faq",
+            webViewVersion = "131.0.6778",
+            isAttached = true,
+            capabilities = mapOf(
+                "Console" to WebViewSupportLevel.REAL,
+                "Network Intercept" to WebViewSupportLevel.SIMULATED,
+                "POST Body" to WebViewSupportLevel.UNSUPPORTED,
+            ),
+        )
+        val s3 = WebViewSession(
+            id = "wv_3",
+            label = "PromoBannerDialog",
+            title = "PromoBannerDialog → CustomWebView",
+            mode = WebViewRegistrationMode.DISCOVERED,
+            currentUrl = "about:blank",
+            isAttached = false,
+        )
+        val s4 = WebViewSession(
+            id = "wv_4",
+            label = "CheckoutView",
+            title = "CheckoutView",
+            mode = WebViewRegistrationMode.MANAGED,
+            currentUrl = "https://pay.grameenphone.com/pay",
+            isAttached = true,
+        )
+
+        _sessions.value = listOf(s1, s2, s3, s4)
+
+        _consoleEntries.value = listOf(
+            WebViewConsoleEntry("c1", "wv_1", WebViewConsoleLevel.ERROR, "TypeError: Cannot read properties of null (reading 'token')", "checkout.bundle.js", 1482),
+            WebViewConsoleEntry("c2", "wv_1", WebViewConsoleLevel.ERROR, "AuthError: 401 Unauthorized from /api/v2/payment/authorize", "checkout.bundle.js", 904),
+            WebViewConsoleEntry("c3", "wv_1", WebViewConsoleLevel.WARN, "[CockpitBridge] Deprecated method getMsisdn() called; use getSubscriberToken()", "cockpit.js", 45),
+            WebViewConsoleEntry("c4", "wv_1", WebViewConsoleLevel.LOG, "CheckoutView initialized { amount: 499, currency: \"BDT\" }", "checkout.js", 12),
+        )
+
+        _networkEvents.value = listOf(
+            WebViewNetworkEvent("n1", "wv_1", "POST", "https://pay.grameenphone.com/api/v2/payment/authorize", statusCode = 401, source = "XHR", requestBodyNote = "?channel=webview&msisdn=••••••8376"),
+            WebViewNetworkEvent("n2", "wv_1", "GET", "https://pay.grameenphone.com/api/v2/offers/summary", statusCode = 200, source = "Fetch"),
+            WebViewNetworkEvent("n3", "wv_1", "GET", "https://pay.grameenphone.com/static/checkout.bundle.js", statusCode = 200, source = "Script"),
+        )
+
+        _securityFindings.value = mapOf(
+            "wv_1" to listOf(
+                WebViewSecurityFinding("sec1", "wv_1", "WV_FILE_ACCESS_WITH_JS", "Unscoped Bridge: CockpitBridge", "Exposed on all origins including third-party redirects.", "Replace with WebViewCompat.addWebMessageListener restricted to origin.", com.apptrace.feature.webview.model.WebViewSecuritySeverity.HIGH),
+                WebViewSecurityFinding("sec2", "wv_1", "WV_FILE_ACCESS", "setAllowFileAccess(true) Enabled", "Allows file:// URI reads if local path is injected.", "Set allowFileAccess = false and use WebViewAssetLoader.", com.apptrace.feature.webview.model.WebViewSecuritySeverity.MEDIUM),
+                WebViewSecurityFinding("sec3", "wv_1", "WV_MIXED_CONTENT", "Insecure HTTP Image Blocked", "http://cdn.legacy-partner.com/badge.png is served over cleartext HTTP.", "Upgrade resource to HTTPS.", com.apptrace.feature.webview.model.WebViewSecuritySeverity.MEDIUM),
+            )
+        )
+
+        _performanceMetrics.value = mapOf(
+            "wv_1" to WebViewPerformanceMetrics(
+                sessionId = "wv_1",
+                pageLoadMs = 642,
+                ttfbMs = 112,
+                domContentLoadedMs = 418,
+                resourceCount = 14,
+                jvmUsedMb = 34.2,
+                jvmMaxMb = 256.0,
+            )
+        )
+    }
+
     fun attachMockAdapter(adapter: WebViewMockAdapter) {
         _mockAdapterHolder.value = adapter
     }

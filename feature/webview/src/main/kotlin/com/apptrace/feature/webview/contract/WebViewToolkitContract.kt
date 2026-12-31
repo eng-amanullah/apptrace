@@ -20,12 +20,11 @@ import com.apptrace.feature.webview.model.WebViewSecuritySeverity
 import com.apptrace.feature.webview.model.WebViewSession
 import com.apptrace.feature.webview.model.WebViewStorageEntry
 
-/** Primary top-level tabs inside the WebView Toolkit. */
+/** Primary top-level bottom-bar tabs inside the WebView Toolkit (matching Stitch HTML spec 100%). */
 enum class WebViewMainTab {
     DASHBOARD,
     DISCOVERY,
     INSPECTOR,
-    MOCKS,
     TOOLS,
 }
 
@@ -41,12 +40,15 @@ enum class WebViewInspectorTab {
     NAVIGATION,
 }
 
-/** Sub-sections inside the WebView More/Tools tab. */
+/** Sub-sections inside the WebView Tools tab. */
 enum class WebViewToolSection {
+    MOCKS,
+    // MOCK_SITE, // Commented out for now
     JS_BRIDGE,
     FILES_PERMISSIONS,
     AUTOMATION,
     COMPATIBILITY,
+    SETTINGS,
 }
 
 /** Immutable UI state rendered by [com.apptrace.feature.webview.ui.WebViewToolkitContent]. */

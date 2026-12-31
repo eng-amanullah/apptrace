@@ -26,8 +26,5 @@
                 <data android:scheme="gpretail" />
             </intent-filter>
         </activity>
-        <activity
-            android:name=".LeakingSampleActivity"
-            android:exported="false" />
     </application>
 </manifest>

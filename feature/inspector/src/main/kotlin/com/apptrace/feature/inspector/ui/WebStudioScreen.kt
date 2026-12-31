@@ -1,19 +1,19 @@
 package com.apptrace.feature.inspector.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,8 +25,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScaffold
+import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.theme.AppTracePalette
-import com.apptrace.feature.inspector.composable.StudioBottomNavItem
 import com.apptrace.feature.inspector.composable.StudioModulesPanel
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry
@@ -40,8 +40,7 @@ private fun localizedWebPluginLabel(plugin: DeviceStudioPlugin): String = when (
 }
 
 /**
- * Standalone Web Studio screen hosting Web & WebView tools (WebView Toolkit & Mock Website Studio).
- * Uses bottom bar tabs for switching between WebView & Mock Studio.
+ * Standalone Web Studio screen hosting Web & WebView tools.
  */
 @Composable
 fun WebStudioScreen(
@@ -59,8 +58,11 @@ fun WebStudioScreen(
                 ?: discoveredPlugins.firstOrNull()?.key,
         )
     }
+    var searchVisible by remember(selectedKey) { mutableStateOf(false) }
+    var searchQuery by rememberSaveable(selectedKey) { mutableStateOf("") }
 
     val selectedPlugin = discoveredPlugins.firstOrNull { it.key == selectedKey } ?: discoveredPlugins.firstOrNull()
+    val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
 
     BackHandler(onBack = onBack)
 
@@ -69,28 +71,50 @@ fun WebStudioScreen(
         subtitle = selectedPlugin?.let { localizedWebPluginLabel(plugin = it) },
         palette = palette,
         onBackClick = onBack,
-        bottomBar = {
-            if (discoveredPlugins.size > 1) {
-                Column(
+        actions = {
+            if (selectedPlugin?.supportsSearch == true) {
+                IconButton(
+                    onClick = {
+                        val next = !searchVisible
+                        searchVisible = next
+                        if (!next) searchQuery = ""
+                    },
+                ) {
+                    Icon(
+                        imageVector = if (searchVisible) Icons.Rounded.Close else Icons.Rounded.Search,
+                        contentDescription = stringResource(
+                            id = if (searchVisible) R.string.apptrace_studio_close_search else R.string.apptrace_studio_search,
+                        ),
+                        tint = headerIconTint,
+                    )
+                }
+            }
+            IconButton(
+                onClick = {
+                    val label = if (selectedKey == "mockstudio") "Mock Site" else "WebView"
+                    onIntent(InspectorIntent.CopyText(label = label, text = "Snapshot Content"))
+                },
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ContentCopy,
+                    contentDescription = stringResource(id = R.string.apptrace_action_copy),
+                    tint = headerIconTint,
+                )
+            }
+        },
+        headerBottomContent = {
+            AnimatedVisibility(visible = searchVisible) {
+                CommonSearchField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = stringResource(id = R.string.apptrace_search_ellipsis),
+                    palette = palette,
+                    autoFocus = true,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(color = palette.surface)
-                        .windowInsetsPadding(insets = WindowInsets.navigationBars.union(insets = WindowInsets.ime)),
-                ) {
-                    HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        discoveredPlugins.forEach { plugin ->
-                            StudioBottomNavItem(
-                                label = localizedWebPluginLabel(plugin = plugin),
-                                icon = plugin.icon,
-                                selected = selectedPlugin?.key == plugin.key,
-                                palette = palette,
-                                onClick = { selectedKey = plugin.key },
-                                modifier = Modifier.weight(weight = 1f),
-                            )
-                        }
-                    }
-                }
+                        .background(color = if (palette.isDark) palette.surface else palette.primary)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                )
             }
         },
     ) { innerPadding ->
@@ -101,7 +125,14 @@ fun WebStudioScreen(
                 .padding(paddingValues = innerPadding),
         ) {
             if (selectedPlugin != null) {
-                selectedPlugin.Content(palette = palette, onIntent = onIntent)
+                selectedPlugin.ContentWithSearchQuery(
+                    palette = palette,
+                    searchVisible = searchVisible,
+                    searchQuery = searchQuery,
+                    onSearchQueryChanged = { searchQuery = it },
+                    clearTrigger = 0,
+                    onIntent = onIntent,
+                )
             } else {
                 StudioModulesPanel(
                     knownSpecs = DeviceStudioRegistry.knownWebModules,
@@ -111,7 +142,7 @@ fun WebStudioScreen(
                     onToggleEnabled = { _, _ -> },
                     onOpenPlugin = { key -> selectedKey = key },
                     onCopyDependency = { spec ->
-                        val snippet = "debugImplementation(\"com.apptrace:${spec.artifactId}:0.0.4\")"
+                        val snippet = "debugImplementation(\"com.apptrace:${spec.artifactId}:0.0.5\")"
                         onIntent(InspectorIntent.CopyText(label = spec.artifactId, text = snippet))
                     },
                 )

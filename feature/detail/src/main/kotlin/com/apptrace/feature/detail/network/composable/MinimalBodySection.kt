@@ -1,7 +1,5 @@
 package com.apptrace.feature.detail.network.composable
 
-import com.apptrace.core.common.extensions.equalsIgnoreCase
-
 import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,16 +19,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.apptrace.core.common.constants.AppTraceConstants
+import com.apptrace.core.common.extensions.equalsIgnoreCase
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.SaveableBooleanMap
 import com.apptrace.core.ui.components.CommonJsonShimmer
+import com.apptrace.core.ui.components.CommonJsonViewerMode
 import com.apptrace.core.ui.components.CompactJsonTreeState
 import com.apptrace.core.ui.components.buildJsonBodySummaryMeta
 import com.apptrace.core.ui.components.isAllJsonContainersExpanded
@@ -41,6 +39,8 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Orchestrates the Request / Response body area: loading shimmer, empty state,
@@ -120,10 +120,17 @@ internal fun MinimalBodySection(
             onLoadingChange?.invoke(false)
             onTreeFlatteningChange?.invoke(isCompactStreaming)
         }
-        LaunchedEffect(key1 = label, key2 = compactJsonState.isComplete, key3 = compactJsonState.bytesProcessed) {
+        LaunchedEffect(
+            key1 = label,
+            key2 = compactJsonState.isComplete,
+            key3 = compactJsonState.bytesProcessed
+        ) {
             if (isCompactJson) {
                 onRawPaginationChange?.invoke(0, 0)
-                onTreePaginationChange?.invoke(compactJsonState.bytesProcessed, compactJsonState.totalBytes)
+                onTreePaginationChange?.invoke(
+                    compactJsonState.bytesProcessed,
+                    compactJsonState.totalBytes
+                )
                 onViewModeChange?.invoke(true)
             } else {
                 onTreeMatchCountChange?.invoke(null)
@@ -157,8 +164,8 @@ internal fun MinimalBodySection(
                 overrides = overridesSnapshot,
             ) ?: false
         }
-        var viewModeIsTree by rememberSaveable(label, bodyKey) {
-            mutableStateOf(value = true)
+        var selectedJsonMode by rememberSaveable(label, bodyKey) {
+            mutableStateOf(value = CommonJsonViewerMode.TREE)
         }
         val rootSummary = if (compactIndex != null && compactIndex.nodeCount > 0) {
             val isRootObj = compactIndex.isObject(index = 0)
@@ -168,7 +175,11 @@ internal fun MinimalBodySection(
                 isRootObj && rootCount == 1 -> stringResource(id = R.string.apptrace_json_key_singular)
                 isRootObj -> stringResource(id = R.string.apptrace_db_keys_count, rootCount)
                 isRootObjArray && rootCount == 1 -> stringResource(id = R.string.apptrace_json_object_singular)
-                isRootObjArray -> stringResource(id = R.string.apptrace_json_objects_count, rootCount)
+                isRootObjArray -> stringResource(
+                    id = R.string.apptrace_json_objects_count,
+                    rootCount
+                )
+
                 rootCount == 1 -> stringResource(id = R.string.apptrace_json_item_singular)
                 else -> stringResource(id = R.string.apptrace_db_items_count, rootCount)
             }
@@ -178,17 +189,23 @@ internal fun MinimalBodySection(
         val summaryMeta = when {
             isCompactJson && !compactJsonState.isComplete ->
                 stringResource(id = R.string.apptrace_json_body_meta_parsing_short, byteSizeStr)
+
             isCompactJson && rootSummary != null ->
-                stringResource(id = R.string.apptrace_json_body_meta_summary, byteSizeStr, rootSummary)
+                stringResource(
+                    id = R.string.apptrace_json_body_meta_summary,
+                    byteSizeStr,
+                    rootSummary
+                )
+
             isCompactJson ->
                 stringResource(id = R.string.apptrace_json_body_meta_json, byteSizeStr)
+
             else -> byteSizeStr
         }
         var isRawPaginating by remember(key1 = label, key2 = bodyKey) {
             mutableStateOf(value = rawBody.length > rawVisibleCharCount)
         }
         val copyEnabled = !isHydratingBody && rawBody.isNotBlank()
-        val canInteractWithTree = compactIndex != null
         val onToggleExpandCollapse: () -> Unit = {
             if (compactIndex != null) {
                 val currentlyAllExpanded = compactIndex.areAllContainersExpanded(
@@ -197,6 +214,20 @@ internal fun MinimalBodySection(
                 )
                 defaultCollapsed = currentlyAllExpanded
                 collapsedOverrides.clear()
+            }
+        }
+
+        val middleLabel = remember(key1 = rawBody, key2 = isCompactJson) {
+            val trimmed = rawBody.trimStart()
+            when {
+                isCompactJson -> "Text"
+                trimmed.startsWith(
+                    prefix = "<html",
+                    ignoreCase = true
+                ) || trimmed.startsWith(prefix = "<!DOCTYPE html", ignoreCase = true) -> "HTML"
+
+                trimmed.startsWith(prefix = "<") -> "XML"
+                else -> "Raw"
             }
         }
 
@@ -209,9 +240,12 @@ internal fun MinimalBodySection(
             MinimalBodyHeaderRow(
                 summaryMeta = summaryMeta,
                 showSelectHint = isCompactJson,
-                showJsonModeToggle = isCompactJson && canInteractWithTree,
-                isTreeMode = viewModeIsTree,
-                onJsonModeChange = { isTree -> viewModeIsTree = isTree },
+                showJsonModeToggle = true,
+                selectedMode = if (isCompactJson) selectedJsonMode else CommonJsonViewerMode.RAW,
+                isJsonParsable = isCompactJson && compactIndex != null,
+                hasText = rawBody.isNotBlank(),
+                middleLabel = middleLabel,
+                onJsonModeChange = { mode -> selectedJsonMode = mode },
                 palette = palette,
             )
             when {
@@ -227,7 +261,7 @@ internal fun MinimalBodySection(
                         matchNavNonce = matchNavNonce,
                         isStreaming = isCompactStreaming,
                         enabled = true,
-                        isTreeMode = viewModeIsTree,
+                        selectedMode = selectedJsonMode,
                         areAllExpanded = areAllExpanded,
                         onToggleExpandCollapse = onToggleExpandCollapse,
                         onCopyAll = { onCopy(rawBody) },
@@ -238,12 +272,14 @@ internal fun MinimalBodySection(
                         showScrollbar = showScrollbar,
                     )
                 }
+
                 isCompactJson -> {
                     CommonJsonShimmer(
                         palette = palette,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
+
                 else -> {
                     MinimalRawBodyViewer(
                         rawBodyLength = rawBody.length,
@@ -291,19 +327,28 @@ internal fun MinimalBodySection(
     val byteSizeStr = remember(key1 = bodyKey) {
         AppTraceFormat.bytes(size = bodyKey.toLong().coerceAtLeast(minimumValue = 0L))
     }
-    val fallbackSummaryMeta = remember(key1 = parsedJson, key2 = bodyKey, key3 = jsonState.isLoading) {
-        buildJsonBodySummaryMeta(
-            rawBodyLength = bodyKey,
-            parsedJson = parsedJson,
-            isLoading = jsonState.isLoading,
-        )
-    }
+    val fallbackSummaryMeta =
+        remember(key1 = parsedJson, key2 = bodyKey, key3 = jsonState.isLoading) {
+            buildJsonBodySummaryMeta(
+                rawBodyLength = bodyKey,
+                parsedJson = parsedJson,
+                isLoading = jsonState.isLoading,
+            )
+        }
     val isLikelyJson = remember(key1 = bodyKey, key2 = rawBody.take(n = 32)) {
         isLikelyJsonBody(rawBody = rawBody)
     }
     val summaryMeta = when {
-        jsonState.isLoading && isLikelyJson -> stringResource(id = R.string.apptrace_json_body_meta_parsing, byteSizeStr)
-        parsedJson != null -> stringResource(id = R.string.apptrace_json_body_meta_json, byteSizeStr)
+        jsonState.isLoading && isLikelyJson -> stringResource(
+            id = R.string.apptrace_json_body_meta_parsing,
+            byteSizeStr
+        )
+
+        parsedJson != null -> stringResource(
+            id = R.string.apptrace_json_body_meta_json,
+            byteSizeStr
+        )
+
         else -> fallbackSummaryMeta
     }
     var viewTree by rememberSaveable(label, bodyKey) {
@@ -318,6 +363,7 @@ internal fun MinimalBodySection(
     val collapsedSnapshot by remember(key1 = parsedJson, key2 = collapsedNodes) {
         derivedStateOf { collapsedNodes.toMap() }
     }
+
     @Suppress("ProduceStateDoesNotAssignValue")
     val areAllExpanded by produceState(
         initialValue = false,
@@ -325,17 +371,13 @@ internal fun MinimalBodySection(
         key2 = collapsedSnapshot,
     ) {
         val root = parsedJson
-        value = if (root == null) {
-            false
-        } else {
-            withContext(context = Dispatchers.Default) {
-                isAllJsonContainersExpanded(element = root, collapsedNodes = collapsedSnapshot)
-            }
+        value = root != null && withContext(context = Dispatchers.Default) {
+            isAllJsonContainersExpanded(element = root, collapsedNodes = collapsedSnapshot)
         }
     }
 
     val initialRawPaginating = remember(key1 = rawBody, key2 = rawVisibleCharCount) {
-        (rawBody?.length ?: 0) > rawVisibleCharCount
+        rawBody.length > rawVisibleCharCount
     }
 
     var isTreeFlattening by remember(key1 = label, key2 = bodyKey, key3 = parsedJson) {
@@ -349,7 +391,8 @@ internal fun MinimalBodySection(
     }
 
     val isPaginating = if (viewTree && parsedJson != null) isTreeFlattening else isRawPaginating
-    val isFetchingOrParsing = isHydratingBody || isLoadingBodies || jsonState.isLoading || isPaginating
+    val isFetchingOrParsing =
+        isHydratingBody || isLoadingBodies || jsonState.isLoading || isPaginating
     val isFullyLoaded = !isFetchingOrParsing && !rawBody.isNullOrBlank() && parsedJson != null
 
     Column(
@@ -361,9 +404,16 @@ internal fun MinimalBodySection(
         MinimalBodyHeaderRow(
             summaryMeta = summaryMeta,
             showSelectHint = parsedJson != null || isLikelyJson,
-            showJsonModeToggle = parsedJson != null,
-            isTreeMode = viewTree,
-            onJsonModeChange = { isTree -> viewTree = isTree },
+            showJsonModeToggle = true,
+            selectedMode = if (parsedJson != null && viewTree) CommonJsonViewerMode.TREE else CommonJsonViewerMode.RAW,
+            isJsonParsable = parsedJson != null,
+            hasText = !rawBody.isNullOrBlank(),
+            middleLabel = if (parsedJson != null) "Text" else if (rawBody.orEmpty().trimStart()
+                    .startsWith("<")
+            ) "XML" else "Raw",
+            onJsonModeChange = { mode ->
+                viewTree = mode == CommonJsonViewerMode.TREE
+            },
             palette = palette,
         )
 
@@ -444,7 +494,12 @@ internal fun MinimalBodySection(
     }
 }
 
-@Preview(name = "MinimalBodySection — JSON Light", showBackground = true, widthDp = 390, heightDp = 280)
+@Preview(
+    name = "MinimalBodySection — JSON Light",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 280
+)
 @Composable
 private fun MinimalBodySectionJsonLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
@@ -458,7 +513,12 @@ private fun MinimalBodySectionJsonLightPreview() {
     }
 }
 
-@Preview(name = "MinimalBodySection — Empty Dark", showBackground = true, widthDp = 390, heightDp = 260)
+@Preview(
+    name = "MinimalBodySection — Empty Dark",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 260
+)
 @Composable
 private fun MinimalBodySectionEmptyDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {

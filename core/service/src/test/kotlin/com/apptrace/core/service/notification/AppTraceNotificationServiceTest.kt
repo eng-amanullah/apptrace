@@ -2,9 +2,13 @@ package com.apptrace.core.service.notification
 
 import com.apptrace.core.ui.theme.AppTraceBubbleAppearance
 import com.apptrace.core.ui.theme.AppTraceBubbleLayout
+import com.apptrace.domain.model.NetworkLog
+import com.apptrace.domain.model.TraceEvent
+import com.apptrace.domain.model.TraceEventType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppTraceNotificationServiceTest {
@@ -71,5 +75,76 @@ class AppTraceNotificationServiceTest {
         assertEquals("#FFB599", simple.badgeHex(isDarkMode = true))
         assertEquals("#FFFFFF", simple.badgeContent(isDarkMode = false))
         assertEquals("#5A1C00", simple.badgeContent(isDarkMode = true))
+    }
+
+    @Test
+    fun latestBubbleActionKey_tracksNewestLogOrEvent() {
+        assertNull(
+            AppTraceNotificationService.latestBubbleActionKey(
+                logs = emptyList(),
+                events = emptyList(),
+            ),
+        )
+
+        val log = NetworkLog(
+            id = "req-1",
+            url = "https://example.com/api/v2/users",
+            method = "GET",
+            statusCode = 200,
+            requestTimeMillis = 1000L,
+        )
+        assertEquals(
+            "log:req-1:200:1000",
+            AppTraceNotificationService.latestBubbleActionKey(
+                logs = listOf(log),
+                events = emptyList(),
+            ),
+        )
+
+        val event = TraceEvent(
+            id = "evt-1",
+            type = TraceEventType.CRASH,
+            title = "NullPointerException",
+            timestampMillis = 2000L,
+        )
+        assertEquals(
+            "event:evt-1:2000",
+            AppTraceNotificationService.latestBubbleActionKey(
+                logs = listOf(log),
+                events = listOf(event),
+            ),
+        )
+    }
+
+    @Test
+    fun shouldShowBubblePeek_onlyTrueWhenAllowedAndNewActionArrives() {
+        assertFalse(
+            AppTraceNotificationService.shouldShowBubblePeek(
+                allowPeek = false,
+                latestActionKey = "log:req-1:200:1000",
+                previousActionKey = null,
+            ),
+        )
+        assertFalse(
+            AppTraceNotificationService.shouldShowBubblePeek(
+                allowPeek = true,
+                latestActionKey = null,
+                previousActionKey = null,
+            ),
+        )
+        assertFalse(
+            AppTraceNotificationService.shouldShowBubblePeek(
+                allowPeek = true,
+                latestActionKey = "log:req-1:200:1000",
+                previousActionKey = "log:req-1:200:1000",
+            ),
+        )
+        assertTrue(
+            AppTraceNotificationService.shouldShowBubblePeek(
+                allowPeek = true,
+                latestActionKey = "log:req-2:201:1500",
+                previousActionKey = "log:req-1:200:1000",
+            ),
+        )
     }
 }

@@ -28,12 +28,40 @@ class MockSiteProjectStore(
     }
 
     fun loadAll(): List<MockSiteProject> {
-        if (!indexFile.exists()) return emptyList()
+        if (!indexFile.exists()) return seedStitchDemoProjects()
         return runCatching {
             val content = indexFile.readText(Charsets.UTF_8)
-            if (content.isBlank()) emptyList()
+            if (content.isBlank()) seedStitchDemoProjects()
             else json.decodeFromString(ListSerializer(MockSiteProject.serializer()), content)
-        }.getOrDefault(defaultValue = emptyList())
+        }.getOrElse { seedStitchDemoProjects() }
+    }
+
+    private fun seedStitchDemoProjects(): List<MockSiteProject> {
+        val p1 = MockSiteProject(
+            id = "site_gp_checkout",
+            name = "GP Pay Checkout Sandbox",
+            sourceType = com.apptrace.feature.mockstudio.model.MockSiteSourceType.VISUAL_BUILDER,
+            pages = listOf(
+                com.apptrace.feature.mockstudio.model.MockSitePage(id = "p1", routePath = "/", title = "Home"),
+                com.apptrace.feature.mockstudio.model.MockSitePage(id = "p2", routePath = "/checkout", title = "Checkout"),
+                com.apptrace.feature.mockstudio.model.MockSitePage(id = "p3", routePath = "/verify-otp", title = "OTP Verification"),
+                com.apptrace.feature.mockstudio.model.MockSitePage(id = "p4", routePath = "/receipt", title = "Receipt"),
+            ),
+        )
+        val p2 = MockSiteProject(
+            id = "site_kyc_flow",
+            name = "KYC Document Upload Flow",
+            sourceType = com.apptrace.feature.mockstudio.model.MockSiteSourceType.ZIP_IMPORT,
+            entryFile = "kyc-portal-v2.zip",
+            pages = listOf(
+                com.apptrace.feature.mockstudio.model.MockSitePage(id = "k1", routePath = "/", title = "Start"),
+                com.apptrace.feature.mockstudio.model.MockSitePage(id = "k2", routePath = "/upload", title = "Upload NID"),
+                com.apptrace.feature.mockstudio.model.MockSitePage(id = "k3", routePath = "/status", title = "Status"),
+            ),
+        )
+        val initial = listOf(p1, p2)
+        saveAll(initial)
+        return initial
     }
 
     @Synchronized

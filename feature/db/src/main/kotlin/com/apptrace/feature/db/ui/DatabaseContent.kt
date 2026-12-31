@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.HorizontalDivider
@@ -215,6 +216,8 @@ fun DatabaseContent(
                             .background(color = palette.surface),
                     ) {
                         CommonSummaryBar(
+                            modifier = Modifier
+                                .fillMaxWidth(),
                             title = stringResource(
                                 id = if (isPrefs) {
                                     R.string.apptrace_storage_prefs_summary_title
@@ -307,6 +310,8 @@ fun DatabaseContent(
                                                 .padding(end = 12.dp),
                                         ) {
                                             Text(
+                                                modifier = Modifier
+                                                    .fillMaxWidth(),
                                                 text = table.name,
                                                 fontFamily = FontFamily.Monospace,
                                                 fontSize = 12.sp,
@@ -317,7 +322,7 @@ fun DatabaseContent(
                                                     palette.onSurfaceVariant.copy(alpha = 0.5f)
                                                 },
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
                                                 text = table.effectiveColumns.joinToString(separator = ", "),
@@ -330,24 +335,43 @@ fun DatabaseContent(
                                                 overflow = TextOverflow.Ellipsis,
                                             )
                                         }
-                                        Text(
-                                            text = pluralStringResource(
-                                                id = R.plurals.apptrace_db_row_count,
-                                                count = table.rows.size,
-                                                table.rows.size,
-                                            ),
-                                            fontFamily = FontFamily.Monospace,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = if (hasRows) {
-                                                palette.primary
-                                            } else {
-                                                palette.onSurfaceVariant.copy(alpha = 0.5f)
-                                            },
-                                            style = LocalTextStyle.current.copy(
-                                                fontFeatureSettings = "tnum",
-                                            ),
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
+                                            modifier = Modifier.padding(start = 4.dp),
+                                        ) {
+                                            Text(
+                                                text = pluralStringResource(
+                                                    id = R.plurals.apptrace_db_row_count,
+                                                    count = table.rows.size,
+                                                    table.rows.size,
+                                                ),
+                                                fontFamily = FontFamily.Monospace,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = if (hasRows) {
+                                                    palette.primary
+                                                } else {
+                                                    palette.onSurfaceVariant.copy(alpha = 0.5f)
+                                                },
+                                                style = LocalTextStyle.current.copy(
+                                                    fontFeatureSettings = "tnum",
+                                                ),
+                                            )
+
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                                contentDescription = null,
+                                                tint = if (hasRows) {
+                                                    palette.primary
+                                                } else {
+                                                    palette.onSurfaceVariant.copy(alpha = 0.5f)
+                                                },
+                                                modifier = Modifier
+                                                    .padding(start = 6.dp)
+                                                    .size(size = 16.dp),
+                                            )
+                                        }
                                     }
                                     HorizontalDivider(
                                         thickness = 1.dp,

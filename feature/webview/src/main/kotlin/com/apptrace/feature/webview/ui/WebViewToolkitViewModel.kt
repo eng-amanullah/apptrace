@@ -247,7 +247,7 @@ class WebViewToolkitViewModel : ViewModel() {
             is WebViewToolkitEvent.MockFromNetworkEvent -> {
                 val rule = mockAdapter.createRuleFromUrl(url = event.url, method = event.method)
                 mockAdapter.saveRule(rule = rule, meta = WebViewMockRuleMeta(ruleId = rule.id))
-                _state.update { it.copy(selectedMainTab = WebViewMainTab.MOCKS, statusBanner = "Mock created from request") }
+                _state.update { it.copy(selectedMainTab = WebViewMainTab.TOOLS, selectedToolSection = WebViewToolSection.MOCKS, statusBanner = "Mock created from request") }
             }
             is WebViewToolkitEvent.RunScenario -> {
                 val session = _state.value.selectedSession ?: return

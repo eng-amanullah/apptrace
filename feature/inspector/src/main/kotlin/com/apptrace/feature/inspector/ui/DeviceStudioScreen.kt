@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -46,8 +45,6 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.inspector.composable.StudioBottomNavItem
 import com.apptrace.feature.inspector.composable.StudioModulesPanel
-import com.apptrace.feature.inspector.composable.StudioMoreToolsSheet
-import com.apptrace.feature.inspector.model.StudioMoreToolItem
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry
 import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
@@ -70,7 +67,7 @@ private fun localizedStudioPluginLabel(plugin: DeviceStudioPlugin): String = whe
 
 /**
  * Developer toolkit ("AppTrace Device Studio") launched from Settings.
- * Includes Logcat, Leaks, Profiler, Lifecycle, and Compose Recomposition tabs.
+ * Renders all discovered tabs directly in the bottom navigation bar without overflow sheets.
  */
 @Composable
 fun DeviceStudioScreen(
@@ -123,14 +120,6 @@ fun DeviceStudioScreen(
     var studioSearchQuery by rememberSaveable(selectedKey) { mutableStateOf(value = "") }
     var screensSearchToggleCount by remember(key1 = selectedKey) { mutableIntStateOf(value = 0) }
     var clearTrigger by remember(key1 = selectedKey) { mutableIntStateOf(value = 0) }
-    var showMoreSheet by remember { mutableStateOf(value = false) }
-    val primaryPlugins = remember(key1 = discoveredPlugins) {
-        if (discoveredPlugins.size <= 5) discoveredPlugins else discoveredPlugins.take(n = 4)
-    }
-    val overflowPlugins = remember(key1 = discoveredPlugins) {
-        if (discoveredPlugins.size <= 5) emptyList() else discoveredPlugins.drop(n = 4)
-    }
-    val isOverflowSelected = overflowPlugins.any { it.key == selectedKey }
     val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -147,9 +136,7 @@ fun DeviceStudioScreen(
         if (key != null && visitId != null) {
             val plugin = discoveredPlugins.firstOrNull { it.key == key }
             val summary = plugin?.onVisitEnded(visitId).orEmpty()
-            if (plugin is ScreensStudioPlugin) {
-                // The composite plugin finalizes its currently visible child tool.
-            } else {
+            if (plugin !is ScreensStudioPlugin) {
                 DeviceStudioVisitManager.finish(key, visitId, summary)
             }
             activePluginKey = null
@@ -175,7 +162,6 @@ fun DeviceStudioScreen(
         }
         if (nextPlugin != null) {
             if (nextPlugin is ScreensStudioPlugin) {
-                // Its nested Lifecycle/Compose pager owns the two individual visits.
                 nextPlugin.onVisitStarted(activeVisitId ?: "screens")
                 activePluginKey = selectedKey
                 activeVisitId = "screens"
@@ -264,7 +250,7 @@ fun DeviceStudioScreen(
                 ) {
                     HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        primaryPlugins.forEach { plugin ->
+                        discoveredPlugins.forEach { plugin ->
                             StudioBottomNavItem(
                                 label = localizedStudioPluginLabel(plugin = plugin),
                                 icon = plugin.icon,
@@ -273,19 +259,6 @@ fun DeviceStudioScreen(
                                 onClick = {
                                     dismissKeyboard()
                                     selectedKey = plugin.key
-                                },
-                                modifier = Modifier.weight(weight = 1f),
-                            )
-                        }
-                        if (overflowPlugins.isNotEmpty()) {
-                            StudioBottomNavItem(
-                                label = stringResource(id = R.string.apptrace_studio_tab_more),
-                                icon = Icons.Rounded.MoreHoriz,
-                                selected = isOverflowSelected,
-                                palette = palette,
-                                onClick = {
-                                    dismissKeyboard()
-                                    showMoreSheet = true
                                 },
                                 modifier = Modifier.weight(weight = 1f),
                             )
@@ -325,7 +298,7 @@ fun DeviceStudioScreen(
                 }
             } else {
                 StudioModulesPanel(
-                    knownSpecs = DeviceStudioRegistry.knownModules,
+                    knownSpecs = DeviceStudioRegistry.knownDeviceModules,
                     installedPlugins = discoveredPlugins,
                     disabledKeys = emptySet(),
                     palette = palette,
@@ -344,30 +317,6 @@ fun DeviceStudioScreen(
                 )
             }
         }
-        if (showMoreSheet && overflowPlugins.isNotEmpty()) {
-            val moduleSpecs = remember {
-                DeviceStudioRegistry.knownModules.associateBy { it.key }
-            }
-            StudioMoreToolsSheet(
-                title = stringResource(id = R.string.apptrace_studio_tab_more),
-                items = overflowPlugins.map { plugin ->
-                    StudioMoreToolItem(
-                        key = plugin.key,
-                        label = localizedStudioPluginLabel(plugin = plugin),
-                        description = moduleSpecs[plugin.key]?.description.orEmpty(),
-                        icon = plugin.icon,
-                        selected = plugin.key == selectedKey,
-                    )
-                },
-                palette = palette,
-                onSelect = { key ->
-                    showMoreSheet = false
-                    dismissKeyboard()
-                    selectedKey = key
-                },
-                onDismissRequest = { showMoreSheet = false },
-            )
-        }
     }
 }
 
@@ -376,7 +325,7 @@ fun DeviceStudioScreen(
 private fun DeviceStudioLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
         StudioModulesPanel(
-            knownSpecs = DeviceStudioRegistry.knownModules,
+            knownSpecs = DeviceStudioRegistry.knownDeviceModules,
             installedPlugins = emptyList(),
             disabledKeys = emptySet(),
             palette = LocalAppTracePalette.current,
@@ -392,7 +341,7 @@ private fun DeviceStudioLightPreview() {
 private fun DeviceStudioDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         StudioModulesPanel(
-            knownSpecs = DeviceStudioRegistry.knownModules,
+            knownSpecs = DeviceStudioRegistry.knownDeviceModules,
             installedPlugins = emptyList(),
             disabledKeys = emptySet(),
             palette = LocalAppTracePalette.current,

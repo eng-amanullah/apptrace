@@ -24,6 +24,7 @@ import com.apptrace.feature.webview.contract.WebViewToolkitEvent
 fun WebViewToolkitScreen(
     palette: AppTracePalette,
     onIntent: (intent: InspectorIntent) -> Unit,
+    searchQuery: String = "",
     viewModel: WebViewToolkitViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -44,7 +45,9 @@ fun WebViewToolkitScreen(
     WebViewToolkitContent(
         state = state,
         palette = palette,
+        searchQuery = searchQuery,
         onEvent = { event -> viewModel.onEvent(event = event, context = context) },
+        onIntent = onIntent,
     )
 
     if (state.showMockStudioModal) {

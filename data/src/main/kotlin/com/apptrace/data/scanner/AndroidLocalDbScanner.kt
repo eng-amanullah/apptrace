@@ -35,7 +35,7 @@ class AndroidLocalDbScanner(
         val dbNames = runCatching { appContext.databaseList() }.getOrNull() ?: return emptyList()
 
         for (dbName in dbNames.sorted()) {
-            if (isSqliteSidecar(dbName)) continue
+            if (isSqliteSidecar(dbName) || isAppTraceInternalDb(dbName)) continue
             val dbFile = appContext.getDatabasePath(dbName)
             if (!dbFile.exists() || !dbFile.canRead()) continue
 
@@ -173,6 +173,11 @@ class AndroidLocalDbScanner(
     private fun isSqliteSidecar(name: String): Boolean =
         name.endsWith("-wal") || name.endsWith("-shm") || name.endsWith("-journal")
 
+    private fun isAppTraceInternalDb(name: String): Boolean {
+        val lower = name.lowercase(java.util.Locale.US)
+        return lower.contains("curl") || lower.startsWith("apptrace_") || lower.contains("apptrace_curl")
+    }
+
     private fun isSensitiveName(name: String): Boolean {
         val lower = name.lowercase(java.util.Locale.US)
         return lower.contains("secure") ||
@@ -194,7 +199,7 @@ class AndroidLocalDbScanner(
         private const val TAG = "AppTraceDbScanner"
         private const val ROOM_MASTER_TABLE = "room_master_table"
         const val DEFAULT_MAX_ROWS_PER_TABLE = 100
-        val DEFAULT_EXCLUDED_PREFS = setOf("apptrace_settings", "apptrace_seen_items")
+        val DEFAULT_EXCLUDED_PREFS = setOf("apptrace_settings", "apptrace_seen_items", "apptrace_curls", "apptrace_curl_history")
         private val IGNORED_TABLES = setOf(
             "android_metadata",
             "sqlite_sequence",

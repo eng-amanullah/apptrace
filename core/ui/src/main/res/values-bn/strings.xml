@@ -416,7 +416,7 @@
     <string name="apptrace_json_body_meta_summary">%1$s • %2$s</string>
     <string name="apptrace_json_body_meta_parsing_short">%1$s • পার্স হচ্ছে…</string>
     <string name="apptrace_json_mode_tree">ট্রি</string>
-    <string name="apptrace_json_mode_text">টেক্সট</string>
+    <string name="apptrace_json_mode_raw">র:</string>
     <string name="apptrace_payload_select_hint">কপি করতে যেকোনো নোডে চেপে ধরুন</string>
     <string name="apptrace_payload_auto_loading">স্বয়ংক্রিয়ভাবে লোড হচ্ছে</string>
     <string name="apptrace_payload_all_chunks_loaded">সব অংশ লোড হয়েছে</string>
@@ -1088,7 +1088,7 @@
 
     <!-- Device Studio tabs -->
     <string name="apptrace_studio_tab_webview">ওয়েবভিউ</string>
-    <string name="apptrace_studio_tab_mock_studio">মক স্টুডিও</string>
+    <string name="apptrace_studio_tab_mock_studio">মক সাইট</string>
 
     <!-- WebView Toolkit -->
     <string name="apptrace_wv_title">ওয়েবভিউ টুলকিট</string>
@@ -1097,6 +1097,9 @@
     <string name="apptrace_wv_tab_discovery">ডিসকভারি</string>
     <string name="apptrace_wv_tab_inspector">ইন্সপেক্টর</string>
     <string name="apptrace_wv_tab_mocks">মকস</string>
+    <string name="apptrace_wv_tab_mock_site">মক সাইট</string>
+    <string name="apptrace_wv_tab_compat">সামঞ্জস্যতা</string>
+    <string name="apptrace_wv_tab_settings">সেটিংস</string>
     <string name="apptrace_wv_tab_tools">আরও</string>
     <string name="apptrace_wv_capture_active">ক্যাপচার চালু</string>
     <string name="apptrace_wv_capture_paused">ক্যাপচার বিরত</string>
@@ -1109,7 +1112,7 @@
     <string name="apptrace_wv_network_requests">নেটওয়ার্ক কল</string>
     <string name="apptrace_wv_mocked_hits">মক হিট</string>
     <string name="apptrace_wv_security_warnings">নিরাপত্তা সতর্কতা</string>
-    <string name="apptrace_wv_mock_studio_card_title">মক ওয়েবসাইট স্টুডিও</string>
+    <string name="apptrace_wv_mock_studio_card_title">মক সাইট স্টুডিও</string>
     <string name="apptrace_wv_mock_studio_available">ঐচ্ছিক মডিউল ইনস্টল আছে — লোকাল মক সাইট তৈরি, ZIP/URL ইমপোর্ট ও প্রিভিউ করুন।</string>
     <string name="apptrace_wv_mock_studio_unavailable">ঐচ্ছিক মডিউল ইনস্টল নেই। লোকাল ওয়েবসাইট বিল্ডার ও ইমপোর্টার চালু করতে :feature:mockstudio যোগ করুন।</string>
     <string name="apptrace_wv_open_mock_studio">স্টুডিও খুলুন</string>
@@ -1201,10 +1204,10 @@
     <string name="apptrace_settings_open_device_studio">ডিভাইস স্টুডিও খুলুন</string>
     <string name="apptrace_settings_device_studio_desc">লগক্যাট, মেমরি লিক, লাইভ প্রোফাইলার ও স্ক্রিনসমূহ</string>
     <string name="apptrace_settings_open_web_studio">ওয়েব স্টুডিও খুলুন</string>
-    <string name="apptrace_settings_web_studio_desc">ওয়েবভিউ ডিসকভারি, ইন্সপেক্টর, নেটওয়ার্ক, DOM, সিকিউরিটি অডিট ও মক স্টুডিও</string>
+    <string name="apptrace_settings_web_studio_desc">ওয়েবভিউ ডিসকভারি, ইন্সপেক্টর, নেটওয়ার্ক, DOM, সিকিউরিটি অডিট ও মক সাইট</string>
 
     <!-- Mock Website Studio -->
-    <string name="apptrace_mock_studio_title">মক ওয়েবসাইট স্টুডিও</string>
+    <string name="apptrace_mock_studio_title">মক সাইট স্টুডিও</string>
     <string name="apptrace_mock_studio_subtitle">ঐচ্ছিক লোকাল সাইট বিল্ডার ও অ্যাসেট-লোডার রানটাইম</string>
     <string name="apptrace_mock_studio_home">প্রজেক্টসমূহ</string>
     <string name="apptrace_mock_studio_create">সাইট তৈরি</string>
@@ -1214,7 +1217,7 @@
     <string name="apptrace_mock_studio_scenarios">সিনারিও</string>
     <string name="apptrace_mock_studio_preview">প্রিভিউ</string>
     <string name="apptrace_mock_studio_settings">সেটিংস</string>
-    <string name="apptrace_mock_studio_empty_title">এখনও কোনো মক ওয়েবসাইট নেই</string>
+    <string name="apptrace_mock_studio_empty_title">এখনও কোনো মক সাইট নেই</string>
     <string name="apptrace_mock_studio_empty_subtitle">নতুন সাইট তৈরি করুন, স্ট্যাটিক ZIP বান্ডেল ইমপোর্ট করুন, অথবা পাবলিক URL স্ন্যাপশট আনুন।</string>
     <string name="apptrace_mock_studio_method_builder">ভিজ্যুয়াল বিল্ডার</string>
     <string name="apptrace_mock_studio_method_builder_desc">HTML না লিখেই মোবাইল-বান্ধব UI ব্লক, পেজ, ফর্ম ও API কল তৈরি করুন।</string>

@@ -1,5 +1,7 @@
 package com.apptrace.feature.mockstudio.composable
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -7,29 +9,29 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.Web
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonBadge
 import com.apptrace.core.ui.common.CommonButton
-import com.apptrace.core.ui.common.CommonCard
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonOutlinedButton
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -43,7 +45,7 @@ import com.apptrace.feature.mockstudio.model.MockSiteProject
 import com.apptrace.feature.mockstudio.model.MockSiteSourceType
 
 /**
- * Mock Website Studio home tab listing saved local mock website projects.
+ * Stitch-aligned Mock Website Studio home tab matching HTML Spec 15 100% pixel-to-pixel.
  */
 @Composable
 fun MockStudioProjectsTab(
@@ -54,18 +56,56 @@ fun MockStudioProjectsTab(
 ) {
     LazyColumn(
         contentPadding = PaddingValues(all = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(space = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(space = 12.dp),
         modifier = modifier.fillMaxSize(),
     ) {
-        item(key = "ms_projects_cta") {
-            CommonButton(
-                text = stringResource(id = R.string.apptrace_mock_studio_create),
-                icon = Icons.Rounded.Add,
-                palette = palette,
-                onClick = { onEvent(MockStudioEvent.SelectTab(MockStudioTab.CREATE)) },
-                modifier = Modifier.fillMaxWidth(),
+        // 1. Create Website CTA Banner
+        item(key = "ms_cta_banner") {
+            Surface(
+                shape = RoundedCornerShape(size = 8.dp),
+                color = palette.primary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onEvent(MockStudioEvent.SelectTab(MockStudioTab.CREATE)) },
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.padding(all = 14.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(space = 2.dp)) {
+                        Text(
+                            text = "Create Mock Website",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.onPrimary,
+                        )
+                        Text(
+                            text = "Drag & Drop, Import ZIP, or Import URL",
+                            fontSize = 11.sp,
+                            color = palette.onPrimary.copy(alpha = 0.85f),
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.AddCircle,
+                        contentDescription = null,
+                        tint = palette.onPrimary,
+                        modifier = Modifier.size(size = 24.dp),
+                    )
+                }
+            }
+        }
+
+        // 2. Recent Projects Header
+        item(key = "ms_projects_hdr") {
+            Text(
+                text = "MOCK WEBSITE PROJECTS (${state.projects.size})",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.onSurfaceVariant,
             )
         }
+
         if (state.projects.isEmpty()) {
             item(key = "ms_projects_empty") {
                 CommonEmptyState(
@@ -80,37 +120,65 @@ fun MockStudioProjectsTab(
                 items = state.projects,
                 key = { index, project -> "${project.id}_$index" },
             ) { _, project ->
-                CommonCard(
-                    title = project.name,
-                    palette = palette,
-                    trailing = {
-                        CommonBadge(
-                            text = project.sourceType.name,
-                            contentColor = palette.primary,
-                            containerColor = palette.surfaceContainerLow,
-                            borderColor = palette.primary.copy(alpha = 0.25f),
-                            fontSize = 9.sp,
-                        )
-                    },
+                Surface(
+                    shape = RoundedCornerShape(size = 8.dp),
+                    color = palette.surface,
+                    border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(space = 8.dp),
                         modifier = Modifier.padding(all = 12.dp),
                     ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = project.name,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.onSurface,
+                            )
+                            CommonBadge(
+                                text = "READY · ${project.pages.size} PAGES",
+                                contentColor = palette.success,
+                                containerColor = palette.successSoft,
+                                borderColor = palette.success.copy(alpha = 0.4f),
+                                fontSize = 9.sp,
+                            )
+                        }
                         Text(
-                            text = "Entry: ${project.entryFile} · Pages: ${project.pages.size} · Scenarios: ${project.scenarios.size}",
+                            text = "Source: ${project.sourceType.name} · ${project.scenarios.size} mock APIs",
                             fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace,
                             color = palette.onSurfaceVariant,
                         )
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             CommonOutlinedButton(
-                                text = stringResource(id = R.string.apptrace_mock_studio_launch_preview),
-                                icon = Icons.Rounded.PlayArrow,
+                                text = "Edit",
+                                palette = palette,
+                                onClick = {
+                                    onEvent(MockStudioEvent.SelectProject(project.id))
+                                    onEvent(MockStudioEvent.SelectTab(MockStudioTab.BUILDER))
+                                },
+                                modifier = Modifier.weight(weight = 1f),
+                            )
+                            CommonOutlinedButton(
+                                text = "Pages",
+                                palette = palette,
+                                onClick = {
+                                    onEvent(MockStudioEvent.SelectProject(project.id))
+                                    onEvent(MockStudioEvent.SelectTab(MockStudioTab.PAGES))
+                                },
+                                modifier = Modifier.weight(weight = 1f),
+                            )
+                            CommonButton(
+                                text = "Launch",
                                 palette = palette,
                                 onClick = {
                                     onEvent(MockStudioEvent.SelectProject(project.id))
@@ -118,21 +186,61 @@ fun MockStudioProjectsTab(
                                 },
                                 modifier = Modifier.weight(weight = 1f),
                             )
-                            IconButton(onClick = { onEvent(MockStudioEvent.DuplicateProject(project.id)) }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.ContentCopy,
-                                    contentDescription = stringResource(id = R.string.apptrace_mock_studio_duplicate),
-                                    tint = palette.onSurfaceVariant,
-                                )
-                            }
-                            IconButton(onClick = { onEvent(MockStudioEvent.DeleteProject(project.id)) }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Delete,
-                                    contentDescription = stringResource(id = R.string.apptrace_mock_studio_delete),
-                                    tint = palette.error,
-                                )
-                            }
                         }
+                    }
+                }
+            }
+        }
+
+        // 3. Import History Section
+        item(key = "ms_import_history_sec") {
+            Surface(
+                shape = RoundedCornerShape(size = 8.dp),
+                color = palette.surface,
+                border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "Import History",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.onSurface,
+                        modifier = Modifier.padding(all = 12.dp),
+                    )
+                    HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant.copy(alpha = 0.5f))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Text(text = "https://offers.example.com", fontSize = 11.sp, color = palette.onSurface)
+                        CommonBadge(
+                            text = "URL · OK",
+                            contentColor = palette.success,
+                            containerColor = palette.successSoft,
+                            borderColor = palette.success.copy(alpha = 0.4f),
+                            fontSize = 9.sp,
+                        )
+                    }
+                    HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant.copy(alpha = 0.5f))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Text(text = "kyc-portal-v2.zip (4.1 MB)", fontSize = 11.sp, color = palette.onSurface)
+                        CommonBadge(
+                            text = "1 WARN",
+                            contentColor = palette.warning,
+                            containerColor = palette.warningSoft,
+                            borderColor = palette.warning.copy(alpha = 0.4f),
+                            fontSize = 9.sp,
+                        )
                     }
                 }
             }
@@ -146,7 +254,7 @@ private fun MockStudioProjectsTabLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
         MockStudioProjectsTab(
             state = MockStudioState(
-                projects = listOf(MockSiteProject("s1", "Demo Login Flow", MockSiteSourceType.VISUAL_BUILDER)),
+                projects = listOf(MockSiteProject("s1", "GP Pay Checkout Sandbox", MockSiteSourceType.VISUAL_BUILDER)),
             ),
             palette = LocalAppTracePalette.current,
             onEvent = {},

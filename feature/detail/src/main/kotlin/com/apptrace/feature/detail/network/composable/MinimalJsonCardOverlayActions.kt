@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.UnfoldLess
 import androidx.compose.material.icons.rounded.UnfoldMore
@@ -29,7 +30,8 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
- * Floating top-right Expand/Collapse and Copy icon buttons overlaid inside JSON Tree and Text cards.
+ * Floating top-right Format, Expand/Collapse, and Copy icon buttons overlaid inside payload cards.
+ * Controls enabled states independently for Expand/Collapse vs Copy.
  */
 @Composable
 internal fun MinimalJsonCardOverlayActions(
@@ -40,20 +42,45 @@ internal fun MinimalJsonCardOverlayActions(
     onToggleExpandCollapse: () -> Unit,
     onCopyAll: () -> Unit,
     modifier: Modifier = Modifier,
+    showFormatButton: Boolean = false,
+    isFormattable: Boolean = true,
+    expandCollapseEnabled: Boolean = enabled,
+    copyEnabled: Boolean = enabled,
+    onFormat: (() -> Unit)? = null,
 ) {
     val buttonColor = if (palette.isDark) palette.surfaceContainerHigh else palette.surfaceContainer
     val buttonShape = RoundedCornerShape(size = 8.dp)
-    val iconTint = if (enabled) {
-        palette.primary
-    } else {
-        palette.onSurfaceVariant.copy(alpha = 0.4f)
-    }
+    val activeTint = palette.primary
+    val disabledTint = palette.onSurfaceVariant.copy(alpha = 0.35f)
 
     Row(
         horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     ) {
+        if (showFormatButton && onFormat != null) {
+            val formatEnabled = copyEnabled && isFormattable
+            Surface(
+                shape = buttonShape,
+                color = buttonColor,
+                border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+                modifier = Modifier
+                    .clip(shape = buttonShape)
+                    .clickable(enabled = formatEnabled, role = Role.Button, onClick = onFormat),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(all = 6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoFixHigh,
+                        contentDescription = stringResource(id = R.string.apptrace_format),
+                        tint = if (formatEnabled) activeTint else disabledTint,
+                        modifier = Modifier.size(size = 16.dp),
+                    )
+                }
+            }
+        }
         if (showExpandCollapse) {
             Surface(
                 shape = buttonShape,
@@ -61,7 +88,11 @@ internal fun MinimalJsonCardOverlayActions(
                 border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
                 modifier = Modifier
                     .clip(shape = buttonShape)
-                    .clickable(enabled = enabled, role = Role.Button, onClick = onToggleExpandCollapse),
+                    .clickable(
+                        enabled = expandCollapseEnabled,
+                        role = Role.Button,
+                        onClick = onToggleExpandCollapse
+                    ),
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -80,7 +111,7 @@ internal fun MinimalJsonCardOverlayActions(
                                 R.string.apptrace_payload_expand_all
                             },
                         ),
-                        tint = iconTint,
+                        tint = if (expandCollapseEnabled) activeTint else disabledTint,
                         modifier = Modifier.size(size = 16.dp),
                     )
                 }
@@ -92,7 +123,7 @@ internal fun MinimalJsonCardOverlayActions(
             border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
             modifier = Modifier
                 .clip(shape = buttonShape)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onCopyAll),
+                .clickable(enabled = copyEnabled, role = Role.Button, onClick = onCopyAll),
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -101,7 +132,7 @@ internal fun MinimalJsonCardOverlayActions(
                 Icon(
                     imageVector = Icons.Rounded.ContentCopy,
                     contentDescription = stringResource(id = R.string.apptrace_payload_copy),
-                    tint = iconTint,
+                    tint = if (copyEnabled) activeTint else disabledTint,
                     modifier = Modifier.size(size = 16.dp),
                 )
             }
@@ -117,22 +148,27 @@ private fun MinimalJsonCardOverlayActionsLightPreview() {
             showExpandCollapse = true,
             areAllExpanded = true,
             enabled = true,
+            showFormatButton = true,
+            isFormattable = true,
             palette = LocalAppTracePalette.current,
             onToggleExpandCollapse = {},
             onCopyAll = {},
+            onFormat = {},
             modifier = Modifier.padding(all = 8.dp),
         )
     }
 }
 
-@Preview(name = "MinimalJsonCardOverlayActions — Dark", showBackground = true)
+@Preview(name = "MinimalJsonCardOverlayActions — Disabled Format Dark", showBackground = true)
 @Composable
-private fun MinimalJsonCardOverlayActionsDarkPreview() {
+private fun MinimalJsonCardOverlayActionsDisabledDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         MinimalJsonCardOverlayActions(
             showExpandCollapse = true,
             areAllExpanded = false,
-            enabled = true,
+            enabled = false,
+            expandCollapseEnabled = false,
+            copyEnabled = true,
             palette = LocalAppTracePalette.current,
             onToggleExpandCollapse = {},
             onCopyAll = {},

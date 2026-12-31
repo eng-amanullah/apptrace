@@ -18,6 +18,7 @@ class WebViewToolkitPlugin : DeviceStudioPlugin {
     override val description: String = "WebView discovery, console, network, DOM, storage, security, JS bridge, and automation."
     override val icon: ImageVector = Icons.Rounded.Public
     override val artifactId: String = "feature-webview"
+    override val supportsSearch: Boolean = true
 
     @Composable
     override fun Content(
@@ -25,5 +26,21 @@ class WebViewToolkitPlugin : DeviceStudioPlugin {
         onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         WebViewToolkitScreen(palette = palette, onIntent = onIntent)
+    }
+
+    @Composable
+    override fun ContentWithSearchQuery(
+        palette: AppTracePalette,
+        searchVisible: Boolean,
+        searchQuery: String,
+        onSearchQueryChanged: (String) -> Unit,
+        clearTrigger: Int,
+        onIntent: (intent: InspectorIntent) -> Unit,
+    ) {
+        WebViewToolkitScreen(
+            palette = palette,
+            searchQuery = searchQuery,
+            onIntent = onIntent,
+        )
     }
 }

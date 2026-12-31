@@ -78,15 +78,22 @@ fun CommonChunkedRawTextViewer(
     listState: LazyListState = rememberLazyListState(),
     showScrollbar: Boolean = true,
 ) {
-    val isPaginated = displayText.length > rawVisibleCharCount
+    val formattedText = remember(displayText) {
+        if (displayText.trimStart().startsWith("<")) {
+            com.apptrace.core.format.XmlHtmlFormatter.format(displayText)
+        } else {
+            displayText
+        }
+    }
+    val isPaginated = formattedText.length > rawVisibleCharCount
     LaunchedEffect(
-        key1 = displayText.length,
+        key1 = formattedText.length,
         key2 = rawVisibleCharCount,
         key3 = isPaginated,
     ) {
-        if (isPaginated && displayText.isNotEmpty()) {
+        if (isPaginated && formattedText.isNotEmpty()) {
             val actualShown =
-                ((rawVisibleCharCount.toDouble() / displayText.length) * rawBodyLength)
+                ((rawVisibleCharCount.toDouble() / formattedText.length) * rawBodyLength)
                     .toInt()
                     .coerceIn(minimumValue = 0, maximumValue = rawBodyLength)
             onRawPaginationChange?.invoke(actualShown, rawBodyLength)
@@ -94,8 +101,8 @@ fun CommonChunkedRawTextViewer(
             onRawPaginationChange?.invoke(0, 0)
         }
     }
-    val displayKey = remember(key1 = displayText.length, key2 = displayText.take(n = 32), key3 = displayText.takeLast(n = 32)) {
-        jsonCacheKeyFor(raw = displayText)
+    val displayKey = remember(key1 = formattedText.length, key2 = formattedText.take(n = 32), key3 = formattedText.takeLast(n = 32)) {
+        jsonCacheKeyFor(raw = formattedText)
     }
     val visibleText = remember(
         key1 = displayKey,
@@ -103,9 +110,9 @@ fun CommonChunkedRawTextViewer(
         key3 = isPaginated,
     ) {
         if (isPaginated) {
-            displayText.substring(startIndex = 0, endIndex = rawVisibleCharCount)
+            formattedText.substring(startIndex = 0, endIndex = rawVisibleCharCount)
         } else {
-            displayText
+            formattedText
         }
     }
     val isSyncChunk = visibleText.length <= AppTraceConstants.RAW_BODY_CHUNK_SYNC_LIMIT_CHARS
@@ -194,7 +201,7 @@ fun CommonChunkedRawTextViewer(
             CommonTrackedSelectionContainer(modifier = Modifier.fillMaxWidth()) { _, _ ->
                 LazyColumn(
                     state = listState,
-                    contentPadding = PaddingValues(all = 12.dp),
+                    contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp, start = 12.dp, end = 48.dp),
                     modifier = (if (fillAvailableHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
                         .then(
                             other = if (showScrollbar) {

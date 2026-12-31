@@ -88,6 +88,8 @@ class AppTraceNotificationService(
     private var isRefreshingBubbleForResize = false
     private var resizeBubbleJob: Job? = null
     private var bubbleShortcutRegistered = false
+    private var lastBubbleActionKey: String? = null
+    private var lastBubbleTimestampMs: Long = 0L
     private val _isBubbleShowing = MutableStateFlow(value = false)
     override val isBubbleShowing: StateFlow<Boolean> = _isBubbleShowing.asStateFlow()
 
@@ -95,6 +97,8 @@ class AppTraceNotificationService(
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 ACTION_CLEAR -> {
+                    lastBubbleActionKey = null
+                    lastBubbleTimestampMs = 0L
                     logRepository.clear()
                     eventRepository.clear()
                     cancelSummaryOnly()
@@ -102,6 +106,8 @@ class AppTraceNotificationService(
                 ACTION_BUBBLE_DISMISSED -> {
                     isBubbleExpanded = false
                     pendingBubbleRefresh = false
+                    lastBubbleActionKey = null
+                    lastBubbleTimestampMs = 0L
                     _isBubbleShowing.value = false
                 }
                 ACTION_BUBBLE_EXPANDED -> {
@@ -113,7 +119,7 @@ class AppTraceNotificationService(
                     isBubbleExpanded = false
                     if (pendingBubbleRefresh && settingsRepository.settings.value.floatingBubbleEnabled) {
                         pendingBubbleRefresh = false
-                        showBubble(autoExpand = false)
+                        postBubble(autoExpand = false, allowPeek = false)
                     }
                 }
             }
@@ -168,7 +174,7 @@ class AppTraceNotificationService(
                                             .cancel(BUBBLE_NOTIFICATION_ID)
                                         delay(timeMillis = BUBBLE_RESIZE_REOPEN_DELAY_MS)
                                         if (settingsRepository.settings.value.floatingBubbleEnabled) {
-                                            showBubble(autoExpand = true)
+                                            postBubble(autoExpand = true, allowPeek = false)
                                         }
                                     } finally {
                                         isRefreshingBubbleForResize = false
@@ -239,7 +245,7 @@ class AppTraceNotificationService(
             showSummary(logs, events)
         }
         if (settings.floatingBubbleEnabled && _isBubbleShowing.value) {
-            showBubble(autoExpand = false)
+            postBubble(autoExpand = false, allowPeek = false)
         }
     }
 
@@ -392,7 +398,11 @@ class AppTraceNotificationService(
     }
 
     @SuppressLint("MissingPermission")
-    override fun showBubble(autoExpand: Boolean): Boolean {
+    override fun showBubble(autoExpand: Boolean): Boolean =
+        postBubble(autoExpand = autoExpand, allowPeek = true)
+
+    @SuppressLint("MissingPermission")
+    private fun postBubble(autoExpand: Boolean, allowPeek: Boolean): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !hasNotificationPermission()) {
             Log.w(TAG, "Bubbles unavailable (requires API 30+ and POST_NOTIFICATIONS).")
             return false
@@ -479,14 +489,43 @@ class AppTraceNotificationService(
         // on rapid identical hits).
         updateBubbleShortcut(icon = icon)
 
-        val (peekTitle, peekSubtitle) = buildBubblePeekLines(
-            logs = logs,
-            events = events,
-            fallbackTitle = summary,
-            appearance = appearance,
-            isDarkMode = isDarkMode,
+        val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        val canAutoBubble = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) &&
+            (manager?.bubblePreference == NotificationManager.BUBBLE_PREFERENCE_ALL)
+
+        val latestActionKey = latestBubbleActionKey(logs = logs, events = events)
+        val showPeek = shouldShowBubblePeek(
+            allowPeek = allowPeek,
+            latestActionKey = latestActionKey,
+            previousActionKey = lastBubbleActionKey,
         )
-        val now = System.currentTimeMillis()
+        if (showPeek) {
+            lastBubbleActionKey = latestActionKey
+            lastBubbleTimestampMs = System.currentTimeMillis()
+        } else if (latestActionKey == null) {
+            lastBubbleActionKey = null
+        }
+        val notificationTimestamp = if (lastBubbleTimestampMs > 0L) {
+            lastBubbleTimestampMs
+        } else {
+            System.currentTimeMillis().also { lastBubbleTimestampMs = it }
+        }
+
+        // Only populate BubbleFlyoutView text when a new action actually occurred;
+        // otherwise keep MessagingStyle empty when the OS suppresses the shade notification
+        // so closing/collapsing/refreshing the bubble never pops up left flyout text.
+        val suppressFlyout = !showPeek && canAutoBubble
+        val (peekTitle, peekSubtitle) = if (suppressFlyout) {
+            "" to ""
+        } else {
+            buildBubblePeekLines(
+                logs = logs,
+                events = events,
+                fallbackTitle = summary,
+                appearance = appearance,
+                isDarkMode = isDarkMode,
+            )
+        }
         // Map line 1 -> senderName (top slot) and line 2 -> message (bottom slot)
         // so SystemUI's BubbleFlyoutView renders zero blank header space above the endpoint.
         val bot = Person.Builder()
@@ -496,11 +535,7 @@ class AppTraceNotificationService(
             .build()
 
         val messagingStyle = NotificationCompat.MessagingStyle(bot)
-            .addMessage(peekSubtitle, now, bot)
-
-        val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-        val canAutoBubble = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) &&
-            (manager?.bubblePreference == NotificationManager.BUBBLE_PREFERENCE_ALL)
+            .addMessage(peekSubtitle, notificationTimestamp, bot)
 
         val desiredHeight = settingsRepository.settings.value.bubbleSize.heightDp
         val bubbleMetadata = NotificationCompat.BubbleMetadata.Builder(bubblePendingIntent, icon)
@@ -521,7 +556,7 @@ class AppTraceNotificationService(
             putInt("apptrace_api_count", apiCount)
             putInt("apptrace_event_count", eventCount)
             putInt("apptrace_issue_count", issueCount)
-            putLong("apptrace_update_ts", now)
+            putLong("apptrace_update_ts", notificationTimestamp)
         }
 
         val notification = NotificationCompat.Builder(appContext, BUBBLE_CHANNEL_ID)
@@ -530,7 +565,7 @@ class AppTraceNotificationService(
             .setContentTitle(appContext.getString(R.string.apptrace_notification_short_label))
             .setContentText(summary)
             .setNumber(totalCount)
-            .setWhen(now)
+            .setWhen(notificationTimestamp)
             .setShowWhen(true)
             .setExtras(countExtras)
             .setShortcutId(BUBBLE_SHORTCUT_ID)
@@ -551,6 +586,8 @@ class AppTraceNotificationService(
     }
 
     override fun dismissBubble() {
+        lastBubbleActionKey = null
+        lastBubbleTimestampMs = 0L
         _isBubbleShowing.value = false
         syncTaskRemovedService(enabled = false)
         runCatching {
@@ -996,6 +1033,8 @@ class AppTraceNotificationService(
     }
 
     override fun cancel() {
+        lastBubbleActionKey = null
+        lastBubbleTimestampMs = 0L
         _isBubbleShowing.value = false
         runCatching {
             val nm = NotificationManagerCompat.from(appContext)
@@ -1032,6 +1071,34 @@ class AppTraceNotificationService(
         const val EXTRA_FROM_BUBBLE = "apptrace_from_bubble"
         internal const val SUMMARY_NOTIFICATION_AUTO_CANCEL = false
         internal const val BUBBLE_PEEK_PREFIX = "● "
+
+        /**
+         * Returns a stable identity key for the latest captured network log or trace event,
+         * or `null` when no action has been recorded yet.
+         */
+        internal fun latestBubbleActionKey(
+            logs: List<NetworkLog>,
+            events: List<TraceEvent>,
+        ): String? {
+            val latestLog = logs.maxByOrNull { it.requestTimeMillis }
+            val latestEvent = events.maxByOrNull { it.timestampMillis }
+            val useEvent = latestEvent != null &&
+                (latestLog == null || latestEvent.timestampMillis >= latestLog.requestTimeMillis)
+            return when {
+                useEvent -> "event:${latestEvent.id}:${latestEvent.timestampMillis}"
+                latestLog != null -> "log:${latestLog.id}:${latestLog.statusCode}:${latestLog.requestTimeMillis}"
+                else -> null
+            }
+        }
+
+        /**
+         * Returns `true` only when [allowPeek] is enabled and a new non-null action arrived.
+         */
+        internal fun shouldShowBubblePeek(
+            allowPeek: Boolean,
+            latestActionKey: String?,
+            previousActionKey: String?,
+        ): Boolean = allowPeek && latestActionKey != null && latestActionKey != previousActionKey
 
         internal fun formatBubblePeekSubtitle(durationMs: Long?): String = if (durationMs != null) {
             "$BUBBLE_PEEK_PREFIX$durationMs ms • Tap to inspect"

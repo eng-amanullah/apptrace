@@ -1,6 +1,7 @@
 package com.apptrace.feature.webview.composable
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,43 +29,47 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
- * Compact KPI summary tile used on the WebView Toolkit Dashboard.
+ * Compact KPI summary tile matching Stitch HTML design specifications.
  */
 @Composable
 fun WebViewMetricCard(
     label: String,
     value: String,
-    icon: ImageVector,
     tint: Color,
     palette: AppTracePalette,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    icon: ImageVector? = null,
+    onClick: (() -> Unit)? = null,
 ) {
     Surface(
-        shape = RoundedCornerShape(size = 12.dp),
+        shape = RoundedCornerShape(size = 8.dp),
         color = palette.surface,
         border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
-        modifier = modifier,
+        modifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier,
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(space = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(space = 2.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(all = 12.dp),
+                .padding(all = 10.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.size(size = 16.dp),
-                )
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(size = 14.dp),
+                    )
+                }
                 Text(
                     text = label,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                     color = palette.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -74,24 +77,33 @@ fun WebViewMetricCard(
             }
             Text(
                 text = value,
-                fontSize = 22.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
-                color = palette.onSurface,
+                color = tint,
             )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    fontSize = 11.sp,
+                    color = palette.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
 
-@Preview(name = "WebViewMetricCard — Light", showBackground = true, widthDp = 180)
+@Preview(name = "WebViewMetricCard — Light", showBackground = true, widthDp = 120)
 @Composable
 private fun WebViewMetricCardLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
         val p = LocalAppTracePalette.current
         WebViewMetricCard(
-            label = "Active Sessions",
-            value = "3",
-            icon = Icons.Rounded.Public,
+            label = "Registered",
+            value = "4",
+            subtitle = "WebViews",
             tint = p.primary,
             palette = p,
             modifier = Modifier.padding(all = 8.dp),
@@ -99,15 +111,15 @@ private fun WebViewMetricCardLightPreview() {
     }
 }
 
-@Preview(name = "WebViewMetricCard — Dark", showBackground = true, widthDp = 180)
+@Preview(name = "WebViewMetricCard — Dark", showBackground = true, widthDp = 120)
 @Composable
 private fun WebViewMetricCardDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         val p = LocalAppTracePalette.current
         WebViewMetricCard(
-            label = "Active Sessions",
-            value = "3",
-            icon = Icons.Rounded.Public,
+            label = "Registered",
+            value = "4",
+            subtitle = "WebViews",
             tint = p.primary,
             palette = p,
             modifier = Modifier.padding(all = 8.dp),

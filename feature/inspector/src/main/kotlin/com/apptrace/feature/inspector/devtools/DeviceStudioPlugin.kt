@@ -158,8 +158,8 @@ object DeviceStudioRegistry {
         ),
         DeviceStudioModuleSpec(
             key = "mockstudio",
-            label = "Mock Studio",
-            description = "Optional local mock website builder, ZIP/URL importer, and asset-loader preview.",
+            label = "Mock Site",
+            description = "Optional local mock site builder, ZIP/URL importer, and asset-loader preview.",
             artifactId = "feature-mockstudio",
             pluginClassName = "com.apptrace.feature.mockstudio.MockWebsiteStudioPlugin",
         ),

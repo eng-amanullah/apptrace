@@ -84,7 +84,8 @@ class WebViewToolkitViewModelTest {
             ),
         )
 
-        assertEquals(WebViewMainTab.MOCKS, viewModel.state.value.selectedMainTab)
+        assertEquals(WebViewMainTab.TOOLS, viewModel.state.value.selectedMainTab)
+        assertEquals(WebViewToolSection.MOCKS, viewModel.state.value.selectedToolSection)
         assertTrue(viewModel.state.value.mockRules.any { it.pathPattern == "/v1/user" })
     }
 }

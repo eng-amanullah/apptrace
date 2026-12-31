@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.util.Locale
 
 /**
  * ViewModel holding category splitting, table selection, search filtering, and
@@ -42,10 +43,15 @@ class DatabaseViewModel : ViewModel() {
     }
 
     fun localDbTables(tables: List<DbTable>): List<DbTable> =
-        tables.filterNot { it.type in PREFERENCE_STORE_TYPES }
+        tables.filterNot { it.type in PREFERENCE_STORE_TYPES || isCurlTable(it) }
 
     fun preferenceTables(tables: List<DbTable>): List<DbTable> =
-        tables.filter { it.type in PREFERENCE_STORE_TYPES }
+        tables.filter { it.type in PREFERENCE_STORE_TYPES && !isCurlTable(it) }
+
+    private fun isCurlTable(table: DbTable): Boolean {
+        val name = table.name.lowercase(Locale.US)
+        return name.contains(other = "curl") || name.contains(other = "apptrace_curl")
+    }
 
     fun selectedTableIndex(
         isPreferenceTab: Boolean,

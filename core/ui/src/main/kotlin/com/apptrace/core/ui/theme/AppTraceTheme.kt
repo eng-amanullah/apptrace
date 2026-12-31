@@ -167,7 +167,11 @@ fun AppTraceTheme(
         )
     }
     CompositionLocalProvider(value = LocalAppTracePalette provides palette) {
-        MaterialTheme(colorScheme = colorScheme, content = content)
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = AppTraceTypography,
+            content = content,
+        )
     }
 }
 

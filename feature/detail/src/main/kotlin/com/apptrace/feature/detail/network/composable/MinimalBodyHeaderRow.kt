@@ -16,6 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.components.CommonJsonViewerMode
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -23,7 +24,7 @@ import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
  * Toolbar shown above a Request or Response payload card with size/count metadata,
- * long-press hint, and optional segmented `Tree | Text` mode toggle.
+ * long-press hint, and optional segmented `Tree | Text/HTML/XML/Raw | Table` mode toggle.
  */
 @Composable
 internal fun MinimalBodyHeaderRow(
@@ -32,8 +33,11 @@ internal fun MinimalBodyHeaderRow(
     palette: AppTracePalette,
     modifier: Modifier = Modifier,
     showJsonModeToggle: Boolean = false,
-    isTreeMode: Boolean = true,
-    onJsonModeChange: (isTree: Boolean) -> Unit = {},
+    selectedMode: CommonJsonViewerMode = CommonJsonViewerMode.TREE,
+    isJsonParsable: Boolean = true,
+    hasText: Boolean = true,
+    middleLabel: String = "Text",
+    onJsonModeChange: (CommonJsonViewerMode) -> Unit = {},
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
@@ -63,8 +67,11 @@ internal fun MinimalBodyHeaderRow(
 
         if (showJsonModeToggle) {
             MinimalJsonModeToggle(
-                isTreeMode = isTreeMode,
+                selectedMode = selectedMode,
                 palette = palette,
+                isJsonParsable = isJsonParsable,
+                hasText = hasText,
+                middleLabel = middleLabel,
                 onModeSelected = onJsonModeChange,
             )
         }
@@ -79,14 +86,14 @@ private fun MinimalBodyHeaderRowLightPreview() {
             summaryMeta = "284 kB • 42 objects",
             showSelectHint = true,
             showJsonModeToggle = true,
-            isTreeMode = true,
+            selectedMode = CommonJsonViewerMode.TABLE,
             palette = LocalAppTracePalette.current,
             modifier = Modifier.padding(vertical = 8.dp),
         )
     }
 }
 
-@Preview(name = "MinimalBodyHeaderRow — Text Dark", showBackground = true, widthDp = 390)
+@Preview(name = "MinimalBodyHeaderRow — Dark", showBackground = true, widthDp = 390)
 @Composable
 private fun MinimalBodyHeaderRowDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
@@ -94,7 +101,7 @@ private fun MinimalBodyHeaderRowDarkPreview() {
             summaryMeta = "10.00 MB • Parsing…",
             showSelectHint = true,
             showJsonModeToggle = true,
-            isTreeMode = false,
+            selectedMode = CommonJsonViewerMode.TABLE,
             palette = LocalAppTracePalette.current,
             modifier = Modifier.padding(vertical = 8.dp),
         )

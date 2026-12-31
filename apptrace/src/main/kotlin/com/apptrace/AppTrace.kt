@@ -727,15 +727,20 @@ object AppTrace {
         if (bubbleBackgroundCallbacks != null) return
         val app = application ?: (appContext as? Application) ?: return
         var startedActivities = 0
+        val bubbleActivityName = AppTraceBubbleActivity::class.java.name
         val callbacks = object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
             override fun onActivityStarted(activity: Activity) {
+                if (activity.javaClass.name == bubbleActivityName) return
                 startedActivities++
             }
 
             override fun onActivityResumed(activity: Activity) = Unit
             override fun onActivityPaused(activity: Activity) = Unit
             override fun onActivityStopped(activity: Activity) {
+                // Closing the embedded bubble outside the host app should not re-post the bubble
+                // (which otherwise triggers SystemUI's left flyout text with no new action).
+                if (activity.javaClass.name == bubbleActivityName) return
                 startedActivities = (startedActivities - 1).coerceAtLeast(0)
                 if (startedActivities > 0) return
                 val service = container.notificationService ?: return
