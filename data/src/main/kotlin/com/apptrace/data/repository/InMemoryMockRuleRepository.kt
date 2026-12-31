@@ -1,6 +1,7 @@
 package com.apptrace.data.repository
 
 import com.apptrace.domain.model.MockRule
+import com.apptrace.domain.model.MultipartPartMetadata
 import com.apptrace.domain.model.deduplicateMockRules
 import com.apptrace.domain.model.hasSameContentAs
 import com.apptrace.domain.repository.MockRuleRepository
@@ -114,7 +115,16 @@ class InMemoryMockRuleRepository(
     }
 
     override fun findMatch(method: String, url: String): MockRule? =
-        _rules.value.firstOrNull { it.matches(requestMethod = method, requestUrl = url) }
+        findMatch(method = method, url = url, multipartParts = emptyList())
+
+    override fun findMatch(
+        method: String,
+        url: String,
+        multipartParts: List<MultipartPartMetadata>,
+    ): MockRule? =
+        _rules.value
+            .filter { it.matches(requestMethod = method, requestUrl = url, multipartParts = multipartParts) }
+            .maxByOrNull { it.multipartSpecificity }
 
     override fun clear() {
         _rules.value = emptyList()

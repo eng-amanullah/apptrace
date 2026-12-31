@@ -13,7 +13,7 @@ import java.util.UUID
 object MockSiteBuilderEngine {
 
     fun defaultComponent(type: MockSiteComponentType): MockSiteComponent = when (type) {
-        MockSiteComponentType.HEADER -> MockSiteComponent(id = newId(), type = type, title = "AppTrace Demo Site", body = "Mocked local environment")
+        MockSiteComponentType.HEADER -> MockSiteComponent(id = newId(), type = type, title = "App Trace Demo Site", body = "Mocked local environment")
         MockSiteComponentType.HERO_SECTION -> MockSiteComponent(id = newId(), type = type, title = "Welcome to Mock Studio", body = "Build, inspect, and test WebView flows offline.", actionLabel = "Get Started")
         MockSiteComponentType.TEXT -> MockSiteComponent(id = newId(), type = type, title = "Section Copy", body = "Tap edit to customize this block.")
         MockSiteComponentType.BUTTON -> MockSiteComponent(id = newId(), type = type, title = "Continue", actionLabel = "Continue", actionTarget = "/next")

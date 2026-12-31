@@ -17,6 +17,8 @@ fun MockRule.hasSameContentAs(other: MockRule): Boolean {
     if (delayMs.coerceAtLeast(minimumValue = 0L) != other.delayMs.coerceAtLeast(minimumValue = 0L)) {
         return false
     }
+    if (responseBodyBase64 != other.responseBodyBase64) return false
+    if (!hasSameMultipartCriteriaAs(other = other)) return false
     if (!method.trim().equals(other = other.method.trim(), ignoreCase = true)) return false
     if (normalizeMockPath(pathPattern = pathPattern) != normalizeMockPath(pathPattern = other.pathPattern)) {
         return false

@@ -59,13 +59,13 @@ import com.apptrace.domain.repository.SettingsRepository
 import com.apptrace.domain.repository.TraceEventRepository
 import com.apptrace.domain.usecase.createInspectorUseCases
 import com.apptrace.feature.db.ui.DatabaseTab
-import com.apptrace.feature.db.ui.DbTableDetailScreen
-import com.apptrace.feature.db.ui.PreferenceValueDetailScreen
+import com.apptrace.feature.db.tabledetail.ui.DbTableDetailScreen
+import com.apptrace.feature.db.preferencedetail.ui.PreferenceValueDetailScreen
 import com.apptrace.feature.detail.event.ui.EventDetailScreen
 import com.apptrace.feature.detail.network.ui.NetworkDetailScreen
 import com.apptrace.feature.feed.ui.FeedTab
 import com.apptrace.feature.curl.navigation.CurlSavedRequestRoute
-import com.apptrace.feature.curl.ui.CurlSavedRequestDetailScreen
+import com.apptrace.feature.curl.detail.ui.CurlSavedRequestDetailScreen
 import com.apptrace.feature.inspector.AppTraceBubbleActivity
 import com.apptrace.feature.inspector.AppTraceInspectorActivity
 import com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker
@@ -73,8 +73,8 @@ import com.apptrace.feature.tools.devtools.BugSnapshotBuilder
 import com.apptrace.feature.recomposition.tracker.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorStore
-import com.apptrace.feature.inspector.ui.DeviceStudioScreen
-import com.apptrace.feature.inspector.ui.WebStudioScreen
+import com.apptrace.feature.inspector.devicestudio.ui.DeviceStudioScreen
+import com.apptrace.feature.inspector.webstudio.ui.WebStudioScreen
 import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
 import com.apptrace.feature.inspector.navigation.DbTableDetailRoute
 import com.apptrace.feature.inspector.navigation.PreferenceValueDetailRoute
@@ -85,7 +85,7 @@ import com.apptrace.feature.inspector.navigation.MockEditorRoute
 import com.apptrace.feature.inspector.navigation.NetworkDetailRoute
 import com.apptrace.feature.DefaultInspectorInterfacePlugin
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
-import com.apptrace.feature.mock.ui.MockRuleEditorScreen
+import com.apptrace.feature.mock.editor.ui.MockRuleEditorScreen
 import com.apptrace.feature.mock.ui.MocksTab
 import com.apptrace.feature.settings.ui.SettingsTab
 import kotlinx.coroutines.CoroutineScope

@@ -1,4 +1,4 @@
-package com.apptrace.feature.inspector.composable
+package com.apptrace.feature.inspector.devicestudio.composable
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable

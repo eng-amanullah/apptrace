@@ -85,7 +85,7 @@ class AppTraceWebViewClientDelegate(
                     isMainFrame = request.isForMainFrame,
                     isMocked = true,
                     matchedMockRuleId = mockMatch.rule.id,
-                    requestBodyNote = "Mocked via AppTrace (${mockMatch.outcome})",
+                    requestBodyNote = "Mocked via App Trace (${mockMatch.outcome})",
                     responseBodyPreview = mockMatch.resolvedBody.take(400),
                 ),
             )

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="apptrace_app_name">AppTrace</string>
+    <string name="apptrace_app_name">App Trace</string>
     <string name="apptrace_live">Live</string>
     <string name="apptrace_paused">Paused</string>
     <string name="apptrace_tab_feed">Activity</string>
@@ -20,7 +20,7 @@
     <string name="apptrace_new_rule">New Rule</string>
     <string name="apptrace_settings_theme">Theme &amp; Appearance</string>
     <string name="apptrace_settings_interface">Interface Style</string>
-    <string name="apptrace_interface_apptrace">AppTrace Modern</string>
+    <string name="apptrace_interface_apptrace">App Trace Modern</string>
     <string name="apptrace_interface_chucker_classic">Legacy Classic (unsupported)</string>
     <string name="apptrace_settings_language">Language</string>
     <string name="apptrace_language_english">English</string>
@@ -72,7 +72,7 @@
     <string name="apptrace_lock_timeout_30s">30s</string>
     <string name="apptrace_lock_timeout_2m">2m</string>
     <string name="apptrace_lock_timeout_5m">5m</string>
-    <string name="apptrace_lock_title">Unlock AppTrace</string>
+    <string name="apptrace_lock_title">Unlock App Trace</string>
     <string name="apptrace_lock_subtitle">Authenticate to continue.</string>
     <string name="apptrace_lock_action_unlock">Unlock with biometrics</string>
     <string name="apptrace_lock_not_available">Biometric unlock is unavailable on this device.</string>
@@ -201,9 +201,9 @@
     <string name="apptrace_settings_bubble_height">Bubble Height</string>
     <string name="apptrace_perm_overlay_sheet_subtitle">Required for Floating Bubble</string>
     <string name="apptrace_perm_overlay_why_title">Why it’s needed</string>
-    <string name="apptrace_perm_overlay_why_body">Display over other apps lets AppTrace keep its floating bubble accessible while you test any screen in your app.</string>
+    <string name="apptrace_perm_overlay_why_body">Display over other apps lets App Trace keep its floating bubble accessible while you test any screen in your app.</string>
     <string name="apptrace_perm_overlay_how_title">How to enable</string>
-    <string name="apptrace_perm_overlay_how_body">1. Tap Open Settings below\n2. Find this app in the list\n3. Turn on Allow display over other apps\n4. Return to AppTrace and enable the bubble</string>
+    <string name="apptrace_perm_overlay_how_body">1. Tap Open Settings below\n2. Find this app in the list\n3. Turn on Allow display over other apps\n4. Return to App Trace and enable the bubble</string>
     <string name="apptrace_perm_overlay_guidance_android11">Select %1$s from the app list and enable Allow display over other apps.</string>
     <string name="apptrace_perm_overlay_unavailable">Unable to open overlay permission settings on this device.</string>
     <string name="apptrace_action_export">Export</string>
@@ -267,8 +267,8 @@
     <string name="apptrace_seen">Seen</string>
     <string name="apptrace_unseen">Unseen</string>
     <string name="apptrace_sample_preference_content">Sample preference content</string>
-    <string name="apptrace_not_initialized">AppTrace is not initialized.\nCall AppTrace.init(context) in Application.onCreate().</string>
-    <string name="apptrace_notification_title_with_parts">AppTrace · %1$s</string>
+    <string name="apptrace_not_initialized">App Trace is not initialized.\nCall AppTrace.init(context) in Application.onCreate().</string>
+    <string name="apptrace_notification_title_with_parts">App Trace · %1$s</string>
     <string name="apptrace_notification_recording_http">Recording HTTP activity</string>
     <string name="apptrace_notification_status_pending">…</string>
     <string name="apptrace_notification_line_duration"> · %1$dms</string>
@@ -277,17 +277,17 @@
     <string name="apptrace_notification_tap_inspect">Tap to inspect network &amp; events</string>
     <string name="apptrace_notification_open">Open</string>
     <string name="apptrace_notification_clear">Clear</string>
-    <string name="apptrace_notification_short_label">AppTrace</string>
-    <string name="apptrace_notification_long_label">AppTrace Inspector</string>
-    <string name="apptrace_shortcut_short_label">Open AppTrace</string>
-    <string name="apptrace_shortcut_long_label">Open AppTrace</string>
-    <string name="apptrace_notification_channel_summary_name">AppTrace Inspector</string>
+    <string name="apptrace_notification_short_label">App Trace</string>
+    <string name="apptrace_notification_long_label">App Trace Inspector</string>
+    <string name="apptrace_shortcut_short_label">Open App Trace</string>
+    <string name="apptrace_shortcut_long_label">Open App Trace</string>
+    <string name="apptrace_notification_channel_summary_name">App Trace Inspector</string>
     <string name="apptrace_notification_channel_summary_description">Live HTTP traffic, crash, ANR, and event summary</string>
-    <string name="apptrace_notification_channel_bubble_name">AppTrace Bubble</string>
-    <string name="apptrace_notification_channel_bubble_description">Optional Messenger-style floating AppTrace bubble</string>
-    <string name="apptrace_sample_app_name">AppTrace Sample</string>
-    <string name="apptrace_sample_status_initial">Tap a button below to test AppTrace Android.</string>
-    <string name="apptrace_sample_title">AppTrace Android Demo</string>
+    <string name="apptrace_notification_channel_bubble_name">App Trace Bubble</string>
+    <string name="apptrace_notification_channel_bubble_description">Optional Messenger-style floating App Trace bubble</string>
+    <string name="apptrace_sample_app_name">App Trace</string>
+    <string name="apptrace_sample_status_initial">Tap a button below to test App Trace Android.</string>
+    <string name="apptrace_sample_title">App Trace Android Demo</string>
     <string name="apptrace_sample_mock_title">Mock /products/1</string>
     <string name="apptrace_sample_mock_subtitle">Intercept with fake JSON</string>
     <string name="apptrace_sample_status_calling">Calling dummyjson.com/products/1…</string>
@@ -340,7 +340,7 @@
     <string name="apptrace_studio_lifecycle_count">%1$d events</string>
     <string name="apptrace_studio_recomp_search_hint">Filter by composable name…</string>
     <string name="apptrace_studio_recomp_empty_title">No Composable Invocations Tracked</string>
-    <string name="apptrace_studio_recomp_empty_subtitle">Composable invocations and recomposition stability appear here automatically when using the AppTrace Gradle plugin.</string>
+    <string name="apptrace_studio_recomp_empty_subtitle">Composable invocations and recomposition stability appear here automatically when using the App Trace Gradle plugin.</string>
     <string name="apptrace_studio_recomp_clear_title">Clear composable invocations?</string>
     <string name="apptrace_studio_recomp_clear_message">This will reset execution and recomposition counts for all %1$d tracked composables.</string>
     <string name="apptrace_studio_recomp_tracked_count">%1$d composables tracked</string>
@@ -413,7 +413,7 @@
     <string name="apptrace_mock_collapse_group">Collapse endpoint mocks</string>
     <string name="apptrace_mock_expand_group">Expand endpoint mocks</string>
     <string name="apptrace_sec_screen_title">Security &amp; Permissions</string>
-    <string name="apptrace_sec_verify_title">Verify Identity to Open AppTrace</string>
+    <string name="apptrace_sec_verify_title">Verify Identity to Open App Trace</string>
     <string name="apptrace_sec_verify_subtitle">Use fingerprint or face unlock to inspect HTTP tokens, mocks, and local database rows.</string>
     <string name="apptrace_sec_relock_delay_hint">Re-lock delay: 1 min after background</string>
     <string name="apptrace_sec_unlock_biometric">Unlock with Fingerprint / Face</string>
@@ -547,11 +547,11 @@
     <string name="apptrace_leaks_search_empty_title">No matching leaks</string>
     <string name="apptrace_leaks_search_empty_subtitle">Try a different class name or reason.</string>
     <!-- Biometric Lock Gate (Dismissed) -->
-    <string name="apptrace_lock_gate_title">AppTrace Locked</string>
+    <string name="apptrace_lock_gate_title">App Trace Locked</string>
     <string name="apptrace_lock_gate_subtitle_protected">%1$s • Protected</string>
     <string name="apptrace_lock_gate_badge_dismissed">Verification Dismissed</string>
     <string name="apptrace_lock_gate_headline">Authentication Required</string>
-    <string name="apptrace_lock_gate_description">Unlock AppTrace to inspect captured HTTP traffic, tokens, mock rules, and local database rows.</string>
+    <string name="apptrace_lock_gate_description">Unlock App Trace to inspect captured HTTP traffic, tokens, mock rules, and local database rows.</string>
     <string name="apptrace_lock_gate_enrolled_title">Enrolled Biometrics</string>
     <string name="apptrace_lock_gate_fingerprint">Fingerprint</string>
     <string name="apptrace_lock_gate_face_unlock">Face Unlock</string>
@@ -593,7 +593,7 @@
     <!-- Simple Interface -->
     <string name="apptrace_settings_interface_simple">Simple</string>
     <string name="apptrace_settings_interface_simple_desc">Calm 3-tab dock with focused cards</string>
-    <string name="apptrace_simple_brand_title">AppTrace</string>
+    <string name="apptrace_simple_brand_title">App Trace</string>
     <string name="apptrace_simple_live_title">Live</string>
     <string name="apptrace_simple_tools_title">Tools</string>
     <string name="apptrace_simple_settings_title">Settings</string>
@@ -707,9 +707,9 @@
     <string name="apptrace_simple_nav_tools">Tools and mocks</string>
     <string name="apptrace_simple_nav_settings">Settings</string>
     <string name="apptrace_simple_lock_protected">Protected</string>
-    <string name="apptrace_simple_lock_title">AppTrace is locked</string>
+    <string name="apptrace_simple_lock_title">App Trace is locked</string>
     <string name="apptrace_simple_lock_subtitle">%1$d captured items hidden. Authenticate to inspect your app.</string>
-    <string name="apptrace_simple_lock_unlock">Unlock AppTrace</string>
+    <string name="apptrace_simple_lock_unlock">Unlock App Trace</string>
     <string name="apptrace_simple_lock_credential">Use device passcode</string>
     <string name="apptrace_simple_lock_return">Return to app</string>
     <string name="apptrace_simple_lock_dismissed">Biometric sheet dismissed</string>
@@ -813,7 +813,7 @@
     <string name="apptrace_tools_clearing_cache">Clearing…</string>
     <string name="apptrace_tools_clear_cache">Clear Cache</string>
     <string name="apptrace_tools_bug_snapshot">Bug Snapshot</string>
-    <string name="apptrace_tools_bug_snapshot_subject">AppTrace Bug Snapshot</string>
+    <string name="apptrace_tools_bug_snapshot_subject">App Trace Bug Snapshot</string>
     <string name="apptrace_tools_restart_app">Restart App</string>
     <string name="apptrace_tools_clear_cache_title">Clear app cache?</string>
     <string name="apptrace_tools_clear_cache_message">This will delete all temporary files inside this app\'s internal cache directory.</string>
@@ -938,7 +938,20 @@
     <string name="apptrace_mock_body_hint_text">Enter plain text response…</string>
     <string name="apptrace_mock_body_hint_xml">Enter XML response…</string>
     <string name="apptrace_mock_body_hint_html">Enter HTML response…</string>
+    <string name="apptrace_mock_body_hint_base64">Paste Base64 bytes (or data URI)…</string>
     <string name="apptrace_mock_body_hint_empty">No response body (HTTP 204)</string>
+    <string name="apptrace_mock_base64_valid">• Valid Base64</string>
+    <string name="apptrace_mock_base64_invalid">• Invalid Base64</string>
+    <string name="apptrace_mock_multipart_section_title">Multipart Matching (Optional)</string>
+    <string name="apptrace_mock_multipart_section_hint">Match only when a multipart part contains all specified values</string>
+    <string name="apptrace_mock_multipart_field_label">Part Field Name</string>
+    <string name="apptrace_mock_multipart_field_placeholder">avatar</string>
+    <string name="apptrace_mock_multipart_filename_label">Filename Pattern</string>
+    <string name="apptrace_mock_multipart_filename_placeholder">.png</string>
+    <string name="apptrace_mock_multipart_content_type_label">Part Content-Type</string>
+    <string name="apptrace_mock_multipart_content_type_placeholder">image/</string>
+    <string name="apptrace_mock_multipart_meta_suffix">• Multipart</string>
+    <string name="apptrace_mock_base64_meta_suffix">• Base64</string>
     <string name="apptrace_replay_title">Replay &amp; Edit Request</string>
     <string name="apptrace_replay_previous">Previous: %1$s</string>
     <string name="apptrace_replay_request_url">Request URL</string>
@@ -1038,8 +1051,8 @@
     <string name="apptrace_settings_needs_notification">NEEDS NOTIFICATION</string>
     <string name="apptrace_settings_needs_overlay">NEEDS OVERLAY</string>
     <string name="apptrace_settings_security_section">Security &amp; Biometrics</string>
-    <string name="apptrace_settings_biometric_subtitle">Require %1$s to open AppTrace</string>
-    <string name="apptrace_settings_lock_timeout_subtitle">Grace period after leaving AppTrace</string>
+    <string name="apptrace_settings_biometric_subtitle">Require %1$s to open App Trace</string>
+    <string name="apptrace_settings_lock_timeout_subtitle">Grace period after leaving App Trace</string>
     <string name="apptrace_settings_biometric_enable_prompt">Verify identity to enable biometric lock</string>
     <string name="apptrace_settings_biometric_disable_prompt">Verify identity to disable biometric lock</string>
     <string name="apptrace_settings_capture_section">Capture &amp; Privacy</string>
@@ -1054,12 +1067,12 @@
     <string name="apptrace_settings_confirm_clear_subtitle">Clear feed immediately without confirmation</string>
     <string name="apptrace_settings_network_sim_section">Network Simulation</string>
     <string name="apptrace_settings_network_sim_subtitle">Throttle latency or simulate offline / 500 errors on every OkHttp call</string>
-    <string name="apptrace_settings_studio_section">AppTrace Device Studio</string>
+    <string name="apptrace_settings_studio_section">App Trace Device Studio</string>
     <string name="apptrace_settings_open_studio">Open Device Studio</string>
     <string name="apptrace_settings_open_studio_subtitle">Logcat, Memory Leaks &amp; Live Profiler</string>
     <string name="apptrace_settings_notif_sheet_subtitle">Required to show live network, crash, and ANR summaries</string>
     <string name="apptrace_settings_notif_perm_title">Notifications (%1$s)</string>
-    <string name="apptrace_settings_notif_perm_body">Keeps a silent summary notification in the system tray so you can open AppTrace anytime.</string>
+    <string name="apptrace_settings_notif_perm_body">Keeps a silent summary notification in the system tray so you can open App Trace anytime.</string>
     <string name="apptrace_settings_notif_bubble_perm_body">Required to post the persistent floating inspector bubble and live updates.</string>
     <string name="apptrace_settings_unit_sec">%1$ds</string>
     <string name="apptrace_settings_unit_min_short">%1$dm</string>
@@ -1153,7 +1166,7 @@
     <string name="apptrace_wv_empty_perf">No performance samples captured for this session yet.</string>
     <string name="apptrace_wv_empty_nav">No navigation events captured yet.</string>
     <string name="apptrace_wv_mock_add_rule">Add Mock Rule</string>
-    <string name="apptrace_wv_mock_shared_note">Backed by AppTrace MockRuleRepository — rules stay unified across OkHttp and WebView.</string>
+    <string name="apptrace_wv_mock_shared_note">Backed by App Trace MockRuleRepository — rules stay unified across OkHttp and WebView.</string>
     <string name="apptrace_wv_mock_empty_title">No WebView Mock Rules</string>
     <string name="apptrace_wv_mock_empty_subtitle">Add a rule to stub responses, inject latency, or simulate offline errors.</string>
     <string name="apptrace_wv_mock_path_hint">/api/v1/profile</string>
@@ -1179,7 +1192,7 @@
     <string name="apptrace_wv_sandbox_url_hint">https://example.com or data:text/html,…</string>
     <string name="apptrace_wv_sandbox_load">Load URL</string>
     <string name="apptrace_wv_export_done">Diagnostic snapshot copied to clipboard</string>
-    <string name="apptrace_settings_dev_studios_title">AppTrace Developer Studios</string>
+    <string name="apptrace_settings_dev_studios_title">App Trace Developer Studios</string>
     <string name="apptrace_settings_web_studio_title">Web Studio</string>
     <string name="apptrace_download_json">Download JSON</string>
     <string name="apptrace_settings_open_device_studio">Open Device Studio</string>

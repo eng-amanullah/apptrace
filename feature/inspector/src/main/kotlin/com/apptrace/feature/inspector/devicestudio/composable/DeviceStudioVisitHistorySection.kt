@@ -1,4 +1,4 @@
-package com.apptrace.feature.inspector.composable
+package com.apptrace.feature.inspector.devicestudio.composable
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background

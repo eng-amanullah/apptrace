@@ -426,8 +426,8 @@ private val previewLogcatEntries = listOf(
         "19:14:21.512",
         "I",
         "MainActivity",
-        "AppTrace initialized successfully",
-        "12-23 19:14:21.512 I/MainActivity(1234): AppTrace initialized"
+        "App Trace initialized successfully",
+        "12-23 19:14:21.512 I/MainActivity(1234): App Trace initialized"
     ),
 )
 

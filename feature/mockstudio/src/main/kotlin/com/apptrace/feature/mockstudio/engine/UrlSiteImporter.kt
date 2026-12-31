@@ -45,7 +45,7 @@ class UrlSiteImporter(
             htmlResp.use { resp ->
                 if (!resp.isSuccessful) {
                     val hint = when (resp.code) {
-                        401, 403 -> "Site denied access (auth / anti-bot / WAF). AppTrace will not bypass restrictions."
+                        401, 403 -> "Site denied access (auth / anti-bot / WAF). App Trace will not bypass restrictions."
                         429 -> "Rate limited (HTTP 429)."
                         else -> "Remote server returned HTTP ${resp.code}."
                     }

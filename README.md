@@ -151,7 +151,7 @@ dependencyResolutionManagement {
 
 ```toml
 [versions]
-apptrace = "0.0.6"
+apptrace = "0.0.7"
 
 # MUST be under [plugins] section (uses 'id')
 [plugins]
@@ -186,12 +186,12 @@ If you don't use a version catalog, apply the plugin directly in **`app/build.gr
 
 ```kotlin
 plugins {
-    id("com.apptrace.compose-tracker") version "0.0.6"
+    id("com.apptrace.compose-tracker") version "0.0.7"
 }
 
 dependencies {
-    debugImplementation("com.github.AmanTheFlame.apptrace:apptrace:0.0.6")
-    releaseImplementation("com.github.AmanTheFlame.apptrace:apptrace-no-op:0.0.6")
+    debugImplementation("com.github.AmanTheFlame.apptrace:apptrace:0.0.7")
+    releaseImplementation("com.github.AmanTheFlame.apptrace:apptrace-no-op:0.0.7")
 }
 ```
 

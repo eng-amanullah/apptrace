@@ -1,4 +1,4 @@
-package com.apptrace.feature.db.model
+package com.apptrace.feature.db.tabledetail.model
 
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonAutoResizedText
 import com.apptrace.core.ui.common.CommonRowBadge
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -229,11 +230,10 @@ fun EventFeedCard(
                     horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(
+                    CommonAutoResizedText(
                         text = event.title,
                         color = titleColor,
                         fontSize = 14.sp,
-                        lineHeight = 20.sp,
                         fontWeight = titleWeight,
                         maxLines = 5,
                         overflow = TextOverflow.Ellipsis,
@@ -256,7 +256,7 @@ fun EventFeedCard(
                 if (event.subtitle.isNotEmpty()) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = if (event.type == TraceEventType.EVENT) {
@@ -266,9 +266,10 @@ fun EventFeedCard(
                             },
                             contentDescription = null,
                             tint = toneColor,
-                            modifier = Modifier.size(size = 14.dp),
+                            modifier = Modifier
+                                .size(size = 14.dp),
                         )
-                        Text(
+                        CommonAutoResizedText(
                             text = event.subtitle,
                             color = palette.onSurfaceVariant,
                             fontSize = 12.sp,
@@ -286,12 +287,11 @@ fun EventFeedCard(
                         .fillMaxWidth()
                         .padding(top = 2.dp),
                 ) {
-                    Text(
+                    CommonAutoResizedText(
                         text = AppTraceFormat.time(epochMillis = event.timestampMillis),
                         color = palette.onSurfaceVariant,
                         fontSize = 12.sp,
                         style = TextStyle(fontFeatureSettings = "tnum"),
-                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.then(
                             other = if (event.blockedMs != null) Modifier.weight(weight = 1f) else Modifier,
@@ -299,12 +299,11 @@ fun EventFeedCard(
                     )
 
                     event.blockedMs?.let { blocked ->
-                        Text(
+                        CommonAutoResizedText(
                             text = "$blocked ms",
                             color = palette.onSurfaceVariant,
                             fontSize = 12.sp,
                             style = TextStyle(fontFeatureSettings = "tnum"),
-                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.then(
@@ -314,12 +313,11 @@ fun EventFeedCard(
                     }
 
                     if (event.type != TraceEventType.EVENT && event.meta.isNotEmpty()) {
-                        Text(
+                        CommonAutoResizedText(
                             text = event.meta,
                             color = palette.onSurfaceVariant,
                             fontSize = 12.sp,
                             textAlign = TextAlign.End,
-                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(weight = 1f),
                         )

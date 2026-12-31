@@ -174,8 +174,8 @@ class WebViewMockAdapter(
             ?: AppTraceConstants.MIME_JSON
         val mime = contentType.substringBefore(';').trim().ifBlank { AppTraceConstants.MIME_JSON }
         val bodyBytes = when {
-            resolution.simulateOffline -> """{"error":"Simulated offline by AppTrace"}""".toByteArray(Charsets.UTF_8)
-            resolution.simulateTimeout -> """{"error":"Simulated timeout by AppTrace"}""".toByteArray(Charsets.UTF_8)
+            resolution.simulateOffline -> """{"error":"Simulated offline by App Trace"}""".toByteArray(Charsets.UTF_8)
+            resolution.simulateTimeout -> """{"error":"Simulated timeout by App Trace"}""".toByteArray(Charsets.UTF_8)
             else -> resolution.resolvedBody.toByteArray(Charsets.UTF_8)
         }
         val responseHeaders = resolution.rule.responseHeaders.toMutableMap().apply {

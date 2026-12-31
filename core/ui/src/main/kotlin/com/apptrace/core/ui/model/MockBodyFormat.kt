@@ -11,5 +11,6 @@ enum class MockBodyFormat(
     TEXT(label = AppTraceConstants.LABEL_TEXT, mimeType = AppTraceConstants.MIME_PLAIN_TEXT),
     XML(label = AppTraceConstants.LABEL_XML, mimeType = AppTraceConstants.MIME_XML),
     HTML(label = AppTraceConstants.LABEL_HTML, mimeType = AppTraceConstants.MIME_HTML),
+    BASE64(label = AppTraceConstants.LABEL_BASE64, mimeType = AppTraceConstants.MIME_OCTET_STREAM),
     EMPTY(label = AppTraceConstants.LABEL_EMPTY, mimeType = ""),
 }

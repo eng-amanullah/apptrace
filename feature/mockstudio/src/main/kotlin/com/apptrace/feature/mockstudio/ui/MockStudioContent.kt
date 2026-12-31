@@ -243,7 +243,7 @@ private fun MockStudioApisTab(
     ) {
         item(key = "ms_apis_note") {
             Text(
-                text = "Shared AppTrace Mock Rules integrated with Mock Website Studio requests.",
+                text = "Shared App Trace Mock Rules integrated with Mock Website Studio requests.",
                 fontSize = 12.sp,
                 color = palette.onSurfaceVariant,
             )
@@ -253,7 +253,7 @@ private fun MockStudioApisTab(
                 CommonEmptyState(
                     icon = Icons.Rounded.Code,
                     title = "No Mock Rules Configured",
-                    subtitle = "Add mock rules in AppTrace Mocks tab or WebView Toolkit to target site requests.",
+                    subtitle = "Add mock rules in App Trace Mocks tab or WebView Toolkit to target site requests.",
                     palette = palette,
                 )
             }

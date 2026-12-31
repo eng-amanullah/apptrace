@@ -1,4 +1,4 @@
-package com.apptrace.feature.db.model
+package com.apptrace.feature.db.tabledetail.model
 
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.domain.model.DbTable

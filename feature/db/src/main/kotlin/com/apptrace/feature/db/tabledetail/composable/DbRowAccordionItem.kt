@@ -1,4 +1,4 @@
-package com.apptrace.feature.db.composable
+package com.apptrace.feature.db.tabledetail.composable
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

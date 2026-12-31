@@ -68,8 +68,16 @@ class MockRuleEditorFormState internal constructor(
     val pattern = mutableStateOf(value = source?.pathPattern ?: defaultPathPattern)
     val status = mutableStateOf(value = (source?.statusCode ?: AppTraceConstants.DEFAULT_MOCK_STATUS_CODE).toString())
     val delay = mutableStateOf(value = (source?.delayMs ?: 0L).toString())
-    private val initialBody = source?.responseBody?.takeIf { it.isNotBlank() }?.let { prettyJsonOrSelf(raw = it) }
-        ?: defaultResponseBody
+    val multipartField = mutableStateOf(value = source?.multipartFieldPattern.orEmpty())
+    val multipartFilename = mutableStateOf(value = source?.multipartFilenamePattern.orEmpty())
+    val multipartContentType = mutableStateOf(value = source?.multipartContentTypePattern.orEmpty())
+    val responseBodyBase64 = mutableStateOf(value = source?.responseBodyBase64 ?: false)
+    private val initialBody = if (source?.responseBodyBase64 == true) {
+        source.responseBody
+    } else {
+        source?.responseBody?.takeIf { it.isNotBlank() }?.let { prettyJsonOrSelf(raw = it) }
+            ?: defaultResponseBody
+    }
     val body = mutableStateOf(value = initialBody)
     val modelInput = mutableStateOf(value = initialBody)
     val headers: SnapshotStateList<MockRuleHeaderInput> = mutableStateListOf<MockRuleHeaderInput>().apply {
@@ -110,15 +118,24 @@ class MockRuleEditorFormState internal constructor(
             .ifEmpty {
                 mapOf(AppTraceConstants.HEADER_CONTENT_TYPE to AppTraceConstants.MIME_JSON)
             }
+        val rawBody = if (responseBodyBase64.value) {
+            body.value.trim()
+        } else {
+            normalizePayloadForMock(raw = body.value)
+        }
         return MockRule(
             id = existingRule?.id ?: UUID.randomUUID().toString(),
             method = method.value.trim().uppercase(java.util.Locale.US).ifEmpty { "GET" },
             pathPattern = pattern.value.trim().ifEmpty { "/" },
             statusCode = status.value.trim().toIntOrNull() ?: 200,
             delayMs = delay.value.trim().toLongOrNull()?.coerceAtLeast(0L) ?: 0L,
-            responseBody = normalizePayloadForMock(raw = body.value),
+            responseBody = rawBody,
             responseHeaders = normalizedHeaders,
             enabled = existingRule?.enabled ?: true,
+            multipartFieldPattern = multipartField.value.trim().ifEmpty { null },
+            multipartFilenamePattern = multipartFilename.value.trim().ifEmpty { null },
+            multipartContentTypePattern = multipartContentType.value.trim().ifEmpty { null },
+            responseBodyBase64 = responseBodyBase64.value,
         )
     }
 }

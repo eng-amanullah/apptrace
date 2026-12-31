@@ -1,4 +1,4 @@
-package com.apptrace.feature.db.composable
+package com.apptrace.feature.db.tabledetail.composable
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState

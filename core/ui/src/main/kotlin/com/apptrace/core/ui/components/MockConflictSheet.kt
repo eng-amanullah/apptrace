@@ -27,8 +27,7 @@ import com.apptrace.domain.model.MockRule
 
 /**
  * Returns `true` if [other] is a different, currently enabled mock rule targeting the
- * same normalized endpoint path pattern (regardless of HTTP method — only one mock
- * may be active per endpoint at a time).
+ * same normalized endpoint path pattern and identical multipart matching criteria.
  */
 fun MockRule.conflictsWith(other: MockRule): Boolean {
     if (id == other.id || !other.enabled) return false
@@ -36,7 +35,8 @@ fun MockRule.conflictsWith(other: MockRule): Boolean {
     val otherPath = other.pathPattern.trim().trimEnd(chars = charArrayOf('/'))
     return thisPath.isNotEmpty() &&
         otherPath.isNotEmpty() &&
-        thisPath.equalsIgnoreCase(other = otherPath)
+        thisPath.equalsIgnoreCase(other = otherPath) &&
+        hasSameMultipartCriteriaAs(other = other)
 }
 
 /** Finds all currently active rules in [allRules] that conflict with enabling [target]. */

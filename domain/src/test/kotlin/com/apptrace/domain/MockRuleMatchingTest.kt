@@ -1,6 +1,7 @@
 package com.apptrace.domain
 
 import com.apptrace.domain.model.MockRule
+import com.apptrace.domain.model.MultipartPartMetadata
 import com.apptrace.domain.model.deduplicateMockRules
 import com.apptrace.domain.model.findMatchingMockRules
 import com.apptrace.domain.model.hasSameContentAs
@@ -134,5 +135,83 @@ class MockRuleMatchingTest {
 
         assertEquals(listOf("r1", "r3"), deduped.map { it.id })
         assertEquals(200, deduped.first().statusCode)
+    }
+
+    @Test
+    fun matchesMultipartCriteriaAcrossFieldFilenameAndContentType() {
+        val rule = MockRule(
+            id = "mp1",
+            method = "POST",
+            pathPattern = "/upload",
+            statusCode = 201,
+            multipartFieldPattern = "avatar",
+            multipartFilenamePattern = ".png",
+            multipartContentTypePattern = "image/",
+        )
+        val matchingParts = listOf(
+            MultipartPartMetadata(
+                fieldName = "caption",
+                contentType = "text/plain",
+                sizeBytes = 12L,
+            ),
+            MultipartPartMetadata(
+                fieldName = "avatar",
+                filename = "profile.PNG",
+                contentType = "image/png",
+                sizeBytes = 2048L,
+            ),
+        )
+        val wrongMimeParts = listOf(
+            MultipartPartMetadata(
+                fieldName = "avatar",
+                filename = "profile.png",
+                contentType = "application/octet-stream",
+            ),
+        )
+
+        assertTrue(rule.hasMultipartCriteria)
+        assertEquals(3, rule.multipartSpecificity)
+        assertFalse(rule.matches(requestMethod = "POST", requestUrl = "https://api.test/upload"))
+        assertTrue(
+            rule.matches(
+                requestMethod = "POST",
+                requestUrl = "https://api.test/upload",
+                multipartParts = matchingParts,
+            ),
+        )
+        assertFalse(
+            rule.matches(
+                requestMethod = "POST",
+                requestUrl = "https://api.test/upload",
+                multipartParts = wrongMimeParts,
+            ),
+        )
+    }
+
+    @Test
+    fun hasSameContentAsDistinguishesMultipartCriteriaAndBase64Flag() {
+        val base = MockRule(
+            id = "m1",
+            method = "POST",
+            pathPattern = "/upload",
+            statusCode = 200,
+            responseBody = "aGVsbG8=",
+            multipartFieldPattern = "avatar",
+            multipartFilenamePattern = ".png",
+            multipartContentTypePattern = "image/png",
+            responseBodyBase64 = true,
+        )
+        val normalizedSame = base.copy(
+            id = "m2",
+            multipartFieldPattern = " AVATAR ",
+            multipartFilenamePattern = " .PNG ",
+            multipartContentTypePattern = " IMAGE/PNG ",
+        )
+
+        assertTrue(base.hasSameContentAs(other = normalizedSame))
+        assertFalse(base.hasSameContentAs(other = base.copy(multipartFieldPattern = "cover")))
+        assertFalse(base.hasSameContentAs(other = base.copy(multipartFilenamePattern = ".jpg")))
+        assertFalse(base.hasSameContentAs(other = base.copy(multipartContentTypePattern = "image/jpeg")))
+        assertFalse(base.hasSameContentAs(other = base.copy(responseBodyBase64 = false)))
     }
 }

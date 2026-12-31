@@ -1,4 +1,4 @@
-package com.apptrace.feature.inspector.ui
+package com.apptrace.feature.inspector.devicestudio.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -43,7 +43,7 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
-import com.apptrace.feature.inspector.composable.StudioBottomNavItem
+import com.apptrace.feature.inspector.devicestudio.composable.StudioBottomNavItem
 import com.apptrace.feature.inspector.composable.StudioModulesPanel
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry

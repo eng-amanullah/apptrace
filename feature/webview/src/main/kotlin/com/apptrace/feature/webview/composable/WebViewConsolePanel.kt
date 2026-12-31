@@ -215,7 +215,7 @@ private fun WebViewConsolePanelLightPreview() {
             state = WebViewToolkitState(
                 consoleEntries = listOf(
                     WebViewConsoleEntry("c1", "wv_1", WebViewConsoleLevel.ERROR, "TypeError: Cannot read 'id'", "app.js", 42),
-                    WebViewConsoleEntry("c2", "wv_1", WebViewConsoleLevel.RESULT, "\"AppTrace Demo\"", "console-eval", 0),
+                    WebViewConsoleEntry("c2", "wv_1", WebViewConsoleLevel.RESULT, "\"App Trace Demo\"", "console-eval", 0),
                 ),
             ),
             palette = LocalAppTracePalette.current,

@@ -2,12 +2,14 @@ package com.apptrace.core.ui.components
 
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.isHtmlCandidate
+import com.apptrace.core.format.Base64PayloadCodec
 import com.apptrace.core.format.XmlHtmlFormatter
 import com.apptrace.core.ui.model.MockBodyFormat
 import com.apptrace.core.ui.model.MockBodyFormatSwitchResult
 
 private val EXCESS_BLANK_LINES_REGEX = Regex(pattern = "\\n{3,}")
 private val TRAILING_SPACES_REGEX = Regex(pattern = "[ \\t]+$", option = RegexOption.MULTILINE)
+private val BASE64_WHITESPACE_REGEX = Regex(pattern = "\\s+")
 
 /** Detects the best matching [MockBodyFormat] for a raw mock response payload. */
 fun detectMockBodyFormat(raw: String): MockBodyFormat {
@@ -42,7 +44,14 @@ fun formatMockBody(
         }
     }
     MockBodyFormat.TEXT -> if (raw.isBlank()) raw else formatPlainText(raw = raw)
+    MockBodyFormat.BASE64 -> stripBase64Whitespace(raw = raw)
 }
+
+/**
+ * Decodes a Base64 string (optionally prefixed with `data:<mime>;base64,`) into bytes,
+ * or returns `null` when invalid. Used by mock editors for live validation and byte-size display.
+ */
+fun decodeMockBase64(raw: String): ByteArray? = Base64PayloadCodec.decodeOrNull(raw = raw)
 
 /**
  * Auto-formats multi-character insertions (pastes) in the active [format] without
@@ -53,7 +62,7 @@ fun formatMockBodyOnPaste(
     updated: String,
     format: MockBodyFormat,
 ): String {
-    if (format == MockBodyFormat.EMPTY) return updated
+    if (format == MockBodyFormat.EMPTY || format == MockBodyFormat.BASE64) return updated
     if (updated.length - previous.length <= 1) return updated
     if (updated.length > AppTraceConstants.LARGE_JSON_PRETTY_PRINT_LIMIT_CHARS) return updated
     return formatMockBody(raw = updated, format = format)
@@ -124,7 +133,7 @@ fun resolveMockBodyFormatSwitch(
                 else -> "{}"
             }
         }
-        MockBodyFormat.TEXT, MockBodyFormat.XML, MockBodyFormat.HTML -> {
+        MockBodyFormat.TEXT, MockBodyFormat.XML, MockBodyFormat.HTML, MockBodyFormat.BASE64 -> {
             if (targetFormat == previousFormat) {
                 formatMockBody(raw = currentBody, format = targetFormat)
             } else {
@@ -148,6 +157,9 @@ fun resolveMockBodyFormatSwitch(
         lastNonEmptyStatus = updatedLastStatus,
     )
 }
+
+private fun stripBase64Whitespace(raw: String): String =
+    if (raw.isBlank()) "" else BASE64_WHITESPACE_REGEX.replace(input = raw.trim(), replacement = "")
 
 private fun formatPlainText(raw: String): String {
     val normalized = raw

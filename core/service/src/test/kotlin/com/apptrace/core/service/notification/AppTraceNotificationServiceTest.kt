@@ -147,4 +147,29 @@ class AppTraceNotificationServiceTest {
             ),
         )
     }
+
+    @Test
+    fun resolveBubbleSenderName_neverReturnsEmptyForMessagingStyle() {
+        assertEquals(
+            "App Trace",
+            AppTraceNotificationService.resolveBubbleSenderName(
+                peekTitle = "",
+                fallbackName = "App Trace",
+            ),
+        )
+        assertEquals(
+            "App Trace",
+            AppTraceNotificationService.resolveBubbleSenderName(
+                peekTitle = "   ",
+                fallbackName = "",
+            ),
+        )
+        assertEquals(
+            "GET 200 /users",
+            AppTraceNotificationService.resolveBubbleSenderName(
+                peekTitle = "GET 200 /users",
+                fallbackName = "App Trace",
+            ),
+        )
+    }
 }

@@ -1,4 +1,4 @@
-package com.apptrace.feature.mock.ui
+package com.apptrace.feature.mock.editor.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -79,6 +79,7 @@ import com.apptrace.core.ui.components.MockConflictBottomSheet
 import com.apptrace.core.ui.components.MockRuleEditorActions
 import com.apptrace.core.ui.components.MockRuleHeaderInput
 import com.apptrace.core.ui.components.detectMockBodyFormat
+import com.apptrace.core.ui.components.decodeMockBase64
 import com.apptrace.core.ui.components.findConflictingActiveMocks
 import com.apptrace.core.ui.components.formatMockBody
 import com.apptrace.core.ui.components.formatMockBodyOnPaste
@@ -125,7 +126,11 @@ fun MockRuleEditorScreen(
         mutableStateOf(value = true)
     }
     var bodyFormat by remember(key1 = editingRule?.id, key2 = draft?.id) {
-        val detected = detectMockBodyFormat(raw = state.body.value)
+        val detected = if (state.responseBodyBase64.value) {
+            MockBodyFormat.BASE64
+        } else {
+            detectMockBodyFormat(raw = state.body.value)
+        }
         val formatted = formatMockBody(raw = state.body.value, format = detected)
         if (formatted != state.body.value) {
             state.body.value = formatted
@@ -217,6 +222,10 @@ fun MockRuleEditorScreen(
                     state.status.value,
                     state.delay.value,
                     state.body.value,
+                    state.multipartField.value,
+                    state.multipartFilename.value,
+                    state.multipartContentType.value,
+                    state.responseBodyBase64.value,
                     headersSnapshot,
                 ) {
                     if (allRules.isEmpty() || state.pattern.value.isBlank() || state.method.value.isBlank()) {
@@ -233,6 +242,10 @@ fun MockRuleEditorScreen(
                                 .filter { it.key.isNotBlank() }
                                 .associate { it.key.trim().lowercase(locale = Locale.US) to it.value.trim() },
                             enabled = enabled,
+                            multipartFieldPattern = state.multipartField.value.trim().ifEmpty { null },
+                            multipartFilenamePattern = state.multipartFilename.value.trim().ifEmpty { null },
+                            multipartContentTypePattern = state.multipartContentType.value.trim().ifEmpty { null },
+                            responseBodyBase64 = state.responseBodyBase64.value,
                         )
                         findMatchingMockRules(
                             rules = allRules,
@@ -280,7 +293,14 @@ fun MockRuleEditorScreen(
             if (page == 2) {
                 val currentBody = state.body.value
                 val isValidJson = parsedJsonElement != null
-                val byteSize = currentBody.length.toLong()
+                val decodedBase64 = remember(key1 = currentBody, key2 = bodyFormat) {
+                    if (bodyFormat == MockBodyFormat.BASE64) decodeMockBase64(raw = currentBody) else null
+                }
+                val byteSize = if (bodyFormat == MockBodyFormat.BASE64) {
+                    decodedBase64?.size?.toLong() ?: 0L
+                } else {
+                    currentBody.length.toLong()
+                }
                 val formattedBody = remember(key1 = currentBody, key2 = bodyFormat) {
                     if (
                         bodyFormat != MockBodyFormat.EMPTY &&
@@ -299,6 +319,7 @@ fun MockRuleEditorScreen(
                         MockBodyFormat.TEXT -> R.string.apptrace_mock_body_hint_text
                         MockBodyFormat.XML -> R.string.apptrace_mock_body_hint_xml
                         MockBodyFormat.HTML -> R.string.apptrace_mock_body_hint_html
+                        MockBodyFormat.BASE64 -> R.string.apptrace_mock_body_hint_base64
                         MockBodyFormat.EMPTY -> R.string.apptrace_mock_body_hint_empty
                     },
                 )
@@ -335,6 +356,20 @@ fun MockRuleEditorScreen(
                                     fontFamily = FontFamily.Monospace,
                                     color = if (isValidJson) palette.success else palette.error,
                                 )
+                            } else if (bodyFormat == MockBodyFormat.BASE64 && currentBody.isNotBlank()) {
+                                val isValidBase64 = decodedBase64 != null
+                                Text(
+                                    text = stringResource(
+                                        id = if (isValidBase64) {
+                                            R.string.apptrace_mock_base64_valid
+                                        } else {
+                                            R.string.apptrace_mock_base64_invalid
+                                        },
+                                    ),
+                                    fontSize = 12.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = if (isValidBase64) palette.success else palette.error,
+                                )
                             }
                         }
                         Text(
@@ -361,6 +396,7 @@ fun MockRuleEditorScreen(
                                 lastNonEmptyStatus = lastNonEmptyStatus,
                             )
                             bodyFormat = result.format
+                            state.responseBodyBase64.value = result.format == MockBodyFormat.BASE64
                             state.body.value = result.body
                             state.status.value = result.status
                             lastJsonBody = result.lastJsonBody
@@ -616,6 +652,52 @@ fun MockRuleEditorScreen(
                                         modifier = Modifier.weight(weight = 1f),
                                     )
                                 }
+                                HorizontalDivider(
+                                    thickness = 1.dp,
+                                    color = palette.outlineVariant.copy(alpha = 0.6f),
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(space = 2.dp)) {
+                                    Text(
+                                        text = stringResource(id = R.string.apptrace_mock_multipart_section_title),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = palette.onSurface,
+                                    )
+                                    Text(
+                                        text = stringResource(id = R.string.apptrace_mock_multipart_section_hint),
+                                        fontSize = 11.sp,
+                                        color = palette.onSurfaceVariant,
+                                    )
+                                }
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    CommonTextField(
+                                        label = stringResource(id = R.string.apptrace_mock_multipart_field_label),
+                                        value = state.multipartField.value,
+                                        onValueChange = { state.multipartField.value = it },
+                                        placeholder = stringResource(id = R.string.apptrace_mock_multipart_field_placeholder),
+                                        palette = palette,
+                                        modifier = Modifier.weight(weight = 1f),
+                                    )
+                                    CommonTextField(
+                                        label = stringResource(id = R.string.apptrace_mock_multipart_filename_label),
+                                        value = state.multipartFilename.value,
+                                        onValueChange = { state.multipartFilename.value = it },
+                                        placeholder = stringResource(id = R.string.apptrace_mock_multipart_filename_placeholder),
+                                        palette = palette,
+                                        modifier = Modifier.weight(weight = 1f),
+                                    )
+                                }
+                                CommonTextField(
+                                    label = stringResource(id = R.string.apptrace_mock_multipart_content_type_label),
+                                    value = state.multipartContentType.value,
+                                    onValueChange = { state.multipartContentType.value = it },
+                                    placeholder = stringResource(id = R.string.apptrace_mock_multipart_content_type_placeholder),
+                                    palette = palette,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
                         }
                     }

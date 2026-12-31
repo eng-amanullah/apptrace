@@ -9,7 +9,7 @@ data class DeviceEnvSnapshot(
     val entries: List<Pair<String, String>>,
 ) {
     fun toReportText(): String = buildString {
-        appendLine("## AppTrace Device Report")
+        appendLine("## App Trace Device Report")
         entries.forEach { (k, v) ->
             appendLine("- **$k:** $v")
         }

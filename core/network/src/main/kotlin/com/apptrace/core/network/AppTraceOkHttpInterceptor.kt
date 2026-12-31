@@ -3,6 +3,7 @@ package com.apptrace.core.network
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsAnyIgnoreCase
 import com.apptrace.core.config.AppTraceConfig
+import com.apptrace.domain.model.MultipartPartMetadata
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.NetworkSimulationMode
 import com.apptrace.domain.repository.MockRuleRepository
@@ -10,6 +11,7 @@ import com.apptrace.domain.repository.NetworkLogRepository
 import okhttp3.Headers
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -57,13 +59,22 @@ class AppTraceOkHttpInterceptor(
         val method = request.method
         val url = config.sanitizeUrl(request.url.toString())
         val reqHeaders = captureHeaders(request.headers.toSingleMap())
-        val reqBodyStr = readRequestBody(request.body, config)
+        val multipartParts = extractMultipartParts(body = request.body)
+        val reqBodyStr = readRequestBody(body = request.body, multipartParts = multipartParts, config = config)
         val reqSize = request.body?.contentLength()?.coerceAtLeast(minimumValue = 0L)
             ?: reqBodyStr?.toByteArray(charset = StandardCharsets.UTF_8)?.size?.toLong()
             ?: 0L
 
         // Serve matching mock rule without hitting the real network
-        val matchedRule = if (config.enabled) mockRuleRepository.findMatch(method, url) else null
+        val matchedRule = if (config.enabled) {
+            mockRuleRepository.findMatch(
+                method = method,
+                url = url,
+                multipartParts = multipartParts,
+            )
+        } else {
+            null
+        }
         if (matchedRule != null) {
             if (matchedRule.delayMs > 0L) {
                 runCatching { Thread.sleep(matchedRule.delayMs) }
@@ -71,17 +82,42 @@ class AppTraceOkHttpInterceptor(
             val mockHeadersBuilder = Headers.Builder()
             matchedRule.responseHeaders.forEach { (k, v) -> mockHeadersBuilder.add(k, v) }
             val mockHeaders = mockHeadersBuilder.build()
-            val contentType = (matchedRule.responseHeaders[AppTraceConstants.HEADER_CONTENT_TYPE] ?: AppTraceConstants.MIME_JSON)
-                .toMediaTypeOrNull()
-            val responseBytes =
-                matchedRule.responseBody.toByteArray(charset = StandardCharsets.UTF_8)
+            val contentTypeHeader = matchedRule.responseHeaders.entries
+                .firstOrNull { (k, _) -> k.equals(other = AppTraceConstants.HEADER_CONTENT_TYPE, ignoreCase = true) }
+                ?.value
+            val fallbackMime = if (matchedRule.responseBodyBase64) {
+                AppTraceConstants.MIME_OCTET_STREAM
+            } else {
+                AppTraceConstants.MIME_JSON
+            }
+            val resolvedContentType = contentTypeHeader ?: fallbackMime
+            val contentType = resolvedContentType.toMediaTypeOrNull()
+            val decodedBinary = if (matchedRule.responseBodyBase64) {
+                decodeBase64Payload(raw = matchedRule.responseBody)
+            } else {
+                null
+            }
+            val responseBytes = when {
+                matchedRule.responseBodyBase64 && decodedBinary != null -> decodedBinary
+                matchedRule.responseBodyBase64 -> ByteArray(size = 0)
+                else -> matchedRule.responseBody.toByteArray(charset = StandardCharsets.UTF_8)
+            }
+            val loggedResponseBody = when {
+                matchedRule.responseBodyBase64 && decodedBinary != null -> formatBinaryBodySummary(
+                    contentType = contentType,
+                    sizeBytes = decodedBinary.size.toLong(),
+                    label = "binary mocked response",
+                )
+                matchedRule.responseBodyBase64 -> "[invalid base64 mocked response]"
+                else -> config.sanitizeBody(body = matchedRule.responseBody)
+            }
             val response = Response.Builder()
                 .request(request)
                 .protocol(Protocol.HTTP_1_1)
                 .code(matchedRule.statusCode)
                 .message("MOCKED")
                 .headers(mockHeaders)
-                .body(matchedRule.responseBody.toResponseBody(contentType))
+                .body(responseBytes.toResponseBody(contentType = contentType))
                 .build()
 
             if (shouldCapture) {
@@ -99,12 +135,11 @@ class AppTraceOkHttpInterceptor(
                         requestHeaders = reqHeaders,
                         responseHeaders = captureHeaders(mockHeaders.toSingleMap()),
                         requestBody = reqBodyStr,
-                        responseBody = config.sanitizeBody(body = matchedRule.responseBody),
+                        responseBody = loggedResponseBody,
                         requestSizeBytes = reqSize,
                         responseSizeBytes = responseBytes.size.toLong(),
                         protocol = Protocol.HTTP_1_1.toString(),
-                        contentType = matchedRule.responseHeaders[AppTraceConstants.HEADER_CONTENT_TYPE]
-                            ?: AppTraceConstants.MIME_JSON,
+                        contentType = resolvedContentType,
                         isMocked = true,
                         mockRuleId = matchedRule.id,
                     ),
@@ -142,7 +177,7 @@ class AppTraceOkHttpInterceptor(
             }
             val failCode = simulationMode.failStatusCode
             if (failCode != null) {
-                val simBody = """{"error":"Simulated HTTP $failCode by AppTrace"}"""
+                val simBody = """{"error":"Simulated HTTP $failCode by App Trace"}"""
                 val simBytes = simBody.toByteArray(charset = StandardCharsets.UTF_8)
                 val simResponse = Response.Builder()
                     .request(request = request)
@@ -205,14 +240,51 @@ class AppTraceOkHttpInterceptor(
         if (shouldCapture) {
             val responseTime = System.currentTimeMillis()
             val maxBytes = config.maxBodyLength.toLong().coerceAtLeast(minimumValue = 1024L)
+            val resMediaType = response.body?.contentType()
+                ?: response.header(name = AppTraceConstants.HEADER_CONTENT_TYPE)?.toMediaTypeOrNull()
+            val contentEncoding = response.header(name = "Content-Encoding")
             val peeked = runCatching {
                 response.peekBody(byteCount = maxBytes)
             }.getOrNull()
-            val resBodyRaw = peeked?.string()
             val resSize = response.body?.contentLength()?.takeIf { it >= 0L }
                 ?: peeked?.contentLength()?.takeIf { it >= 0L }
-                ?: resBodyRaw?.toByteArray(charset = StandardCharsets.UTF_8)?.size?.toLong()
                 ?: 0L
+            val resBodyRaw: String? = when {
+                isGrpcMediaType(mediaType = resMediaType) -> {
+                    val bytes = runCatching { peeked?.bytes() }.getOrNull() ?: ByteArray(size = 0)
+                    formatGrpcBodySummary(
+                        bytes = bytes,
+                        contentType = resMediaType,
+                        grpcStatus = response.header(name = "grpc-status"),
+                        grpcMessage = response.header(name = "grpc-message"),
+                        label = "gRPC response",
+                    )
+                }
+                isBinaryMediaType(mediaType = resMediaType) -> {
+                    formatBinaryBodySummary(
+                        contentType = resMediaType,
+                        sizeBytes = resSize,
+                        label = "binary response",
+                    )
+                }
+                !contentEncoding.isNullOrBlank() &&
+                    (contentEncoding.equals(other = "gzip", ignoreCase = true) ||
+                        contentEncoding.equals(other = "x-gzip", ignoreCase = true) ||
+                        contentEncoding.equals(other = "deflate", ignoreCase = true)) -> {
+                    val bytes = runCatching { peeked?.bytes() }.getOrNull() ?: ByteArray(size = 0)
+                    tryDecompressEncodedBytes(
+                        bytes = bytes,
+                        contentEncoding = contentEncoding,
+                        maxBytes = maxBytes,
+                    ) ?: peeked?.string()
+                }
+                else -> peeked?.string()
+            }
+            val finalResSize = if (resSize > 0L) {
+                resSize
+            } else {
+                resBodyRaw?.toByteArray(charset = StandardCharsets.UTF_8)?.size?.toLong() ?: 0L
+            }
 
             val capturedLog = NetworkLog(
                 id = UUID.randomUUID().toString(),
@@ -228,7 +300,7 @@ class AppTraceOkHttpInterceptor(
                 requestBody = reqBodyStr,
                 responseBody = config.sanitizeBody(body = resBodyRaw),
                 requestSizeBytes = reqSize,
-                responseSizeBytes = resSize,
+                responseSizeBytes = finalResSize,
                 protocol = response.protocol.toString(),
                 tlsVersion = response.handshake?.tlsVersion?.javaName,
                 cipherSuite = response.handshake?.cipherSuite?.javaName,
@@ -247,8 +319,47 @@ class AppTraceOkHttpInterceptor(
         return response
     }
 
-    private fun readRequestBody(body: okhttp3.RequestBody?, config: AppTraceConfig): String? {
-        if (body == null || body.isOneShot() || body.isDuplex()) return null
+    private fun readRequestBody(
+        body: okhttp3.RequestBody?,
+        multipartParts: List<MultipartPartMetadata>,
+        config: AppTraceConfig,
+    ): String? {
+        if (body == null) return null
+        if (body is MultipartBody) {
+            return formatMultipartBodySummary(body = body, parts = multipartParts, config = config)
+        }
+        val mediaType = body.contentType()
+        if (isGrpcMediaType(mediaType = mediaType)) {
+            if (body.isOneShot() || body.isDuplex()) {
+                val sizeBytes = runCatching { body.contentLength() }.getOrDefault(defaultValue = -1L)
+                    .coerceAtLeast(minimumValue = 0L)
+                return formatBinaryBodySummary(contentType = mediaType, sizeBytes = sizeBytes, label = "gRPC request")
+            }
+            return runCatching {
+                val maxBytes = config.maxBodyLength.toLong().coerceAtLeast(minimumValue = 1024L)
+                val buffer = Buffer()
+                val limitingSink = BoundedSink(buffer, maxBytes)
+                val bufferedSink = (limitingSink as Sink).buffer()
+                body.writeTo(sink = bufferedSink)
+                bufferedSink.flush()
+                formatGrpcBodySummary(
+                    bytes = buffer.readByteArray(),
+                    contentType = mediaType,
+                    label = "gRPC request",
+                )
+            }.getOrNull()
+        }
+        if (isBinaryMediaType(mediaType = mediaType)) {
+            val sizeBytes = runCatching { body.contentLength() }.getOrDefault(defaultValue = -1L)
+                .coerceAtLeast(minimumValue = 0L)
+            val label = if (mediaType?.type.equals(other = "multipart", ignoreCase = true)) {
+                "multipart body"
+            } else {
+                "binary body"
+            }
+            return formatBinaryBodySummary(contentType = mediaType, sizeBytes = sizeBytes, label = label)
+        }
+        if (body.isOneShot() || body.isDuplex()) return null
         return runCatching {
             val maxBytes = config.maxBodyLength.toLong().coerceAtLeast(minimumValue = 1024L)
             val buffer = Buffer()

@@ -1,4 +1,4 @@
-package com.apptrace.feature.inspector.ui
+package com.apptrace.feature.inspector.webstudio.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -142,7 +142,7 @@ fun WebStudioScreen(
                     onToggleEnabled = { _, _ -> },
                     onOpenPlugin = { key -> selectedKey = key },
                     onCopyDependency = { spec ->
-                        val snippet = "debugImplementation(\"com.apptrace:${spec.artifactId}:0.0.6\")"
+                        val snippet = "debugImplementation(\"com.apptrace:${spec.artifactId}:0.0.7\")"
                         onIntent(InspectorIntent.CopyText(label = spec.artifactId, text = snippet))
                     },
                 )

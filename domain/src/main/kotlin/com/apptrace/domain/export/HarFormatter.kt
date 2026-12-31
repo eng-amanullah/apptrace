@@ -36,7 +36,7 @@ object HarFormatter {
             putJsonObject(key = "log") {
                 put("version", "1.2")
                 putJsonObject("creator") {
-                    put("name", "AppTrace Android")
+                    put("name", "App Trace Android")
                     put("version", AppTraceVersion.NAME)
                 }
                 put(key = "entries", element = buildJsonArray {
@@ -135,7 +135,7 @@ object HarFormatter {
         val crashes = events.filter { it.type == TraceEventType.CRASH }
         val anrs = events.filter { it.type == TraceEventType.ANR }
 
-        appendLine(value = "=== AppTrace Summary ===")
+        appendLine(value = "=== App Trace Summary ===")
         appendLine(value = "API Calls: ${logs.size} (Failed: ${failedLogs.size})")
         appendLine(value = "Crashes: ${crashes.size}")
         appendLine(value = "ANRs: ${anrs.size}")

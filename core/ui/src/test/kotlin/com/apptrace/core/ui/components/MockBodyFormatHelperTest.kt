@@ -158,4 +158,21 @@ class MockBodyFormatHelperTest {
         assertEquals("", toText.body)
         assertEquals("201", toText.status)
     }
+
+    @Test
+    fun decodeMockBase64_supportsDataUriWhitespaceAndRejectsMalformed() {
+        val decoded = decodeMockBase64(raw = "data:image/png;base64, aVZCT\n1IwMEs= ")
+        org.junit.Assert.assertArrayEquals(
+            "iVBOR00K".toByteArray(Charsets.US_ASCII),
+            decoded,
+        )
+        org.junit.Assert.assertNull(decodeMockBase64(raw = "abc"))
+        org.junit.Assert.assertNull(decodeMockBase64(raw = "!!!!"))
+        assertEquals("", formatMockBody(raw = "   ", format = MockBodyFormat.BASE64))
+        assertEquals("aGVsbG8=", formatMockBody(raw = " aGVs\n bG8= ", format = MockBodyFormat.BASE64))
+        assertEquals(
+            " aGVs\n bG8=",
+            formatMockBodyOnPaste(previous = "", updated = " aGVs\n bG8=", format = MockBodyFormat.BASE64),
+        )
+    }
 }

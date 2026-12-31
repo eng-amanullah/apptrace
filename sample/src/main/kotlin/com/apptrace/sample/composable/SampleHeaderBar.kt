@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -35,7 +37,7 @@ import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
  * Brand-colored top app bar extending edge-to-edge behind the status bar with
- * app title, version subtitle, Run All action button, and theme mode toggle.
+ * app title, dynamic case count subtitle, Run All action button, and theme mode toggle.
  */
 @Composable
 fun SampleHeaderBar(
@@ -43,6 +45,8 @@ fun SampleHeaderBar(
     onRunAll: () -> Unit,
     onToggleTheme: () -> Unit,
     modifier: Modifier = Modifier,
+    totalCount: Int = 0,
+    isRunningAll: Boolean = false,
 ) {
     Surface(
         color = palette.primary,
@@ -57,8 +61,7 @@ fun SampleHeaderBar(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Row(
-                modifier = Modifier
-                    .weight(weight = 1f),
+                modifier = Modifier.weight(weight = 1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
             ) {
@@ -77,13 +80,17 @@ fun SampleHeaderBar(
                 }
                 Column {
                     Text(
-                        text = "SDK Test Sample App",
+                        text = "App Trace",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = palette.onPrimary,
                     )
                     Text(
-                        text = "AppTrace SDK v2.4.0 • 25 Cases",
+                        text = if (totalCount > 0) {
+                            "Interactive Demo • $totalCount Cases"
+                        } else {
+                            "Interactive Demo • Play Store Safe"
+                        },
                         fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace,
                         color = palette.onPrimary.copy(alpha = 0.85f),
@@ -91,29 +98,47 @@ fun SampleHeaderBar(
                 }
             }
             Row(
-                modifier = Modifier
-                    .padding(start = 16.dp),
+                modifier = Modifier.padding(start = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
             ) {
+                IconButton(
+                    onClick = onToggleTheme,
+                    modifier = Modifier.size(size = 34.dp),
+                ) {
+                    Icon(
+                        imageVector = if (palette.isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                        contentDescription = "Toggle theme",
+                        tint = palette.onPrimary,
+                        modifier = Modifier.size(size = 18.dp),
+                    )
+                }
                 Surface(
                     shape = RoundedCornerShape(size = 6.dp),
-                    color = palette.onPrimary,
-                    modifier = Modifier.clickable { onRunAll() },
+                    color = if (isRunningAll) palette.onPrimary.copy(alpha = 0.7f) else palette.onPrimary,
+                    modifier = Modifier.clickable(enabled = !isRunningAll) { onRunAll() },
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = null,
-                            tint = palette.primary,
-                            modifier = Modifier.size(size = 16.dp),
-                        )
+                        if (isRunningAll) {
+                            CircularProgressIndicator(
+                                color = palette.primary,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(size = 14.dp),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                                tint = palette.primary,
+                                modifier = Modifier.size(size = 16.dp),
+                            )
+                        }
                         Text(
-                            text = "Run All",
+                            text = if (isRunningAll) "Running" else "Run All",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = palette.primary,
@@ -133,6 +158,7 @@ private fun SampleHeaderBarLightPreview() {
             palette = LocalAppTracePalette.current,
             onRunAll = {},
             onToggleTheme = {},
+            totalCount = 64,
         )
     }
 }
@@ -145,6 +171,8 @@ private fun SampleHeaderBarDarkPreview() {
             palette = LocalAppTracePalette.current,
             onRunAll = {},
             onToggleTheme = {},
+            totalCount = 64,
+            isRunningAll = true,
         )
     }
 }

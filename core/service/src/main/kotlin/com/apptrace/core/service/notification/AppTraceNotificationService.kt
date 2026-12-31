@@ -526,10 +526,16 @@ class AppTraceNotificationService(
                 isDarkMode = isDarkMode,
             )
         }
+        val shortLabel = appContext.getString(R.string.apptrace_notification_short_label)
+        val senderName = resolveBubbleSenderName(
+            peekTitle = peekTitle,
+            fallbackName = shortLabel,
+        )
         // Map line 1 -> senderName (top slot) and line 2 -> message (bottom slot)
         // so SystemUI's BubbleFlyoutView renders zero blank header space above the endpoint.
+        // MessagingStyle requires a non-empty Person name even when flyout text is suppressed.
         val bot = Person.Builder()
-            .setName(peekTitle)
+            .setName(senderName)
             .setIcon(icon)
             .setImportant(true)
             .build()
@@ -562,7 +568,7 @@ class AppTraceNotificationService(
         val notification = NotificationCompat.Builder(appContext, BUBBLE_CHANNEL_ID)
             .setSmallIcon(ServiceR.drawable.ic_apptrace_notification)
             .setLargeIcon(badgeBitmap)
-            .setContentTitle(appContext.getString(R.string.apptrace_notification_short_label))
+            .setContentTitle(shortLabel)
             .setContentText(summary)
             .setNumber(totalCount)
             .setWhen(notificationTimestamp)
@@ -934,8 +940,12 @@ class AppTraceNotificationService(
         val line1Color: Int
         val line2: String
 
+        val now = System.currentTimeMillis()
+        val isRecentEvent = latestEvent != null && (now - latestEvent.timestampMillis) < 30_000L
+        val isRecentLog = latestLog != null && (now - latestLog.requestTimeMillis) < 30_000L
+
         when {
-            useEvent -> {
+            useEvent && isRecentEvent -> {
                 val isIssue = latestEvent.type == TraceEventType.CRASH ||
                     latestEvent.type == TraceEventType.ANR
                 val shortTitle = latestEvent.title.replace(oldValue = "\n", newValue = " ").trim().take(n = 28)
@@ -943,7 +953,7 @@ class AppTraceNotificationService(
                 line1Color = (if (isIssue) colors.issueHex else colors.infoHex).toColorInt()
                 line2 = formatBubblePeekSubtitle(durationMs = null)
             }
-            latestLog != null -> {
+            latestLog != null && isRecentLog -> {
                 val status = latestLog.statusCode?.toString() ?: if (latestLog.error != null) {
                     appContext.getString(R.string.apptrace_status_err)
                 } else {
@@ -956,7 +966,7 @@ class AppTraceNotificationService(
                 line1Color = (if (isError) colors.issueHex else colors.primaryHex).toColorInt()
                 line2 = formatBubblePeekSubtitle(durationMs = latestLog.durationMs)
             }
-            else -> return fallbackTitle.ifBlank { "AppTrace Device Studio" } to "Tap to inspect network & events"
+            else -> return "" to ""
         }
 
         val styledTitle = SpannableStringBuilder(line1).apply {
@@ -1099,6 +1109,19 @@ class AppTraceNotificationService(
             latestActionKey: String?,
             previousActionKey: String?,
         ): Boolean = allowPeek && latestActionKey != null && latestActionKey != previousActionKey
+
+        /**
+         * Ensures `MessagingStyle` always receives a non-empty [Person] name even when
+         * bubble flyout text is suppressed or localized fallback text is blank.
+         */
+        internal fun resolveBubbleSenderName(
+            peekTitle: CharSequence,
+            fallbackName: String,
+        ): CharSequence = when {
+            peekTitle.isNotBlank() -> peekTitle
+            fallbackName.isNotBlank() -> fallbackName
+            else -> "App Trace"
+        }
 
         internal fun formatBubblePeekSubtitle(durationMs: Long?): String = if (durationMs != null) {
             "$BUBBLE_PEEK_PREFIX$durationMs ms • Tap to inspect"

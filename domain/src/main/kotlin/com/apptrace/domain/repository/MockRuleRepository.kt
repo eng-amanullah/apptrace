@@ -1,6 +1,7 @@
 package com.apptrace.domain.repository
 
 import com.apptrace.domain.model.MockRule
+import com.apptrace.domain.model.MultipartPartMetadata
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -12,5 +13,10 @@ interface MockRuleRepository {
     fun toggle(id: String)
     fun remove(id: String)
     fun findMatch(method: String, url: String): MockRule?
+    fun findMatch(
+        method: String,
+        url: String,
+        multipartParts: List<MultipartPartMetadata>,
+    ): MockRule? = findMatch(method = method, url = url)
     fun clear()
 }

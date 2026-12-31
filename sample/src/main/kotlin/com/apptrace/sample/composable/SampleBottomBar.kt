@@ -74,7 +74,7 @@ fun SampleBottomBar(
                 }
                 Column {
                     Text(
-                        text = "AppTrace Inspector Hub",
+                        text = "App Trace Inspector Hub",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = palette.onSurface,

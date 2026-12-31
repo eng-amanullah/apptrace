@@ -81,7 +81,7 @@ private fun PermissionRequestBottomSheetLightPreview() {
                 ),
                 PermissionRationaleItem(
                     title = "Display over other apps (SYSTEM_ALERT_WINDOW)",
-                    description = "Allows opening AppTrace quickly from any screen.",
+                    description = "Allows opening App Trace quickly from any screen.",
                 ),
             ),
             actionLabel = "Allow",
@@ -102,7 +102,7 @@ private fun PermissionRequestBottomSheetDarkPreview() {
             permissions = listOf(
                 PermissionRationaleItem(
                     title = "Notifications (POST_NOTIFICATIONS)",
-                    description = "Keeps a silent summary notification in the shade so you can open AppTrace anytime.",
+                    description = "Keeps a silent summary notification in the shade so you can open App Trace anytime.",
                 ),
             ),
             actionLabel = "Allow",

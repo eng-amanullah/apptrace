@@ -1,4 +1,4 @@
-package com.apptrace.feature.db.ui
+package com.apptrace.feature.db.preferencedetail.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background

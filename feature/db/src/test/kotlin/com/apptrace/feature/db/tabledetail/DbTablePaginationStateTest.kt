@@ -1,9 +1,9 @@
-package com.apptrace.feature.db
+package com.apptrace.feature.db.tabledetail
 
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
 import com.apptrace.domain.model.DbTablePage
-import com.apptrace.feature.db.model.DbTablePaginationState
+import com.apptrace.feature.db.tabledetail.model.DbTablePaginationState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -142,7 +142,7 @@ class DeviceToolsHelpersTest {
         )
 
         val md = BugSnapshotBuilder.buildMarkdown(snap, logs, events, jobs)
-        assertTrue(md.contains("## AppTrace Device Report"))
+        assertTrue(md.contains("## App Trace Device Report"))
         assertTrue(md.contains("`GET` /v1/users → **500** (420ms)"))
         assertTrue(md.contains("[CRASH] **IllegalStateException** Checkout"))
         assertTrue(md.contains("[FAILED] UploadWorker (retries: 3) — 500"))

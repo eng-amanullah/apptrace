@@ -343,7 +343,7 @@ fun SettingsContent(
                 ) {
                     SettingsSwitchRow(
                         title = stringResource(id = R.string.apptrace_settings_biometric_lock),
-                        subtitle = "Require BiometricPrompt to open AppTrace",
+                        subtitle = "Require BiometricPrompt to open App Trace",
                         checked = settings.biometricLockEnabled,
                         palette = palette,
                         onCheckedChange = onToggleBiometricLock,
@@ -369,7 +369,7 @@ fun SettingsContent(
                                         color = palette.onSurface,
                                     )
                                     Text(
-                                        text = "Grace period after leaving AppTrace",
+                                        text = "Grace period after leaving App Trace",
                                         fontSize = 12.sp,
                                         color = palette.onSurfaceVariant,
                                     )
@@ -729,7 +729,7 @@ fun SettingsContent(
                 permissions = listOf(
                     PermissionRationaleItem(
                         title = "Notifications (POST_NOTIFICATIONS)",
-                        description = "Keeps a silent summary notification in the system tray so you can open AppTrace anytime.",
+                        description = "Keeps a silent summary notification in the system tray so you can open App Trace anytime.",
                     ),
                 ),
                 actionLabel = stringResource(id = R.string.apptrace_action_allow),

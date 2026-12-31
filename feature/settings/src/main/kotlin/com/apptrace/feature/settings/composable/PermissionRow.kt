@@ -111,7 +111,7 @@ private fun PermissionRowOffDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         PermissionRow(
             title = "Display over other apps",
-            subtitle = "Required to show the floating AppTrace bubble.",
+            subtitle = "Required to show the floating App Trace bubble.",
             granted = false,
             actionLabel = "Open Settings",
             palette = LocalAppTracePalette.current,

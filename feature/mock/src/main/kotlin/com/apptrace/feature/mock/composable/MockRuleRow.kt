@@ -84,12 +84,23 @@ internal fun MockRuleRow(
     val stateLabel = stringResource(
         id = if (rule.enabled) R.string.apptrace_active else R.string.apptrace_paused,
     )
-    val metaText = stringResource(
+    val baseMetaText = stringResource(
         id = R.string.apptrace_mock_row_meta,
         rule.delayMs,
         AppTraceFormat.bytes(size = rule.responseBody.length.toLong()),
         stateLabel,
     )
+    val multipartSuffix = if (rule.hasMultipartCriteria) {
+        " ${stringResource(id = R.string.apptrace_mock_multipart_meta_suffix)}"
+    } else {
+        ""
+    }
+    val base64Suffix = if (rule.responseBodyBase64) {
+        " ${stringResource(id = R.string.apptrace_mock_base64_meta_suffix)}"
+    } else {
+        ""
+    }
+    val metaText = baseMetaText + multipartSuffix + base64Suffix
     val activeBarColor = palette.primary
 
     Column(

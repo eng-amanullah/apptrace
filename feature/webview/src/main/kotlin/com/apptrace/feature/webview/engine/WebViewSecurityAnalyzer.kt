@@ -111,7 +111,7 @@ object WebViewSecurityAnalyzer {
                     sessionId = session.id,
                     ruleCode = "WV_BASELINE_OK",
                     title = "No high-risk settings detected",
-                    description = "Current WebSettings snapshot passed AppTrace static baseline checks.",
+                    description = "Current WebSettings snapshot passed App Trace static baseline checks.",
                     recommendation = "Verify SSL error handlers still call handler.cancel() and keep WebView updated.",
                     severity = WebViewSecuritySeverity.LOW,
                     supportLevel = WebViewSupportLevel.REAL,

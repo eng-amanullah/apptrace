@@ -1,4 +1,4 @@
-package com.apptrace.feature.db.ui
+package com.apptrace.feature.db.tabledetail.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -59,12 +59,12 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
 import com.apptrace.domain.model.DbTablePage
-import com.apptrace.feature.db.composable.DbRowAccordionItem
-import com.apptrace.feature.db.composable.DbRowEditBottomSheet
-import com.apptrace.feature.db.composable.DbTablePaginationFooter
-import com.apptrace.feature.db.composable.PreferenceAddKeyBottomSheet
-import com.apptrace.feature.db.composable.PreferenceDetailRow
-import com.apptrace.feature.db.model.DbTablePaginationState
+import com.apptrace.feature.db.tabledetail.composable.DbRowAccordionItem
+import com.apptrace.feature.db.tabledetail.composable.DbRowEditBottomSheet
+import com.apptrace.feature.db.tabledetail.composable.DbTablePaginationFooter
+import com.apptrace.feature.db.tabledetail.composable.PreferenceAddKeyBottomSheet
+import com.apptrace.feature.db.tabledetail.composable.PreferenceDetailRow
+import com.apptrace.feature.db.tabledetail.model.DbTablePaginationState
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.navigation.PreferenceValueDetailRoute
 import kotlinx.coroutines.launch

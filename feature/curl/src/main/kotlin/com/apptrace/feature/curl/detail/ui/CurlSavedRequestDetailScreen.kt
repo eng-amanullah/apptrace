@@ -1,4 +1,4 @@
-package com.apptrace.feature.curl.ui
+package com.apptrace.feature.curl.detail.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

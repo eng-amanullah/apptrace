@@ -61,7 +61,7 @@ fun JsonTreeLazyList(
 @Composable
 private fun JsonTreeLazyListLightPreview() {
     val sample = remember {
-        Json.parseToJsonElement(string = """{"id":1,"name":"AppTrace","active":true,"tags":["qa","dev"]}""")
+        Json.parseToJsonElement(string = """{"id":1,"name":"App Trace","active":true,"tags":["qa","dev"]}""")
     }
     val collapsed = remember { mutableStateMapOf<String, Boolean>() }
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
@@ -78,7 +78,7 @@ private fun JsonTreeLazyListLightPreview() {
 @Composable
 private fun JsonTreeLazyListDarkPreview() {
     val sample = remember {
-        Json.parseToJsonElement(string = """{"id":1,"name":"AppTrace","active":false,"tags":["qa","dev"]}""")
+        Json.parseToJsonElement(string = """{"id":1,"name":"App Trace","active":false,"tags":["qa","dev"]}""")
     }
     val collapsed = remember { mutableStateMapOf<String, Boolean>() }
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {

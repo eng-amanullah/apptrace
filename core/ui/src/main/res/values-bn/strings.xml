@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="apptrace_app_name">অ্যাপট্রেস</string>
+    <string name="apptrace_app_name">অ্যাপ ট্রেস</string>
     <string name="apptrace_live">লাইভ</string>
     <string name="apptrace_paused">বিরতি</string>
     <string name="apptrace_tab_feed">অ্যাক্টিভিটি</string>
@@ -20,7 +20,7 @@
     <string name="apptrace_new_rule">নতুন রুল</string>
     <string name="apptrace_settings_theme">থিম ও অ্যাপিয়ারেন্স</string>
     <string name="apptrace_settings_interface">ইন্টারফেস স্টাইল</string>
-    <string name="apptrace_interface_apptrace">অ্যাপট্রেস আধুনিক</string>
+    <string name="apptrace_interface_apptrace">অ্যাপ ট্রেস আধুনিক</string>
     <string name="apptrace_interface_chucker_classic">লেগেসি ক্লাসিক (অসমর্থিত)</string>
     <string name="apptrace_settings_language">ভাষা</string>
     <string name="apptrace_language_english">ইংরেজি</string>
@@ -72,7 +72,7 @@
     <string name="apptrace_lock_timeout_30s">৩০সেক</string>
     <string name="apptrace_lock_timeout_2m">২মিনিট</string>
     <string name="apptrace_lock_timeout_5m">৫মিনিট</string>
-    <string name="apptrace_lock_title">অ্যাপট্রেস আনলক করুন</string>
+    <string name="apptrace_lock_title">অ্যাপ ট্রেস আনলক করুন</string>
     <string name="apptrace_lock_subtitle">চালিয়ে যেতে প্রমাণীকরণ করুন।</string>
     <string name="apptrace_lock_action_unlock">বায়োমেট্রিক দিয়ে আনলক</string>
     <string name="apptrace_lock_not_available">এই ডিভাইসে বায়োমেট্রিক আনলক উপলভ্য নয়।</string>
@@ -201,9 +201,9 @@
     <string name="apptrace_settings_bubble_height">বাবলের উচ্চতা</string>
     <string name="apptrace_perm_overlay_sheet_subtitle">ফ্লোটিং বাবলের জন্য প্রয়োজন</string>
     <string name="apptrace_perm_overlay_why_title">কেন প্রয়োজন</string>
-    <string name="apptrace_perm_overlay_why_body">অন্য অ্যাপের ওপর প্রদর্শনের অনুমতি দিলে আপনার অ্যাপের যেকোনো স্ক্রিনে অ্যাপট্রেস বাবল সবসময় খোলা থাকবে।</string>
+    <string name="apptrace_perm_overlay_why_body">অন্য অ্যাপের ওপর প্রদর্শনের অনুমতি দিলে আপনার অ্যাপের যেকোনো স্ক্রিনে অ্যাপ ট্রেস বাবল সবসময় খোলা থাকবে।</string>
     <string name="apptrace_perm_overlay_how_title">কিভাবে চালু করবেন</string>
-    <string name="apptrace_perm_overlay_how_body">১. নিচে সেটিংস খুলুন বাটনে ট্যাপ করুন\n২. তালিকা থেকে এই অ্যাপটি খুঁজুন\n৩. অন্য অ্যাপের ওপর প্রদর্শন চালু করুন\n৪. অ্যাপট্রেস-এ ফিরে এসে বাবল চালু করুন</string>
+    <string name="apptrace_perm_overlay_how_body">১. নিচে সেটিংস খুলুন বাটনে ট্যাপ করুন\n২. তালিকা থেকে এই অ্যাপটি খুঁজুন\n৩. অন্য অ্যাপের ওপর প্রদর্শন চালু করুন\n৪. অ্যাপ ট্রেস-এ ফিরে এসে বাবল চালু করুন</string>
     <string name="apptrace_perm_overlay_guidance_android11">অ্যাপ তালিকা থেকে %1$s সিলেক্ট করুন এবং অন্য অ্যাপের ওপর প্রদর্শন চালু করুন।</string>
     <string name="apptrace_perm_overlay_unavailable">এই ডিভাইসে ওভারলে পারমিশন সেটিংস খোলা সম্ভব হচ্ছে না।</string>
     <string name="apptrace_action_export">এক্সপোর্ট</string>
@@ -267,8 +267,8 @@
     <string name="apptrace_seen">দেখা হয়েছে</string>
     <string name="apptrace_unseen">দেখা হয়নি</string>
     <string name="apptrace_sample_preference_content">নমুনা পছন্দের কনটেন্ট</string>
-    <string name="apptrace_not_initialized">অ্যাপট্রেস ইনিশিয়ালাইজ করা হয়নি।\nApplication.onCreate()-এ অ্যাপট্রেস.init(context) কল করুন।</string>
-    <string name="apptrace_notification_title_with_parts">অ্যাপট্রেস · %1$s</string>
+    <string name="apptrace_not_initialized">অ্যাপ ট্রেস ইনিশিয়ালাইজ করা হয়নি।\nApplication.onCreate()-এ অ্যাপট্রেস.init(context) কল করুন।</string>
+    <string name="apptrace_notification_title_with_parts">অ্যাপ ট্রেস · %1$s</string>
     <string name="apptrace_notification_recording_http">HTTP কার্যকলাপ রেকর্ড হচ্ছে</string>
     <string name="apptrace_notification_status_pending">…</string>
     <string name="apptrace_notification_line_duration"> · %1$dms</string>
@@ -277,17 +277,17 @@
     <string name="apptrace_notification_tap_inspect">নেটওয়ার্ক ও ইভেন্ট দেখতে ট্যাপ করুন</string>
     <string name="apptrace_notification_open">খুলুন</string>
     <string name="apptrace_notification_clear">মুছুন</string>
-    <string name="apptrace_notification_short_label">অ্যাপট্রেস</string>
-    <string name="apptrace_notification_long_label">অ্যাপট্রেস Inspector</string>
-    <string name="apptrace_shortcut_short_label">অ্যাপট্রেস খুলুন</string>
-    <string name="apptrace_shortcut_long_label">অ্যাপট্রেস খুলুন</string>
-    <string name="apptrace_notification_channel_summary_name">অ্যাপট্রেস Inspector</string>
+    <string name="apptrace_notification_short_label">অ্যাপ ট্রেস</string>
+    <string name="apptrace_notification_long_label">অ্যাপ ট্রেস Inspector</string>
+    <string name="apptrace_shortcut_short_label">অ্যাপ ট্রেস খুলুন</string>
+    <string name="apptrace_shortcut_long_label">অ্যাপ ট্রেস খুলুন</string>
+    <string name="apptrace_notification_channel_summary_name">অ্যাপ ট্রেস Inspector</string>
     <string name="apptrace_notification_channel_summary_description">লাইভ HTTP, ক্র্যাশ, ANR ও ইভেন্ট সারাংশ</string>
-    <string name="apptrace_notification_channel_bubble_name">অ্যাপট্রেস Bubble</string>
-    <string name="apptrace_notification_channel_bubble_description">ঐচ্ছিক মেসেঞ্জার-স্টাইল ফ্লোটিং অ্যাপট্রেস বাবল</string>
-    <string name="apptrace_sample_app_name">অ্যাপট্রেস স্যাম্পল</string>
-    <string name="apptrace_sample_status_initial">অ্যাপট্রেস Android পরীক্ষা করতে নিচের কোনো বাটনে ট্যাপ করুন।</string>
-    <string name="apptrace_sample_title">অ্যাপট্রেস Android ডেমো</string>
+    <string name="apptrace_notification_channel_bubble_name">অ্যাপ ট্রেস Bubble</string>
+    <string name="apptrace_notification_channel_bubble_description">ঐচ্ছিক মেসেঞ্জার-স্টাইল ফ্লোটিং অ্যাপ ট্রেস বাবল</string>
+    <string name="apptrace_sample_app_name">অ্যাপ ট্রেস</string>
+    <string name="apptrace_sample_status_initial">অ্যাপ ট্রেস Android পরীক্ষা করতে নিচের কোনো বাটনে ট্যাপ করুন।</string>
+    <string name="apptrace_sample_title">অ্যাপ ট্রেস Android ডেমো</string>
     <string name="apptrace_sample_mock_title">Mock /products/1</string>
     <string name="apptrace_sample_mock_subtitle">ফেক JSON দিয়ে ইন্টারসেপ্ট করুন</string>
     <string name="apptrace_sample_status_calling">dummyjson.com/products/1 কল করা হচ্ছে…</string>
@@ -413,7 +413,7 @@
     <string name="apptrace_mock_collapse_group">এন্ডপয়েন্ট মক বন্ধ করুন</string>
     <string name="apptrace_mock_expand_group">এন্ডপয়েন্ট মক খুলুন</string>
     <string name="apptrace_sec_screen_title">নিরাপত্তা ও অনুমতি</string>
-    <string name="apptrace_sec_verify_title">অ্যাপট্রেস খুলতে পরিচয় যাচাই করুন</string>
+    <string name="apptrace_sec_verify_title">অ্যাপ ট্রেস খুলতে পরিচয় যাচাই করুন</string>
     <string name="apptrace_sec_verify_subtitle">HTTP টোকেন, মক এবং লোকাল ডেটাবেস দেখতে ফিঙ্গারপ্রিন্ট বা ফেস আনলক ব্যবহার করুন।</string>
     <string name="apptrace_sec_relock_delay_hint">পুনরায় লক: ব্যাকগ্রাউন্ডে যাওয়ার ১ মিনিট পর</string>
     <string name="apptrace_sec_unlock_biometric">ফিঙ্গারপ্রিন্ট / ফেস দিয়ে আনলক করুন</string>
@@ -547,11 +547,11 @@
     <string name="apptrace_leaks_search_empty_title">মিলছে এমন কোনো লিক নেই</string>
     <string name="apptrace_leaks_search_empty_subtitle">ভিন্ন ক্লাসের নাম বা কারণ দিয়ে চেষ্টা করুন।</string>
     <!-- Biometric Lock Gate (Dismissed) -->
-    <string name="apptrace_lock_gate_title">অ্যাপট্রেস লক করা</string>
+    <string name="apptrace_lock_gate_title">অ্যাপ ট্রেস লক করা</string>
     <string name="apptrace_lock_gate_subtitle_protected">%1$s • সুরক্ষিত</string>
     <string name="apptrace_lock_gate_badge_dismissed">যাচাই বাতিল হয়েছে</string>
     <string name="apptrace_lock_gate_headline">অনুমোদন প্রয়োজন</string>
-    <string name="apptrace_lock_gate_description">সংগৃহীত HTTP ট্র্যাফিক, টোকেন, মক রুল ও লোকাল ডেটাবেস দেখতে অ্যাপট্রেস আনলক করুন।</string>
+    <string name="apptrace_lock_gate_description">সংগৃহীত HTTP ট্র্যাফিক, টোকেন, মক রুল ও লোকাল ডেটাবেস দেখতে অ্যাপ ট্রেস আনলক করুন।</string>
     <string name="apptrace_lock_gate_enrolled_title">নিবন্ধিত বায়োমেট্রিক</string>
     <string name="apptrace_lock_gate_fingerprint">ফিঙ্গারপ্রিন্ট</string>
     <string name="apptrace_lock_gate_face_unlock">ফেস আনলক</string>
@@ -593,7 +593,7 @@
     <!-- Simple Interface -->
     <string name="apptrace_settings_interface_simple">সিম্পল</string>
     <string name="apptrace_settings_interface_simple_desc">সহজ ৩-ট্যাব ডক ও পরিচ্ছন্ন কার্ড</string>
-    <string name="apptrace_simple_brand_title">AppTrace</string>
+    <string name="apptrace_simple_brand_title">App Trace</string>
     <string name="apptrace_simple_live_title">লাইভ</string>
     <string name="apptrace_simple_tools_title">টুলস</string>
     <string name="apptrace_simple_settings_title">সেটিংস</string>
@@ -707,9 +707,9 @@
     <string name="apptrace_simple_nav_tools">টুলস ও মক</string>
     <string name="apptrace_simple_nav_settings">সেটিংস</string>
     <string name="apptrace_simple_lock_protected">সুরক্ষিত</string>
-    <string name="apptrace_simple_lock_title">AppTrace লক আছে</string>
+    <string name="apptrace_simple_lock_title">App Trace লক আছে</string>
     <string name="apptrace_simple_lock_subtitle">%1$dটি ক্যাপচার করা আইটেম লুকানো। দেখতে আনলক করুন।</string>
-    <string name="apptrace_simple_lock_unlock">AppTrace আনলক করুন</string>
+    <string name="apptrace_simple_lock_unlock">App Trace আনলক করুন</string>
     <string name="apptrace_simple_lock_credential">ডিভাইস পাসকোড ব্যবহার করুন</string>
     <string name="apptrace_simple_lock_return">অ্যাপে ফিরুন</string>
     <string name="apptrace_simple_lock_dismissed">বায়োমেট্রিক শীট বাতিল হয়েছে</string>
@@ -813,7 +813,7 @@
     <string name="apptrace_tools_clearing_cache">মুছে ফেলা হচ্ছে…</string>
     <string name="apptrace_tools_clear_cache">ক্যাশ মুছুন</string>
     <string name="apptrace_tools_bug_snapshot">বাগ স্ন্যাপশট</string>
-    <string name="apptrace_tools_bug_snapshot_subject">AppTrace বাগ স্ন্যাপশট</string>
+    <string name="apptrace_tools_bug_snapshot_subject">App Trace বাগ স্ন্যাপশট</string>
     <string name="apptrace_tools_restart_app">অ্যাপ রিস্টার্ট</string>
     <string name="apptrace_tools_clear_cache_title">অ্যাপ ক্যাশ মুছবেন?</string>
     <string name="apptrace_tools_clear_cache_message">এটি এই অ্যাপের অভ্যন্তরীণ ক্যাশ ডিরেক্টরির সব অস্থায়ী ফাইল মুছে ফেলবে।</string>
@@ -938,7 +938,20 @@
     <string name="apptrace_mock_body_hint_text">সাধারণ টেক্সট রেসপন্স লিখুন…</string>
     <string name="apptrace_mock_body_hint_xml">XML রেসপন্স লিখুন…</string>
     <string name="apptrace_mock_body_hint_html">HTML রেসপন্স লিখুন…</string>
+    <string name="apptrace_mock_body_hint_base64">Base64 বাইট (বা data URI) পেস্ট করুন…</string>
     <string name="apptrace_mock_body_hint_empty">কোনো রেসপন্স বডি নেই (HTTP 204)</string>
+    <string name="apptrace_mock_base64_valid">• সঠিক Base64</string>
+    <string name="apptrace_mock_base64_invalid">• ভুল Base64</string>
+    <string name="apptrace_mock_multipart_section_title">মাল্টিপার্ট ম্যাচিং (ঐচ্ছিক)</string>
+    <string name="apptrace_mock_multipart_section_hint">মাল্টিপার্ট রিকোয়েস্টের কোনো অংশে সব মান মিললে তবেই মক হবে</string>
+    <string name="apptrace_mock_multipart_field_label">পার্ট ফিল্ড নাম</string>
+    <string name="apptrace_mock_multipart_field_placeholder">avatar</string>
+    <string name="apptrace_mock_multipart_filename_label">ফাইলনাম প্যাটার্ন</string>
+    <string name="apptrace_mock_multipart_filename_placeholder">.png</string>
+    <string name="apptrace_mock_multipart_content_type_label">পার্ট Content-Type</string>
+    <string name="apptrace_mock_multipart_content_type_placeholder">image/</string>
+    <string name="apptrace_mock_multipart_meta_suffix">• মাল্টিপার্ট</string>
+    <string name="apptrace_mock_base64_meta_suffix">• Base64</string>
     <string name="apptrace_replay_title">রিপ্লে ও রিকোয়েস্ট সম্পাদনা</string>
     <string name="apptrace_replay_previous">আগের: %1$s</string>
     <string name="apptrace_replay_request_url">রিকোয়েস্ট URL</string>
@@ -1038,8 +1051,8 @@
     <string name="apptrace_settings_needs_notification">নোটিফিকেশন প্রয়োজন</string>
     <string name="apptrace_settings_needs_overlay">ওভারলে প্রয়োজন</string>
     <string name="apptrace_settings_security_section">নিরাপত্তা ও বায়োমেট্রিক</string>
-    <string name="apptrace_settings_biometric_subtitle">AppTrace খুলতে %1$s প্রয়োজন</string>
-    <string name="apptrace_settings_lock_timeout_subtitle">AppTrace ছাড়ার পর গ্রেস পিরিয়ড</string>
+    <string name="apptrace_settings_biometric_subtitle">App Trace খুলতে %1$s প্রয়োজন</string>
+    <string name="apptrace_settings_lock_timeout_subtitle">App Trace ছাড়ার পর গ্রেস পিরিয়ড</string>
     <string name="apptrace_settings_biometric_enable_prompt">বায়োমেট্রিক লক চালু করতে পরিচয় যাচাই করুন</string>
     <string name="apptrace_settings_biometric_disable_prompt">বায়োমেট্রিক লক বন্ধ করতে পরিচয় যাচাই করুন</string>
     <string name="apptrace_settings_capture_section">ক্যাপচার ও গোপনীয়তা</string>
@@ -1054,12 +1067,12 @@
     <string name="apptrace_settings_confirm_clear_subtitle">নিশ্চিতকরণ ছাড়াই ফিড সাথে সাথে মুছে ফেলুন</string>
     <string name="apptrace_settings_network_sim_section">নেটওয়ার্ক সিমুলেশন</string>
     <string name="apptrace_settings_network_sim_subtitle">প্রতিটি OkHttp কলে লেটেন্সি সীমিত করুন বা অফলাইন / ৫০০ ত্রুটি সিমুলেট করুন</string>
-    <string name="apptrace_settings_studio_section">AppTrace ডিভাইস স্টুডিও</string>
+    <string name="apptrace_settings_studio_section">App Trace ডিভাইস স্টুডিও</string>
     <string name="apptrace_settings_open_studio">ডিভাইস স্টুডিও খুলুন</string>
     <string name="apptrace_settings_open_studio_subtitle">Logcat, মেমোরি লিক ও লাইভ প্রোফাইলার</string>
     <string name="apptrace_settings_notif_sheet_subtitle">লাইভ নেটওয়ার্ক, ক্র্যাশ ও ANR সারাংশ দেখাতে প্রয়োজন</string>
     <string name="apptrace_settings_notif_perm_title">নোটিফিকেশন (%1$s)</string>
-    <string name="apptrace_settings_notif_perm_body">সিস্টেম ট্রেতে একটি নীরব সারাংশ নোটিফিকেশন রাখে যাতে আপনি যেকোনো সময় AppTrace খুলতে পারেন।</string>
+    <string name="apptrace_settings_notif_perm_body">সিস্টেম ট্রেতে একটি নীরব সারাংশ নোটিফিকেশন রাখে যাতে আপনি যেকোনো সময় App Trace খুলতে পারেন।</string>
     <string name="apptrace_settings_notif_bubble_perm_body">স্থায়ী ফ্লোটিং ইন্সপেক্টর বাবল এবং লাইভ আপডেট দেখানোর জন্য প্রয়োজন।</string>
     <string name="apptrace_settings_unit_sec">%1$dসে</string>
     <string name="apptrace_settings_unit_min_short">%1$dমি</string>
@@ -1153,7 +1166,7 @@
     <string name="apptrace_wv_empty_perf">এই সেশনের জন্য এখনও কোনো পারফর্ম্যান্স নমুনা নেই।</string>
     <string name="apptrace_wv_empty_nav">এখনও কোনো নেভিগেশন ইভেন্ট নেই।</string>
     <string name="apptrace_wv_mock_add_rule">মক রুল যোগ করুন</string>
-    <string name="apptrace_wv_mock_shared_note">AppTrace MockRuleRepository ব্যবহার করে — OkHttp ও WebView উভয় ক্ষেত্রেই রুল একীভূত থাকে।</string>
+    <string name="apptrace_wv_mock_shared_note">App Trace MockRuleRepository ব্যবহার করে — OkHttp ও WebView উভয় ক্ষেত্রেই রুল একীভূত থাকে।</string>
     <string name="apptrace_wv_mock_empty_title">কোনো ওয়েবভিউ মক রুল নেই</string>
     <string name="apptrace_wv_mock_empty_subtitle">রেসপন্স স্টাব করতে, লেটেন্সি যোগ করতে বা অফলাইন ত্রুটি সিমুলেট করতে রুল যোগ করুন।</string>
     <string name="apptrace_wv_mock_path_hint">/api/v1/profile</string>
@@ -1179,7 +1192,7 @@
     <string name="apptrace_wv_sandbox_url_hint">https://example.com অথবা data:text/html,…</string>
     <string name="apptrace_wv_sandbox_load">URL লোড করুন</string>
     <string name="apptrace_wv_export_done">ডায়াগনস্টিক স্ন্যাপশট ক্লিপবোর্ডে কপি হয়েছে</string>
-    <string name="apptrace_settings_dev_studios_title">অ্যাপট্রেস ডেভেলপার স্টুডিও</string>
+    <string name="apptrace_settings_dev_studios_title">অ্যাপ ট্রেস ডেভেলপার স্টুডিও</string>
     <string name="apptrace_settings_web_studio_title">ওয়েব স্টুডিও</string>
     <string name="apptrace_download_json">ডাউনলোড JSON</string>
     <string name="apptrace_settings_open_device_studio">ডিভাইস স্টুডিও খুলুন</string>

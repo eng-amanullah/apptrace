@@ -33,7 +33,7 @@ class DeviceInfoCollectorTest {
             ),
         )
         val report = snap.toReportText()
-        assertTrue(report.contains("## AppTrace Device Report"))
+        assertTrue(report.contains("## App Trace Device Report"))
         assertTrue(report.contains("- **Package:** com.example.app"))
         assertTrue(report.contains("- **Android:** 15 (API 35)"))
     }

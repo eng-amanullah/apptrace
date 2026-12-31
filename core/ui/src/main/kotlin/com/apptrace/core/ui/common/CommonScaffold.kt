@@ -247,7 +247,7 @@ fun CommonScaffold(
 private fun CommonScaffoldLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
         CommonScaffold(
-            title = "AppTrace",
+            title = "App Trace",
             subtitle = "Inspector",
             palette = LocalAppTracePalette.current,
             onBackClick = {},

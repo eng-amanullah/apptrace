@@ -1,5 +1,10 @@
 package com.apptrace.core.ui.common
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,8 +18,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
  * Text component that automatically reduces font size when the string overflows
@@ -58,4 +68,76 @@ fun CommonAutoResizedText(
             }
         },
     )
+}
+
+@Preview(name = "CommonAutoResizedText — Light", showBackground = true)
+@Composable
+private fun CommonAutoResizedTextLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        val palette = LocalAppTracePalette.current
+        Surface(color = palette.background) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(space = 6.dp),
+                modifier = Modifier.padding(all = 12.dp),
+            ) {
+                CommonAutoResizedText(
+                    text = "GET",
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.info,
+                    modifier = Modifier.width(width = 80.dp),
+                )
+                CommonAutoResizedText(
+                    text = "DESTROYED",
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.error,
+                    modifier = Modifier.width(width = 80.dp),
+                )
+                CommonAutoResizedText(
+                    text = "UNAUTHORIZED_ACCESS",
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.onSurface,
+                    modifier = Modifier.width(width = 152.dp),
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "CommonAutoResizedText — Dark", showBackground = true)
+@Composable
+private fun CommonAutoResizedTextDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
+        val palette = LocalAppTracePalette.current
+        Surface(color = palette.background) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(space = 6.dp),
+                modifier = Modifier.padding(all = 12.dp),
+            ) {
+                CommonAutoResizedText(
+                    text = "200 OK",
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.success,
+                    modifier = Modifier.width(width = 80.dp),
+                )
+                CommonAutoResizedText(
+                    text = "DESTROYED",
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.warning,
+                    modifier = Modifier.width(width = 80.dp),
+                )
+                CommonAutoResizedText(
+                    text = "UNAUTHORIZED_ACCESS",
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.onSurface,
+                    modifier = Modifier.width(width = 152.dp),
+                )
+            }
+        }
+    }
 }

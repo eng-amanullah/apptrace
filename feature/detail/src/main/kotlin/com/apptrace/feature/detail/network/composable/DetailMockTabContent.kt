@@ -125,7 +125,11 @@ fun DetailMockTabContent(
             ?: "{}"
     }
     val initialDetectedFormat = remember(key1 = ruleId) {
-        detectMockBodyFormat(raw = initialRawBody)
+        if (existingRule?.responseBodyBase64 == true) {
+            MockBodyFormat.BASE64
+        } else {
+            detectMockBodyFormat(raw = initialRawBody)
+        }
     }
     var bodyFormat by remember(key1 = ruleId) {
         mutableStateOf(value = initialDetectedFormat)
@@ -192,6 +196,7 @@ fun DetailMockTabContent(
         enabled,
         statusText,
         delayText,
+        bodyFormat,
         bodyText,
         headersSnapshot,
     ) {
@@ -206,9 +211,17 @@ fun DetailMockTabContent(
                 pathPattern = endpointPath,
                 statusCode = statusText.toIntOrNull() ?: 200,
                 delayMs = delayText.toLongOrNull() ?: 0L,
-                responseBody = bodyText.ifBlank { "{}" },
+                responseBody = if (bodyFormat == MockBodyFormat.BASE64) {
+                    bodyText.trim()
+                } else {
+                    bodyText.ifBlank { "{}" }
+                },
                 responseHeaders = headersMap,
                 enabled = enabled,
+                multipartFieldPattern = existingRule?.multipartFieldPattern,
+                multipartFilenamePattern = existingRule?.multipartFilenamePattern,
+                multipartContentTypePattern = existingRule?.multipartContentTypePattern,
+                responseBodyBase64 = bodyFormat == MockBodyFormat.BASE64,
             ),
         )
     }
@@ -629,6 +642,7 @@ fun DetailMockTabContent(
                             MockBodyFormat.TEXT -> R.string.apptrace_mock_body_hint_text
                             MockBodyFormat.XML -> R.string.apptrace_mock_body_hint_xml
                             MockBodyFormat.HTML -> R.string.apptrace_mock_body_hint_html
+                            MockBodyFormat.BASE64 -> R.string.apptrace_mock_body_hint_base64
                             MockBodyFormat.EMPTY -> R.string.apptrace_mock_body_hint_empty
                         },
                     )

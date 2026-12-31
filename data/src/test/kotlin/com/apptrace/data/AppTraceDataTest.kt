@@ -15,6 +15,7 @@ import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
 import com.apptrace.domain.model.MockRule
+import com.apptrace.domain.model.MultipartPartMetadata
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
@@ -196,6 +197,46 @@ class AppTraceDataTest {
 
         repo.remove("m1")
         assertTrue(repo.rules.value.isEmpty())
+    }
+
+    @Test
+    fun mockRuleRepositoryPrefersSpecificMultipartRuleOverCatchAll() {
+        val repo = InMemoryMockRuleRepository()
+        val specific = MockRule(
+            id = "mp-avatar",
+            method = "POST",
+            pathPattern = "/upload",
+            statusCode = 201,
+            multipartFieldPattern = "avatar",
+            multipartFilenamePattern = ".png",
+        )
+        val catchAll = MockRule(
+            id = "mp-any",
+            method = "POST",
+            pathPattern = "/upload",
+            statusCode = 200,
+        )
+        repo.add(specific)
+        // Added later so it sits ahead of `specific` in newest-first order
+        repo.add(catchAll)
+
+        val pngParts = listOf(
+            MultipartPartMetadata(
+                fieldName = "avatar",
+                filename = "me.png",
+                contentType = "image/png",
+            ),
+        )
+        val jpgParts = listOf(
+            MultipartPartMetadata(
+                fieldName = "doc",
+                filename = "notes.pdf",
+                contentType = "application/pdf",
+            ),
+        )
+
+        assertEquals("mp-avatar", repo.findMatch("POST", "https://api.example.com/upload", pngParts)?.id)
+        assertEquals("mp-any", repo.findMatch("POST", "https://api.example.com/upload", jpgParts)?.id)
     }
 
     @Test
