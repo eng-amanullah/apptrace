@@ -32,8 +32,12 @@ android {
 
 dependencies {
     debugImplementation(project(":apptrace"))
+    implementation(project(":feature:inspector"))
+    implementation(project(":feature:webview"))
+    implementation(project(":feature:mockstudio"))
     releaseImplementation(project(":apptrace-no-op"))
     implementation(project(":core:ui"))
+    implementation(libs.androidx.webkit)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)

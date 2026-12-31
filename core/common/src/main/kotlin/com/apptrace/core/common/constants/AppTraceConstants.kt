@@ -129,4 +129,27 @@ object AppTraceConstants {
         "x-correlation-id",
         "traceparent",
     )
+
+    // WebView Toolkit constants
+    const val WEBVIEW_MAX_CONSOLE_ENTRIES = 500
+    const val WEBVIEW_MAX_NETWORK_ENTRIES = 500
+    const val WEBVIEW_MAX_NAVIGATION_ENTRIES = 200
+    const val WEBVIEW_MAX_BRIDGE_EVENTS = 300
+    const val WEBVIEW_MAX_PERMISSION_EVENTS = 200
+    const val WEBVIEW_MAX_FILE_EVENTS = 200
+    const val WEBVIEW_MAX_MOCK_HISTORY = 200
+    const val WEBVIEW_MAX_PAYLOAD_CHARS = 32_768
+    const val WEBVIEW_JS_BRIDGE_CHANNEL = "__AppTraceWebViewBridge"
+    const val WEBVIEW_MOCK_STUDIO_PLUGIN_CLASS = "com.apptrace.feature.mockstudio.MockWebsiteStudioPlugin"
+
+    // Mock Website Studio constants
+    const val MOCK_STUDIO_DIR_NAME = "apptrace_mock_sites"
+    const val MOCK_STUDIO_VIRTUAL_HOST = "appassets.androidplatform.net"
+    const val MOCK_STUDIO_VIRTUAL_PATH_PREFIX = "/mock-site/"
+    const val MOCK_STUDIO_MAX_ZIP_ENTRIES = 1_000
+    const val MOCK_STUDIO_MAX_ZIP_UNCOMPRESSED_BYTES = 52_428_800L
+    const val MOCK_STUDIO_MAX_ASSET_BYTES = 10_485_760L
+    const val MOCK_STUDIO_MAX_HTML_BYTES = 2_097_152L
+    const val MOCK_STUDIO_DEFAULT_ENTRY_FILE = "index.html"
+    const val MOCK_STUDIO_URL_IMPORT_TIMEOUT_SECONDS = 15L
 }

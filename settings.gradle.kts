@@ -43,6 +43,8 @@ include(
     ":feature:tools",
     ":feature:recomposition",
     ":feature:lifecycle",
+    ":feature:webview",
+    ":feature:mockstudio",
     ":apptrace",
     ":apptrace-no-op",
     ":compose-gradle-plugin",

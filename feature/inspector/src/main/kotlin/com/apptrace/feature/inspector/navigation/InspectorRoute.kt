@@ -34,3 +34,5 @@ data class PreferenceValueDetailRoute(
 ) : InspectorRoute
 
 data object DeviceStudioRoute : InspectorRoute
+
+data class WebStudioRoute(val initialKey: String? = null) : InspectorRoute

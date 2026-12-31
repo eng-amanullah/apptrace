@@ -42,6 +42,7 @@ import com.apptrace.feature.inspector.navigation.InspectorRouteRegistry
 import com.apptrace.feature.inspector.navigation.MockEditorRoute
 import com.apptrace.feature.inspector.navigation.NetworkDetailRoute
 import com.apptrace.feature.inspector.navigation.PreferenceValueDetailRoute
+import com.apptrace.feature.inspector.navigation.WebStudioRoute
 import com.apptrace.feature.inspector.plugin.InspectorHubRenderContext
 import com.apptrace.feature.inspector.plugin.InspectorInterfaceRegistry
 import com.apptrace.feature.inspector.plugin.InspectorRouteRenderContext
@@ -318,7 +319,8 @@ private fun InspectorRoute.saveableStateKey(): String = when (this) {
     is EventDetailRoute -> eventDetailSaveableKey(eventId = event.id)
     is MockEditorRoute -> "mock-editor:" + (existingRule?.id ?: draft?.id ?: "new")
     is DbTableDetailRoute -> "db-table:" + table.name
-    is PreferenceValueDetailRoute -> "preference:" + storeName + ":" + prefKey
+    is PreferenceValueDetailRoute -> "preference:$storeName:$prefKey"
     DeviceStudioRoute -> "device-studio"
+    is WebStudioRoute -> "web-studio:" + (initialKey ?: "default")
     else -> this::class.qualifiedName ?: "inspector-route"
 }

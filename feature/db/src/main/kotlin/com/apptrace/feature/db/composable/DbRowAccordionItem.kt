@@ -14,6 +14,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -97,11 +99,10 @@ internal fun DbRowAccordionItem(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
-                    text = stringResource(id = R.string.apptrace_storage_expanded),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.primary,
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowUp,
+                    contentDescription = null,
+                    tint = palette.primary,
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
@@ -307,11 +308,10 @@ internal fun DbRowAccordionItem(
                     )
                 }
             }
-            Text(
-                text = stringResource(id = R.string.apptrace_storage_expand),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (hasData) palette.primary else palette.onSurfaceVariant.copy(alpha = 0.38f),
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = if (hasData) palette.primary else palette.onSurfaceVariant.copy(alpha = 0.38f),
             )
         }
     }

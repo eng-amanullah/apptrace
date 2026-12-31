@@ -63,6 +63,8 @@ private fun localizedStudioPluginLabel(plugin: DeviceStudioPlugin): String = whe
     "lifecycle" -> stringResource(id = R.string.apptrace_studio_tab_lifecycle)
     ScreensStudioPlugin.KEY -> stringResource(id = R.string.apptrace_studio_tab_screens)
     "tools" -> stringResource(id = R.string.apptrace_studio_tab_tools)
+    "webview" -> stringResource(id = R.string.apptrace_studio_tab_webview)
+    "mockstudio" -> stringResource(id = R.string.apptrace_studio_tab_mock_studio)
     else -> plugin.label
 }
 
@@ -75,6 +77,7 @@ fun DeviceStudioScreen(
     palette: AppTracePalette,
     onBack: () -> Unit,
     onIntent: (intent: InspectorIntent) -> Unit,
+    initialKey: String? = null,
 ) {
     val discoveredPlugins = remember {
         val raw = DeviceStudioRegistry.discoverPlugins().distinctBy { it.key }
@@ -102,8 +105,16 @@ fun DeviceStudioScreen(
             raw
         }
     }
-    var selectedKey by rememberSaveable {
-        mutableStateOf<String?>(value = discoveredPlugins.firstOrNull()?.key)
+    var selectedKey by rememberSaveable(initialKey) {
+        mutableStateOf<String?>(
+            value = initialKey?.takeIf { k -> discoveredPlugins.any { it.key == k } }
+                ?: discoveredPlugins.firstOrNull()?.key,
+        )
+    }
+    LaunchedEffect(initialKey, discoveredPlugins) {
+        if (initialKey != null && discoveredPlugins.any { it.key == initialKey }) {
+            selectedKey = initialKey
+        }
     }
     var activePluginKey by rememberSaveable { mutableStateOf<String?>(null) }
     var activeVisitId by rememberSaveable { mutableStateOf<String?>(null) }

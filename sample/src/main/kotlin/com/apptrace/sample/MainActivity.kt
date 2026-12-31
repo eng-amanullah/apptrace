@@ -1,6 +1,24 @@
 package com.apptrace.sample
 
 import android.os.Bundle
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.viewinterop.AndroidView
+import com.apptrace.feature.inspector.navigation.WebStudioRoute
+import com.apptrace.feature.webview.WebViewToolkit
+import com.apptrace.feature.webview.engine.WebViewRegistry
+import com.apptrace.feature.webview.model.WebViewConsoleLevel
+import com.apptrace.feature.mockstudio.engine.MockSiteBuilderEngine
+import com.apptrace.feature.mockstudio.engine.MockSiteLocalRuntime
+import com.apptrace.feature.mockstudio.engine.MockSiteProjectStore
+import com.apptrace.feature.mockstudio.model.MockSiteComponentType
+import com.apptrace.feature.mockstudio.model.MockSitePage
+import com.apptrace.feature.mockstudio.model.MockSiteProject
+import com.apptrace.feature.mockstudio.model.MockSiteSourceType
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.Fragment
@@ -64,6 +82,7 @@ import okio.buffer
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import androidx.core.net.toUri
 
 class MainActivity : FragmentActivity() {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
@@ -404,7 +423,7 @@ class MainActivity : FragmentActivity() {
 
             AppTrace.Overlay(context = this) {
                 MaterialTheme {
-                    val tabTitles = listOf("API & Mocks", "DB & Prefs", "Events & Leaks", "Screens & Jobs", "Admin Tools")
+                    val tabTitles = listOf("API & Mocks", "DB & Prefs", "Events & Leaks", "Screens & Jobs", "Admin Tools", "Web & WebView")
                     val pagerState = rememberPagerState(initialPage = 0, pageCount = { tabTitles.size })
 
                     Scaffold(
@@ -918,7 +937,7 @@ class MainActivity : FragmentActivity() {
                                     onClick = {
                                         val intent = android.content.Intent(
                                             android.content.Intent.ACTION_VIEW,
-                                            android.net.Uri.parse("apptrace://sample/checkout?orderId=9901"),
+                                            "apptrace://sample/checkout?orderId=9901".toUri(),
                                         )
                                         startActivity(intent)
                                     },
@@ -930,7 +949,7 @@ class MainActivity : FragmentActivity() {
                                     onClick = {
                                         val intent = android.content.Intent(
                                             android.content.Intent.ACTION_VIEW,
-                                            android.net.Uri.parse("gpretail://offer/summer_deal"),
+                                            "gpretail://offer/summer_deal".toUri(),
                                         )
                                         startActivity(intent)
                                     },
@@ -1214,7 +1233,7 @@ class MainActivity : FragmentActivity() {
                                             Text(text = "Simulate Background Jobs")
                                         }
                                     }
-                                    else -> {
+                                    4 -> {
                                         Text(
                                             text = "SDK Admin Tools",
                                             style = MaterialTheme.typography.titleSmall,
@@ -1266,6 +1285,12 @@ class MainActivity : FragmentActivity() {
                                                 Text(text = "Clear ALL SDK Data")
                                             }
                                         }
+                                    }
+                                    else -> {
+                                        SampleWebViewSection(
+                                            activity = this@MainActivity,
+                                            onStatusChange = { status = it },
+                                        )
                                     }
                                 }
                             }
@@ -1855,4 +1880,230 @@ private class StreamingJsonResponseBody(
     override fun contentType(): MediaType = mediaType
     override fun contentLength(): Long = spec.totalBytes
     override fun source(): BufferedSource = spec.openSource().buffer()
+}
+
+@Composable
+private fun SampleWebViewSection(
+    activity: FragmentActivity,
+    onStatusChange: (String) -> Unit,
+) {
+    var activeWebView by remember { mutableStateOf<WebView?>(null) }
+    var activeSessionId by remember { mutableStateOf<String?>(null) }
+
+    Text(
+        text = "WebView Toolkit & Mock Studio Demos",
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+    )
+
+    Text(
+        text = "Test live WebView discovery, client delegation, DOM/storage snapshots, JS bridge registration, fetch interception, and local Mock Website Studio previews.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
+    Surface(
+        tonalElevation = 2.dp,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(220.dp),
+    ) {
+        AndroidView(
+            factory = { ctx ->
+                val (wv, sid) = WebViewToolkit.createManagedWebView(
+                    context = ctx,
+                    label = "Sample Managed WebView",
+                    screenName = "SampleWebScreen",
+                )
+                activeWebView = wv
+                activeSessionId = sid
+                WebViewToolkit.recordJsBridge(sid, "SampleJsBridge")
+                wv.addJavascriptInterface(
+                    object {
+                        @JavascriptInterface
+                        fun postMessage(msg: String) {
+                            WebViewRegistry.recordConsole(sid, WebViewConsoleLevel.INFO, "JS Bridge postMessage: $msg", "SampleJsBridge")
+                        }
+                    },
+                    "SampleJsBridge",
+                )
+                wv.loadDataWithBaseURL(
+                    "https://example.com",
+                    """
+                    <!DOCTYPE html>
+                    <html>
+                    <head><title>AppTrace Web Sample</title></head>
+                    <body style="font-family: sans-serif; padding: 12px;">
+                        <h3>AppTrace Managed WebView Demo</h3>
+                        <p>This page demonstrates live DOM snapshots, storage reading, JS bridge calls, and fetch interception.</p>
+                        <button onclick="if(window.SampleJsBridge) SampleJsBridge.postMessage('Hello from WebView!');">Call Native JS Bridge</button>
+                        <button onclick="fetch('/api/v1/profile').then(r => r.json()).then(d => alert(JSON.stringify(d))).catch(e => alert(e));">Fetch /api/v1/profile</button>
+                    </body>
+                    </html>
+                    """.trimIndent(),
+                    "text/html",
+                    "UTF-8",
+                    null,
+                )
+                wv
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        OutlinedButton(
+            onClick = {
+                val sid = activeSessionId ?: return@OutlinedButton
+                WebViewRegistry.captureDomSnapshot(sessionId = sid)
+                onStatusChange("Captured DOM snapshot — check Web Studio → Inspector → Elements")
+            },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(text = "Snapshot DOM")
+        }
+        OutlinedButton(
+            onClick = {
+                val sid = activeSessionId ?: return@OutlinedButton
+                WebViewRegistry.captureStorageSnapshot(sessionId = sid)
+                onStatusChange("Read cookies & storage — check Web Studio → Inspector → Storage")
+            },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(text = "Read Storage")
+        }
+    }
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        OutlinedButton(
+            onClick = {
+                val sid = activeSessionId ?: return@OutlinedButton
+                val findings = WebViewRegistry.runSecurityAudit(sessionId = sid)
+                onStatusChange("Ran Security Audit (${findings.size} findings) — check Web Studio → Inspector → Security")
+            },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(text = "Run Security Audit")
+        }
+        OutlinedButton(
+            onClick = {
+                val sid = activeSessionId ?: return@OutlinedButton
+                WebViewRegistry.injectNetworkObserver(sessionId = sid)
+                onStatusChange("Injected Fetch/XHR observer — check Web Studio → Inspector → Network")
+            },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(text = "Inject Fetch Observer")
+        }
+    }
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        OutlinedButton(
+            onClick = {
+                WebViewToolkit.hintActivity(activity)
+                val count = WebViewToolkit.scanViewHierarchy()
+                onStatusChange("Scanned view hierarchy ($count new WebViews discovered)")
+            },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(text = "Scan Screen WebViews")
+        }
+        OutlinedButton(
+            onClick = {
+                val wv = activeWebView ?: return@OutlinedButton
+                wv.post {
+                    wv.evaluateJavascript(
+                        "fetch('/api/v1/profile').then(r => r.json()).then(d => console.log('MockedResponse', d));",
+                        null,
+                    )
+                }
+                onStatusChange("Triggered in-page fetch('/api/v1/profile') — check Web Studio → Console/Network")
+            },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(text = "In-Page Fetch Call")
+        }
+    }
+
+    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+    Text(
+        text = "Local Mock Website Studio Demo",
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+    )
+
+    OutlinedButton(
+        onClick = {
+            val store = MockSiteProjectStore(baseDir = activity.filesDir)
+            val page = MockSitePage(
+                id = "p_sample",
+                routePath = "/index.html",
+                title = "Sample Mock Site",
+                components = listOf(
+                    MockSiteBuilderEngine.defaultComponent(MockSiteComponentType.HEADER),
+                    MockSiteBuilderEngine.defaultComponent(MockSiteComponentType.HERO_SECTION),
+                    MockSiteBuilderEngine.defaultComponent(MockSiteComponentType.API_BLOCK),
+                ),
+            )
+            val proj = MockSiteProject(
+                id = "site_sample_demo",
+                name = "Sample Mock Site",
+                sourceType = MockSiteSourceType.VISUAL_BUILDER,
+                pages = listOf(page),
+            )
+            val html = MockSiteBuilderEngine.renderPageHtml(proj, page)
+            store.writeRenderedEntry(proj, html)
+            store.upsert(proj)
+            val dir = store.projectDir(proj.id)
+            val wv = activeWebView
+            if (wv != null) {
+                val assetLoader = MockSiteLocalRuntime.createAssetLoader(proj, dir)
+                wv.webViewClient = object : WebViewClient() {
+                    override fun shouldInterceptRequest(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                    ): WebResourceResponse? {
+                        val uri = request?.url ?: return null
+                        return assetLoader.shouldInterceptRequest(uri)
+                    }
+                }
+                wv.loadUrl(MockSiteLocalRuntime.virtualStartUrl(proj))
+            }
+            onStatusChange("Loaded local Mock Website Studio site over virtual HTTPS origin!")
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(text = "Load Mock Website Studio Site in WebView")
+    }
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Button(
+            onClick = {
+                AppTrace.openInspector(context = activity)
+                AppTrace.container.inspectorStore.dispatch(
+                    com.apptrace.feature.inspector.mvi.InspectorIntent.PushRoute(
+                        WebStudioRoute(),
+                    ),
+                )
+                onStatusChange("Navigated directly to Web Studio inside AppTrace Inspector!")
+            },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(text = "Open Web Studio")
+        }
+    }
 }

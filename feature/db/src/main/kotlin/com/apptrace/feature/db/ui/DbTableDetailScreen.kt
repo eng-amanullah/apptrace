@@ -50,6 +50,7 @@ import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonSearchField
+import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -58,7 +59,7 @@ import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
 import com.apptrace.feature.db.composable.DbRowAccordionItem
 import com.apptrace.feature.db.composable.DbRowEditDialog
-import com.apptrace.feature.db.composable.PreferenceAddKeyDialog
+import com.apptrace.feature.db.composable.PreferenceAddKeyBottomSheet
 import com.apptrace.feature.db.composable.PreferenceDetailRow
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.navigation.PreferenceValueDetailRoute
@@ -151,8 +152,10 @@ fun DbTableDetailScreen(
         )
     }
 
+    var pendingDeleteRowIndex by remember { mutableStateOf<Int?>(null) }
+
     if (showAddKeyDialog) {
-        PreferenceAddKeyDialog(
+        PreferenceAddKeyBottomSheet(
             palette = palette,
             onDismiss = { showAddKeyDialog = false },
             onAdd = { newKey, newValue ->
@@ -161,6 +164,23 @@ fun DbTableDetailScreen(
                 expandedIndex = 0
                 showAddKeyDialog = false
             },
+        )
+    }
+
+    pendingDeleteRowIndex?.let { targetIdx ->
+        val rowKey = displayRows.getOrNull(targetIdx)?.get("key") ?: "row #${targetIdx + 1}"
+        DeleteConfirmBottomSheet(
+            title = if (isPreference) "Delete preference '$rowKey'?" else "Delete row #${targetIdx + 1}?",
+            message = "This action will permanently delete this entry.",
+            palette = palette,
+            onConfirm = {
+                pendingDeleteRowIndex = null
+                displayRows = displayRows.toMutableList().apply {
+                    if (targetIdx in indices) removeAt(targetIdx)
+                }
+                if (expandedIndex == targetIdx) expandedIndex = -1
+            },
+            onDismissRequest = { pendingDeleteRowIndex = null },
         )
     }
 
@@ -267,8 +287,6 @@ fun DbTableDetailScreen(
                         fontFamily = if (isPreference) FontFamily.Default else FontFamily.Monospace,
                         fontSize = 12.sp,
                         color = palette.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(weight = 1f)
                             .padding(end = 8.dp),
@@ -386,10 +404,7 @@ fun DbTableDetailScreen(
                                 }
                             },
                             onDelete = {
-                                displayRows = displayRows.toMutableList().apply {
-                                    if (srcIdx in indices) removeAt(index = srcIdx)
-                                }
-                                if (expandedIndex == index) expandedIndex = -1
+                                pendingDeleteRowIndex = srcIdx
                             },
                             onToggleBoolean = { checked ->
                                 displayRows = displayRows.toMutableList().apply {
@@ -430,10 +445,7 @@ fun DbTableDetailScreen(
                                 editingTarget = srcIdx to row
                             },
                             onDeleteRow = {
-                                displayRows = displayRows.toMutableList().apply {
-                                    if (srcIdx in indices) removeAt(index = srcIdx)
-                                }
-                                if (expandedIndex == index) expandedIndex = -1
+                                pendingDeleteRowIndex = srcIdx
                             },
                         )
                         HorizontalDivider(thickness = 1.dp, color = dividerColor)

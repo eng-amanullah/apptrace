@@ -78,10 +78,12 @@ import com.apptrace.feature.recomposition.tracker.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorStore
 import com.apptrace.feature.inspector.ui.DeviceStudioScreen
+import com.apptrace.feature.inspector.ui.WebStudioScreen
 import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
 import com.apptrace.feature.inspector.navigation.DbTableDetailRoute
 import com.apptrace.feature.inspector.navigation.PreferenceValueDetailRoute
 import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
+import com.apptrace.feature.inspector.navigation.WebStudioRoute
 import com.apptrace.feature.inspector.navigation.EventDetailRoute
 import com.apptrace.feature.inspector.navigation.MockEditorRoute
 import com.apptrace.feature.inspector.navigation.NetworkDetailRoute
@@ -287,6 +289,9 @@ object AppTrace {
         )
 
         InspectorActivityHolder.storeProvider = { container.inspectorStore }
+        InspectorActivityHolder.mockRuleRepositoryProvider = { container.mockRuleRepository }
+        InspectorActivityHolder.networkLogRepositoryProvider = { container.logRepository }
+        InspectorActivityHolder.traceEventRepositoryProvider = { container.eventRepository }
         InspectorActivityHolder.domainProvider = {
             val configuredDomains = config.appDomains
             @Suppress("DEPRECATION")
@@ -416,6 +421,16 @@ object AppTrace {
             register(DeviceStudioRoute::class) { _, state, palette, onIntent ->
                 CompositionLocalProvider(LocalAppTraceSettings provides state.settings) {
                     DeviceStudioScreen(
+                        palette = palette,
+                        onBack = { onIntent(InspectorIntent.PopRoute) },
+                        onIntent = onIntent,
+                    )
+                }
+            }
+            register(WebStudioRoute::class) { route, state, palette, onIntent ->
+                CompositionLocalProvider(LocalAppTraceSettings provides state.settings) {
+                    WebStudioScreen(
+                        initialKey = route.initialKey,
                         palette = palette,
                         onBack = { onIntent(InspectorIntent.PopRoute) },
                         onIntent = onIntent,

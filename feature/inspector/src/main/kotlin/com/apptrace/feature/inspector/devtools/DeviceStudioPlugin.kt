@@ -103,7 +103,7 @@ data class DeviceStudioModuleSpec(
  * with zero hard dependency from `:apptrace` on optional artifacts.
  */
 object DeviceStudioRegistry {
-    val knownModules: List<DeviceStudioModuleSpec> = listOf(
+    val knownDeviceModules: List<DeviceStudioModuleSpec> = listOf(
         DeviceStudioModuleSpec(
             key = "logcat",
             label = "Logcat",
@@ -148,6 +148,25 @@ object DeviceStudioRegistry {
         ),
     )
 
+    val knownWebModules: List<DeviceStudioModuleSpec> = listOf(
+        DeviceStudioModuleSpec(
+            key = "webview",
+            label = "WebView",
+            description = "WebView discovery, console, network, DOM, storage, security, JS bridge, and automation.",
+            artifactId = "feature-webview",
+            pluginClassName = "com.apptrace.feature.webview.WebViewToolkitPlugin",
+        ),
+        DeviceStudioModuleSpec(
+            key = "mockstudio",
+            label = "Mock Studio",
+            description = "Optional local mock website builder, ZIP/URL importer, and asset-loader preview.",
+            artifactId = "feature-mockstudio",
+            pluginClassName = "com.apptrace.feature.mockstudio.MockWebsiteStudioPlugin",
+        ),
+    )
+
+    val knownModules: List<DeviceStudioModuleSpec> = knownDeviceModules + knownWebModules
+
     private val manualPlugins = mutableListOf<DeviceStudioPlugin>()
 
     /** Allows a host app to register custom [DeviceStudioPlugin] implementations manually. */
@@ -157,14 +176,25 @@ object DeviceStudioRegistry {
         }
     }
 
-    /** Returns all available plugins discovered on the classpath or registered manually. */
+    /** Returns all available Device Studio plugins discovered on the classpath or registered manually. */
     fun discoverPlugins(): List<DeviceStudioPlugin> {
-        val discovered = knownModules.mapNotNull { spec ->
+        val discovered = knownDeviceModules.mapNotNull { spec ->
             runCatching {
                 val clazz = Class.forName(spec.pluginClassName)
                 clazz.getDeclaredConstructor().newInstance() as? DeviceStudioPlugin
             }.getOrNull()
         }
-        return (discovered + manualPlugins).distinctBy { it.key }
+        return (discovered + manualPlugins.filter { p -> knownDeviceModules.any { it.key == p.key } }).distinctBy { it.key }
+    }
+
+    /** Returns all available Web Studio plugins discovered on the classpath. */
+    fun discoverWebPlugins(): List<DeviceStudioPlugin> {
+        val discovered = knownWebModules.mapNotNull { spec ->
+            runCatching {
+                val clazz = Class.forName(spec.pluginClassName)
+                clazz.getDeclaredConstructor().newInstance() as? DeviceStudioPlugin
+            }.getOrNull()
+        }
+        return (discovered + manualPlugins.filter { p -> knownWebModules.any { it.key == p.key } }).distinctBy { it.key }
     }
 }

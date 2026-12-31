@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
@@ -30,8 +31,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -98,6 +101,21 @@ fun DbTableCard(
                     border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
+                    var showConfirmClear by remember { mutableStateOf(false) }
+
+                    if (showConfirmClear) {
+                        DeleteConfirmBottomSheet(
+                            title = "Clear table '${table.name}'?",
+                            message = "This will permanently remove all ${rows.size} rows in this table.",
+                            palette = palette,
+                            onConfirm = {
+                                showConfirmClear = false
+                                onClear()
+                            },
+                            onDismissRequest = { showConfirmClear = false },
+                        )
+                    }
+
                     Column {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -167,7 +185,7 @@ fun DbTableCard(
                             ) {
                                 TextButton(onClick = onCopyJson, enabled = hasRows) {
                                     Icon(
-                                        imageVector = Icons.Rounded.ContentCopy,
+                                        imageVector = Icons.Rounded.Download,
                                         contentDescription = null,
                                         tint = if (hasRows) palette.primary else palette.onSurfaceVariant.copy(alpha = 0.38f),
                                         modifier = Modifier
@@ -175,12 +193,12 @@ fun DbTableCard(
                                             .size(size = 16.dp),
                                     )
                                     Text(
-                                        text = stringResource(id = R.string.apptrace_copy_json),
+                                        text = stringResource(id = R.string.apptrace_download_json),
                                         color = if (hasRows) palette.primary else palette.onSurfaceVariant.copy(alpha = 0.38f),
                                         fontSize = 12.sp,
                                     )
                                 }
-                                TextButton(onClick = onClear, enabled = hasRows) {
+                                TextButton(onClick = { showConfirmClear = true }, enabled = hasRows) {
                                     Icon(
                                         imageVector = Icons.Rounded.DeleteOutline,
                                         contentDescription = null,

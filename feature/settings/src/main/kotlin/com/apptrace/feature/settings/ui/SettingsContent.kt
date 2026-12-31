@@ -42,6 +42,7 @@ import com.apptrace.domain.model.withScrollJumpEnabled
 import com.apptrace.domain.model.withScrollJumpPosition
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
+import com.apptrace.feature.inspector.navigation.WebStudioRoute
 import com.apptrace.feature.settings.composable.ChoiceChipButton
 import com.apptrace.feature.settings.composable.DynamicIslandSettingsCard
 import com.apptrace.feature.settings.composable.PermissionRequestBottomSheet
@@ -667,46 +668,84 @@ fun SettingsContent(
                 HorizontalDivider(thickness = 1.dp, color = dividerColor)
             }
 
-            // Developer Tools Group (On-Device Studio)
+            // Developer Tools Group (On-Device Studio & Web Studio)
             item {
                 SettingsSection(
-                    title = "AppTrace Device Studio",
+                    title = stringResource(id = R.string.apptrace_settings_dev_studios_title),
                     palette = palette,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                onIntent(InspectorIntent.PushRoute(route = DeviceStudioRoute))
-                            }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                    ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(space = 2.dp),
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier
-                                .weight(weight = 1f)
-                                .padding(end = 12.dp),
+                                .fillMaxWidth()
+                                .clickable {
+                                    onIntent(InspectorIntent.PushRoute(route = DeviceStudioRoute))
+                                }
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
                         ) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(space = 2.dp),
+                                modifier = Modifier
+                                    .weight(weight = 1f)
+                                    .padding(end = 12.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(id = R.string.apptrace_settings_open_device_studio),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.onSurface,
+                                )
+                                Text(
+                                    text = stringResource(id = R.string.apptrace_settings_device_studio_desc),
+                                    fontSize = 12.sp,
+                                    color = palette.onSurfaceVariant,
+                                )
+                            }
                             Text(
-                                text = "Open Device Studio",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.onSurface,
-                            )
-                            Text(
-                                text = "Logcat, Memory Leaks & Live Profiler",
+                                text = stringResource(id = R.string.apptrace_studio_open),
                                 fontSize = 12.sp,
-                                color = palette.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.primary,
                             )
                         }
-                        Text(
-                            text = "Open",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.primary,
-                        )
+                        HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onIntent(InspectorIntent.PushRoute(route = WebStudioRoute()))
+                                }
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                        ) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(space = 2.dp),
+                                modifier = Modifier
+                                    .weight(weight = 1f)
+                                    .padding(end = 12.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(id = R.string.apptrace_settings_open_web_studio),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.onSurface,
+                                )
+                                Text(
+                                    text = stringResource(id = R.string.apptrace_settings_web_studio_desc),
+                                    fontSize = 12.sp,
+                                    color = palette.onSurfaceVariant,
+                                )
+                            }
+                            Text(
+                                text = stringResource(id = R.string.apptrace_studio_open),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.primary,
+                            )
+                        }
                     }
                 }
             }

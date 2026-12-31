@@ -3,6 +3,9 @@ package com.apptrace.feature.inspector.utils
 import androidx.compose.runtime.Composable
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.domain.model.NetworkLog
+import com.apptrace.domain.repository.MockRuleRepository
+import com.apptrace.domain.repository.NetworkLogRepository
+import com.apptrace.domain.repository.TraceEventRepository
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorState
 import com.apptrace.feature.inspector.mvi.InspectorStore
@@ -18,6 +21,9 @@ typealias HubTabContent = @Composable (
 /** Lightweight DI bridge keeping `:feature` decoupled from `:apptrace` and individual tab modules. */
 object InspectorActivityHolder {
     var storeProvider: (() -> InspectorStore)? = null
+    var mockRuleRepositoryProvider: (() -> MockRuleRepository)? = null
+    var networkLogRepositoryProvider: (() -> NetworkLogRepository)? = null
+    var traceEventRepositoryProvider: (() -> TraceEventRepository)? = null
     var domainProvider: (() -> Set<String>)? = null
     var onRefreshDb: (() -> Unit)? = null
     var networkBodyLoader: (suspend (NetworkLog) -> NetworkLog)? = null

@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -104,11 +106,10 @@ internal fun PreferenceDetailRow(
                         color = palette.onSurfaceVariant,
                     )
                 }
-                Text(
-                    text = stringResource(id = R.string.apptrace_storage_expanded),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.primary,
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowUp,
+                    contentDescription = null,
+                    tint = palette.primary,
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
@@ -264,6 +265,12 @@ internal fun PreferenceDetailRow(
                     modifier = Modifier.widthIn(max = 180.dp),
                 )
             }
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = palette.onSurfaceVariant,
+                modifier = Modifier.padding(start = 6.dp),
+            )
         }
     }
 }

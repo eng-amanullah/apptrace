@@ -1,0 +1,41 @@
+package com.apptrace.feature.mockstudio.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.feature.inspector.mvi.InspectorIntent
+import com.apptrace.feature.mockstudio.contract.MockStudioEffect
+
+/**
+ * Stateful entry point connecting [MockStudioViewModel] to [MockStudio Content].
+ */
+@Composable
+fun MockStudioScreen(
+    palette: AppTracePalette,
+    onIntent: (intent: InspectorIntent) -> Unit,
+    viewModel: MockStudioViewModel = viewModel(),
+) {
+    val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
+
+    LaunchedEffect(viewModel) {
+        viewModel.attachContext(context)
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is MockStudioEffect.CopyText -> {
+                    onIntent(InspectorIntent.CopyText(label = effect.label, text = effect.text))
+                }
+            }
+        }
+    }
+
+    MockStudioContent(
+        state = state,
+        palette = palette,
+        onEvent = viewModel::onEvent,
+    )
+}
