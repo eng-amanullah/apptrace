@@ -13,6 +13,11 @@ data class SettingsState(
     val showOverlayPermissionSheet: Boolean = false,
     val pendingEnableNotification: Boolean = false,
     val pendingEnableBubble: Boolean = false,
+    val backupFolderPermissionValid: Boolean = false,
+    val isBackingUp: Boolean = false,
+    val isRestoring: Boolean = false,
+    val isClearingBackup: Boolean = false,
+    val showClearBackupSheet: Boolean = false,
 )
 
 /**
@@ -24,6 +29,16 @@ sealed interface SettingsEvent {
         val overlayGranted: Boolean,
         val onIntent: ((intent: InspectorIntent) -> Unit)? = null,
     ) : SettingsEvent
+
+    data class SyncBackupPermission(val valid: Boolean) : SettingsEvent
+    data class SetBackupBusy(
+        val backingUp: Boolean = false,
+        val restoring: Boolean = false,
+        val clearing: Boolean = false,
+    ) : SettingsEvent
+
+    data object OpenClearBackupSheet : SettingsEvent
+    data object DismissClearBackupSheet : SettingsEvent
 
     data class NotificationPermissionResult(
         val granted: Boolean,

@@ -76,4 +76,36 @@ class SettingsViewModelTest {
         assertFalse(currentSettings.floatingBubbleEnabled)
         assertFalse(vm.state.value.pendingEnableBubble)
     }
+
+    @Test
+    fun backupEventsUpdatePermissionAndBusyState() {
+        val vm = SettingsViewModel()
+        assertFalse(vm.state.value.backupFolderPermissionValid)
+        assertFalse(vm.state.value.isBackingUp)
+        assertFalse(vm.state.value.isRestoring)
+
+        vm.onEvent(SettingsEvent.SyncBackupPermission(valid = true))
+        assertTrue(vm.state.value.backupFolderPermissionValid)
+
+        vm.onEvent(SettingsEvent.SetBackupBusy(backingUp = true, restoring = false))
+        assertTrue(vm.state.value.isBackingUp)
+        assertFalse(vm.state.value.isRestoring)
+
+        vm.onEvent(SettingsEvent.SetBackupBusy(backingUp = false, restoring = true))
+        assertFalse(vm.state.value.isBackingUp)
+        assertTrue(vm.state.value.isRestoring)
+
+        vm.onEvent(SettingsEvent.SetBackupBusy(backingUp = false, restoring = false, clearing = true))
+        assertFalse(vm.state.value.isBackingUp)
+        assertFalse(vm.state.value.isRestoring)
+        assertTrue(vm.state.value.isClearingBackup)
+
+        vm.onEvent(SettingsEvent.SetBackupBusy(backingUp = false, restoring = false, clearing = false))
+        assertFalse(vm.state.value.isClearingBackup)
+
+        vm.onEvent(SettingsEvent.OpenClearBackupSheet)
+        assertTrue(vm.state.value.showClearBackupSheet)
+        vm.onEvent(SettingsEvent.DismissClearBackupSheet)
+        assertFalse(vm.state.value.showClearBackupSheet)
+    }
 }

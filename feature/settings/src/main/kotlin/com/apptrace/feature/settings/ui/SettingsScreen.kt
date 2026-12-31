@@ -4,8 +4,11 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ContextWrapper
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
-import com.apptrace.core.ui.common.AppTraceMessageBus
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -13,18 +16,24 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.AppTraceMessageBus
 import com.apptrace.core.ui.permissions.AppTracePermissionUtils
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorState
+import com.apptrace.feature.inspector.utils.InspectorActivityHolder
 import com.apptrace.feature.settings.contract.SettingsEvent
+import kotlinx.coroutines.launch
 
 private const val SETTINGS_NOTIFICATION_REQUEST_CODE = 7102
 
@@ -47,15 +56,174 @@ fun SettingsTab(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
     val uiState by viewModel.state.collectAsState()
+    val currentBackupTreeUri by rememberUpdatedState(newValue = state.settings.externalBackupTreeUri)
+    val backupFileName = remember {
+        InspectorActivityHolder.backupFileNameProvider?.invoke()
+            ?: "${AppTraceConstants.EXTERNAL_BACKUP_FILE_PREFIX}app${AppTraceConstants.EXTERNAL_BACKUP_FILE_SUFFIX}"
+    }
 
-    LaunchedEffect(key1 = context) {
+    val runTreeBackup: (String) -> Unit = { treeUri ->
+        val saver = InspectorActivityHolder.onSaveBackupToTree
+        if (saver != null) {
+            viewModel.onEvent(event = SettingsEvent.SetBackupBusy(backingUp = true))
+            scope.launch {
+                val result = saver(treeUri)
+                viewModel.onEvent(event = SettingsEvent.SetBackupBusy(backingUp = false))
+                result.onSuccess {
+                    AppTraceMessageBus.show(
+                        text = context.getString(
+                            R.string.apptrace_settings_external_backup_saved_toast,
+                            backupFileName,
+                        ),
+                        isLong = false,
+                    )
+                }.onFailure { err ->
+                    AppTraceMessageBus.show(
+                        text = context.getString(
+                            R.string.apptrace_settings_external_backup_failed_toast,
+                            err.message ?: "Unknown error",
+                        ),
+                        isLong = true,
+                    )
+                }
+            }
+        }
+    }
+
+    val openTreeLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, flags)
+            }
+            val uriString = uri.toString()
+            onIntent(
+                InspectorIntent.UpdateSettings { cur ->
+                    cur.copy(
+                        externalBackupEnabled = true,
+                        externalBackupTreeUri = uriString,
+                    )
+                },
+            )
+            val valid = InspectorActivityHolder.hasBackupTreePermissionProvider?.invoke(uriString) ?: true
+            viewModel.onEvent(event = SettingsEvent.SyncBackupPermission(valid = valid))
+            runTreeBackup(uriString)
+        }
+    }
+
+    val createDocumentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(AppTraceConstants.MIME_JSON),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val saver = InspectorActivityHolder.onSaveBackupToDocument
+            if (saver != null) {
+                viewModel.onEvent(event = SettingsEvent.SetBackupBusy(backingUp = true))
+                scope.launch {
+                    val result = saver(uri.toString())
+                    viewModel.onEvent(event = SettingsEvent.SetBackupBusy(backingUp = false))
+                    result.onSuccess {
+                        AppTraceMessageBus.show(
+                            text = context.getString(
+                                R.string.apptrace_settings_external_backup_saved_toast,
+                                backupFileName,
+                            ),
+                            isLong = false,
+                        )
+                    }.onFailure { err ->
+                        AppTraceMessageBus.show(
+                            text = context.getString(
+                                R.string.apptrace_settings_external_backup_failed_toast,
+                                err.message ?: "Unknown error",
+                            ),
+                            isLong = true,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    val openDocumentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val restorer = InspectorActivityHolder.onRestoreBackupFromDocument
+            if (restorer != null) {
+                viewModel.onEvent(event = SettingsEvent.SetBackupBusy(restoring = true))
+                scope.launch {
+                    val result = restorer(uri.toString())
+                    viewModel.onEvent(event = SettingsEvent.SetBackupBusy(restoring = false))
+                    result.onSuccess { count ->
+                        AppTraceMessageBus.show(
+                            text = context.getString(
+                                R.string.apptrace_settings_external_backup_restored_toast,
+                                count,
+                            ),
+                            isLong = true,
+                        )
+                    }.onFailure { err ->
+                        AppTraceMessageBus.show(
+                            text = context.getString(
+                                R.string.apptrace_settings_external_backup_restore_failed_toast,
+                                err.message ?: "Invalid file",
+                            ),
+                            isLong = true,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    val deleteDocumentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val deleter = InspectorActivityHolder.onDeleteBackupDocument
+            if (deleter != null) {
+                viewModel.onEvent(event = SettingsEvent.SetBackupBusy(clearing = true))
+                scope.launch {
+                    val result = deleter(uri.toString())
+                    viewModel.onEvent(event = SettingsEvent.SetBackupBusy(clearing = false))
+                    result.onSuccess { deleted ->
+                        AppTraceMessageBus.show(
+                            text = context.getString(
+                                if (deleted) {
+                                    R.string.apptrace_settings_external_backup_cleared_toast
+                                } else {
+                                    R.string.apptrace_settings_external_backup_not_found_toast
+                                },
+                            ),
+                            isLong = false,
+                        )
+                    }.onFailure { err ->
+                        AppTraceMessageBus.show(
+                            text = context.getString(
+                                R.string.apptrace_settings_external_backup_clear_failed_toast,
+                                err.message ?: "Unknown error",
+                            ),
+                            isLong = true,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(key1 = context, key2 = state.settings.externalBackupTreeUri) {
         viewModel.onEvent(
             event = SettingsEvent.SyncPermissions(
                 notifGranted = AppTracePermissionUtils.hasNotificationPermission(context = context),
                 overlayGranted = AppTracePermissionUtils.canDrawOverlays(context = context),
             ),
         )
+        val hasBackupPerm = InspectorActivityHolder.hasBackupTreePermissionProvider
+            ?.invoke(state.settings.externalBackupTreeUri) == true
+        viewModel.onEvent(event = SettingsEvent.SyncBackupPermission(valid = hasBackupPerm))
     }
 
     var lastNotifRequestAtMs by remember {
@@ -107,6 +275,9 @@ fun SettingsTab(
                         onIntent = onIntent,
                     ),
                 )
+                val hasBackupPerm = InspectorActivityHolder.hasBackupTreePermissionProvider
+                    ?.invoke(currentBackupTreeUri) == true
+                viewModel.onEvent(event = SettingsEvent.SyncBackupPermission(valid = hasBackupPerm))
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer = observer)
@@ -201,6 +372,67 @@ fun SettingsTab(
                         AppTracePermissionUtils.openNotificationSettings(context = context)
                     }
                 }
+            }
+        },
+        onToggleBackup = { enabled ->
+            if (enabled) {
+                openTreeLauncher.launch(null)
+            } else {
+                InspectorActivityHolder.onDisableExternalBackup?.invoke()
+                viewModel.onEvent(event = SettingsEvent.SyncBackupPermission(valid = false))
+            }
+        },
+        onChangeBackupFolder = {
+            openTreeLauncher.launch(null)
+        },
+        onBackupNow = {
+            val treeUri = state.settings.externalBackupTreeUri
+            if (treeUri.isNotBlank() && uiState.backupFolderPermissionValid) {
+                runTreeBackup(treeUri)
+            } else {
+                createDocumentLauncher.launch(backupFileName)
+            }
+        },
+        onRestoreBackup = {
+            openDocumentLauncher.launch(arrayOf(AppTraceConstants.MIME_JSON, AppTraceConstants.MIME_ANY))
+        },
+        onClearBackup = {
+            viewModel.onEvent(event = SettingsEvent.OpenClearBackupSheet)
+        },
+        onConfirmClearBackup = {
+            viewModel.onEvent(event = SettingsEvent.DismissClearBackupSheet)
+            val treeUri = state.settings.externalBackupTreeUri
+            if (treeUri.isNotBlank() && uiState.backupFolderPermissionValid) {
+                val deleter = InspectorActivityHolder.onDeleteBackupFromTree
+                if (deleter != null) {
+                    viewModel.onEvent(event = SettingsEvent.SetBackupBusy(clearing = true))
+                    scope.launch {
+                        val result = deleter(treeUri)
+                        viewModel.onEvent(event = SettingsEvent.SetBackupBusy(clearing = false))
+                        result.onSuccess { deleted ->
+                            AppTraceMessageBus.show(
+                                text = context.getString(
+                                    if (deleted) {
+                                        R.string.apptrace_settings_external_backup_cleared_toast
+                                    } else {
+                                        R.string.apptrace_settings_external_backup_not_found_toast
+                                    },
+                                ),
+                                isLong = false,
+                            )
+                        }.onFailure { err ->
+                            AppTraceMessageBus.show(
+                                text = context.getString(
+                                    R.string.apptrace_settings_external_backup_clear_failed_toast,
+                                    err.message ?: "Unknown error",
+                                ),
+                                isLong = true,
+                            )
+                        }
+                    }
+                }
+            } else {
+                deleteDocumentLauncher.launch(arrayOf(AppTraceConstants.MIME_JSON, AppTraceConstants.MIME_ANY))
             }
         },
     )

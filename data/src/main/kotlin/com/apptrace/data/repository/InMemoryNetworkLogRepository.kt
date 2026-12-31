@@ -151,6 +151,26 @@ class InMemoryNetworkLogRepository(
         }
     }
 
+    /** Merges [logs] from an external backup, hydrating body files and persisting immediately. */
+    fun restoreFromBackup(logs: List<NetworkLog>) {
+        if (logs.isEmpty()) return
+        var mergedSnapshot: List<NetworkLog> = emptyList()
+        _logs.update { current ->
+            mergedSnapshot = (current + logs)
+                .distinctBy { it.id }
+                .sortedByDescending { it.requestTimeMillis }
+                .take(n = maxLogs.coerceAtLeast(minimumValue = 1))
+            mergedSnapshot
+        }
+        val seq = mutationSeq.incrementAndGet()
+        val file = storageFile ?: return
+        val bodyDir = NetworkBodyStore.dirFor(indexFile = file)
+        logs.forEach { log ->
+            NetworkBodyStore.writeBodies(dir = bodyDir, log = log)
+        }
+        writeMetadata(file = file, snapshot = mergedSnapshot, seq = seq)
+    }
+
     /** Removes logs older than [cutoffMillis] from memory and disk cache. */
     fun pruneOlderThan(cutoffMillis: Long) {
         var removedIds: List<String> = emptyList()

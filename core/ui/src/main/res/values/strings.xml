@@ -153,7 +153,7 @@
     <string name="apptrace_action_allow">Allow</string>
     <string name="apptrace_action_manage">Manage</string>
     <string name="apptrace_action_open_settings">Open Settings</string>
-    <string name="apptrace_status_err">ERR</string>
+    <string name="apptrace_status_err">ERROR</string>
     <string name="apptrace_badge_mock">MOCK</string>
     <string name="apptrace_protocol_https">HTTPS</string>
     <string name="apptrace_protocol_http">HTTP</string>
@@ -348,7 +348,7 @@
     <string name="apptrace_studio_leaks_clear_message">This will permanently remove all %1$d detected memory leak reports.</string>
     <string name="apptrace_studio_recomp_unstable_count">%1$d unstable</string>
     <string name="apptrace_logcat_group_entries">%1$d ENTRIES</string>
-    <string name="apptrace_logcat_group_errors">%1$d ERR</string>
+    <string name="apptrace_logcat_group_errors">%1$d ERROR</string>
     <string name="apptrace_leaks_group_reports">%1$d LEAKS</string>
     <string name="apptrace_leaks_group_heap">%1$d MB total</string>
     <string name="apptrace_lifecycle_group_events">%1$d EVENTS</string>
@@ -481,8 +481,8 @@
     <string name="apptrace_feed_group_events_unseen">%1$d EVENTS · %2$d UNSEEN</string>
     <string name="apptrace_feed_group_crashes">%1$d CRASHES</string>
     <string name="apptrace_feed_group_crashes_unseen">%1$d CRASHES · %2$d UNSEEN</string>
-    <string name="apptrace_feed_group_latest">Latest %1$s</string>
-    <string name="apptrace_feed_group_avg_ms">avg %1$s ms</string>
+    <string name="apptrace_feed_group_latest">Latest: %1$s</string>
+    <string name="apptrace_feed_group_avg_ms">Average: %1$s ms</string>
     <string name="apptrace_feed_group_max_ms">max %1$s ms</string>
     <!-- Event / ANR / Crash Detail -->
     <string name="apptrace_event_type_anr">ANR (Application Not Responding)</string>
@@ -1247,4 +1247,32 @@
     <string name="apptrace_mock_studio_exported_copied">Generated HTML copied to clipboard</string>
     <string name="apptrace_mock_studio_open_site">Open</string>
     <string name="apptrace_mock_studio_create_blank">Create Blank Site</string>
+
+    <!-- External Backup & Restore -->
+    <string name="apptrace_settings_backup_section">Backup &amp; Restore</string>
+    <string name="apptrace_settings_external_backup_title">External Backup</string>
+    <string name="apptrace_settings_external_backup_off_subtitle">Off by default. Back up to a folder you choose so App Trace data survives App Info → Clear Data.</string>
+    <string name="apptrace_settings_external_backup_on_subtitle">Auto-backs up on app background to your chosen folder.</string>
+    <string name="apptrace_settings_external_backup_reconnect_subtitle">Folder access expired after Clear Data or revoke. Choose a folder to resume auto-backup.</string>
+    <string name="apptrace_settings_external_backup_last_saved">Last backup: %1$s</string>
+    <string name="apptrace_settings_external_backup_status_on">ON</string>
+    <string name="apptrace_settings_external_backup_status_off">OFF</string>
+    <string name="apptrace_settings_external_backup_status_reconnect">RECONNECT</string>
+    <string name="apptrace_settings_external_backup_change_folder">Change Folder</string>
+    <string name="apptrace_settings_external_backup_now">Backup Now</string>
+    <string name="apptrace_settings_external_backup_saving">Backing up…</string>
+    <string name="apptrace_settings_external_backup_restore">Restore Backup</string>
+    <string name="apptrace_settings_external_backup_restoring">Restoring…</string>
+    <string name="apptrace_settings_external_backup_saved_toast">Backup saved (%1$s)</string>
+    <string name="apptrace_settings_external_backup_failed_toast">Backup failed: %1$s</string>
+    <string name="apptrace_settings_external_backup_restored_toast">Restored %1$d items. Re-enable External Backup to resume auto-backup.</string>
+    <string name="apptrace_settings_external_backup_restore_failed_toast">Restore failed: %1$s</string>
+    <string name="apptrace_settings_external_backup_clear">Clear Backup</string>
+    <string name="apptrace_settings_external_backup_clearing">Clearing…</string>
+    <string name="apptrace_settings_external_backup_clear_title">Clear external backup?</string>
+    <string name="apptrace_settings_external_backup_clear_message">Permanently deletes the saved backup file from your chosen folder. Android cannot auto-delete files outside the app sandbox when uninstalling, so use this to remove old backups.</string>
+    <string name="apptrace_settings_external_backup_clear_pick_message">Folder access is not active. Select your saved backup file to permanently delete it from storage.</string>
+    <string name="apptrace_settings_external_backup_cleared_toast">Backup file deleted</string>
+    <string name="apptrace_settings_external_backup_not_found_toast">No backup file found in selected folder</string>
+    <string name="apptrace_settings_external_backup_clear_failed_toast">Could not delete backup: %1$s</string>
 </resources>

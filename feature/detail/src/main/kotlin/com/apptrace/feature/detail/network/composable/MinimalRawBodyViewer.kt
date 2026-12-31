@@ -21,7 +21,8 @@ import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
  * Chunked, scrollable raw text viewer delegating to [CommonChunkedRawTextViewer] with
- * disabled Expand/Collapse icon and enabled floating Copy button matching the JSON card styling.
+ * an enabled floating Copy button matching the JSON card styling (expand/collapse hidden
+ * because raw text has no collapsible nodes and it would overlap the text).
  */
 @Composable
 internal fun MinimalRawBodyViewer(
@@ -62,7 +63,7 @@ internal fun MinimalRawBodyViewer(
             showScrollbar = showScrollbar,
         )
         MinimalJsonCardOverlayActions(
-            showExpandCollapse = true,
+            showExpandCollapse = false,
             areAllExpanded = false,
             enabled = copyEnabled,
             expandCollapseEnabled = false,

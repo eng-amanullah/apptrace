@@ -49,7 +49,7 @@ private fun AppTraceToneBadgeLightPreview() {
 private fun AppTraceToneBadgeDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         AppTraceToneBadge(
-            label = "500 ERR",
+            label = "500 ERROR",
             tone = AppTraceTone.ERROR,
             palette = LocalAppTracePalette.current,
         )

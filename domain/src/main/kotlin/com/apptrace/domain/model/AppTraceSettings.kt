@@ -95,6 +95,9 @@ data class AppTraceSettings(
     val lastActionItemPosition: ItemPosition = ItemPosition.CENTER,
     val networkSimulationMode: NetworkSimulationMode = NetworkSimulationMode.NONE,
     val interfaceId: String = AppTraceConstants.DEFAULT_INTERFACE_ID,
+    val externalBackupEnabled: Boolean = false,
+    val externalBackupTreeUri: String = "",
+    val lastBackupTimestampMillis: Long = 0L,
 )
 
 /** Updates [AppTraceSettings.actionItemPosition] while caching the last visible selection. */

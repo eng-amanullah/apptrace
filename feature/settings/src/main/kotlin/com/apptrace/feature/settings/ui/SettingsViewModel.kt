@@ -28,6 +28,26 @@ class SettingsViewModel : ViewModel() {
                 onIntent = event.onIntent,
             )
 
+            is SettingsEvent.SyncBackupPermission -> _state.update {
+                it.copy(backupFolderPermissionValid = event.valid)
+            }
+
+            is SettingsEvent.SetBackupBusy -> _state.update {
+                it.copy(
+                    isBackingUp = event.backingUp,
+                    isRestoring = event.restoring,
+                    isClearingBackup = event.clearing,
+                )
+            }
+
+            SettingsEvent.OpenClearBackupSheet -> _state.update {
+                it.copy(showClearBackupSheet = true)
+            }
+
+            SettingsEvent.DismissClearBackupSheet -> _state.update {
+                it.copy(showClearBackupSheet = false)
+            }
+
             is SettingsEvent.NotificationPermissionResult -> onNotificationPermissionResult(
                 granted = event.granted,
                 systemEnabled = event.systemEnabled,

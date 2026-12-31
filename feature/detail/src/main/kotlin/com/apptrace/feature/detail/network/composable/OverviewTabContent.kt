@@ -272,7 +272,7 @@ fun LazyListScope.overviewTabContent(
                     horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
                 ) {
                     AppTraceToneBadge(
-                        label = log.statusCode?.toString() ?: "ERR",
+                        label = log.statusCode?.toString() ?: "ERROR",
                         tone = tone,
                         palette = palette
                     )

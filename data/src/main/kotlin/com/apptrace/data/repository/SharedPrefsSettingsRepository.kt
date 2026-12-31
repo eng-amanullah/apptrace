@@ -86,6 +86,10 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             actionItemPosition = parsedPos,
             lastActionItemPosition = parsedLastPos,
             interfaceId = interfaceId,
+            externalBackupEnabled = prefs.getBoolean(KEY_EXTERNAL_BACKUP_ENABLED, false),
+            externalBackupTreeUri = prefs.getString(KEY_EXTERNAL_BACKUP_TREE_URI, "").orEmpty(),
+            lastBackupTimestampMillis = prefs.getLong(KEY_LAST_BACKUP_TIMESTAMP_MILLIS, 0L)
+                .coerceAtLeast(minimumValue = 0L),
         )
     }
 
@@ -126,6 +130,9 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
                         ?: ItemPosition.CENTER).name,
                 )
                 .putString(KEY_INTERFACE_STYLE, s.interfaceId.trim().lowercase(java.util.Locale.US))
+                .putBoolean(KEY_EXTERNAL_BACKUP_ENABLED, s.externalBackupEnabled)
+                .putString(KEY_EXTERNAL_BACKUP_TREE_URI, s.externalBackupTreeUri)
+                .putLong(KEY_LAST_BACKUP_TIMESTAMP_MILLIS, s.lastBackupTimestampMillis)
         }
     }
 
@@ -161,5 +168,8 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         private const val KEY_ACTION_ITEM_POSITION = "action_item_position"
         private const val KEY_LAST_ACTION_ITEM_POSITION = "last_action_item_position"
         private const val KEY_INTERFACE_STYLE = "interface_style"
+        private const val KEY_EXTERNAL_BACKUP_ENABLED = "external_backup_enabled"
+        private const val KEY_EXTERNAL_BACKUP_TREE_URI = "external_backup_tree_uri"
+        private const val KEY_LAST_BACKUP_TIMESTAMP_MILLIS = "last_backup_timestamp_millis"
     }
 }

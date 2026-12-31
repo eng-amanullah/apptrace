@@ -112,6 +112,20 @@ class InMemoryLocalDbRepository(
         persist(snapshot)
     }
 
+    /** Merges [tables] from an external backup and persists them immediately. */
+    fun restoreFromBackup(tables: List<DbTable>) {
+        if (tables.isEmpty()) return
+        var mergedSnapshot: List<DbTable> = emptyList()
+        _tables.update { current ->
+            mergedSnapshot = (current + tables).distinctBy { it.name }
+            mergedSnapshot
+        }
+        val file = storageFile ?: return
+        persistJob?.cancel()
+        persistJob = null
+        AppTraceJsonStore.writeList(file = file, serializer = DbTable.serializer(), items = mergedSnapshot)
+    }
+
     override fun clearAll() {
         _tables.value = emptyList()
         persist(snapshot = emptyList())

@@ -58,7 +58,7 @@ fun groupFeedItems(
                 val path = normalizedEndpointPath(url = latest.log.url)
                 val statusCodes = list
                     .filterIsInstance<UnifiedFeedItem.Network>()
-                    .mapNotNull { it.log.statusCode?.toString() ?: if (it.log.error != null) "ERR" else null }
+                    .mapNotNull { it.log.statusCode?.toString() ?: if (it.log.error != null) "ERROR" else null }
                     .distinct()
                     .take(2)
                 val secondaryLabel = when {
@@ -68,7 +68,7 @@ fun groupFeedItems(
                 }
                 val durations = list.filterIsInstance<UnifiedFeedItem.Network>().mapNotNull { it.log.durationMs }
                 val avgMs = if (durations.isNotEmpty()) durations.average().toLong() else null
-                val statusText = latest.log.statusCode?.toString() ?: "ERR"
+                val statusText = latest.log.statusCode?.toString() ?: "ERROR"
                 val durText = latest.log.durationMs?.let { " • $it ms" }.orEmpty()
                 val hasError = list.any { entry ->
                     entry is UnifiedFeedItem.Network &&
@@ -83,7 +83,7 @@ fun groupFeedItems(
                     isError = hasError,
                     isGrouped = shouldGroup && list.size > 1,
                     secondaryLabel = secondaryLabel,
-                    statsLabel = avgMs?.let { "avg $it ms" },
+                    statsLabel = avgMs?.let { "Average: $it ms" },
                     host = latest.log.host.ifBlank { null },
                     isHttps = latest.log.isHttps,
                 )

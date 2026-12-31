@@ -481,8 +481,8 @@
     <string name="apptrace_feed_group_events_unseen">%1$d ইভেন্ট · %2$d অদেখা</string>
     <string name="apptrace_feed_group_crashes">%1$d ক্র্যাশ</string>
     <string name="apptrace_feed_group_crashes_unseen">%1$d ক্র্যাশ · %2$d অদেখা</string>
-    <string name="apptrace_feed_group_latest">সর্বশেষ %1$s</string>
-    <string name="apptrace_feed_group_avg_ms">গড় %1$s ms</string>
+    <string name="apptrace_feed_group_latest">সর্বশেষ: %1$s</string>
+    <string name="apptrace_feed_group_avg_ms">গড়: %1$s ms</string>
     <string name="apptrace_feed_group_max_ms">সর্বোচ্চ %1$s ms</string>
     <!-- Event / ANR / Crash Detail -->
     <string name="apptrace_event_type_anr">ANR (অ্যাপ্লিকেশন সাড়া দিচ্ছে না)</string>
@@ -1247,4 +1247,32 @@
     <string name="apptrace_mock_studio_exported_copied">জেনারেটেড HTML ক্লিপবোর্ডে কপি হয়েছে</string>
     <string name="apptrace_mock_studio_open_site">খুলুন</string>
     <string name="apptrace_mock_studio_create_blank">খালি সাইট তৈরি করুন</string>
+
+    <!-- External Backup & Restore -->
+    <string name="apptrace_settings_backup_section">ব্যাকআপ ও রিস্টোর</string>
+    <string name="apptrace_settings_external_backup_title">এক্সটার্নাল ব্যাকআপ</string>
+    <string name="apptrace_settings_external_backup_off_subtitle">ডিফল্টভাবে বন্ধ। আপনার নির্বাচিত ফোল্ডারে ব্যাকআপ রাখুন যাতে App Info → Clear Data এর পরেও App Trace ডেটা থাকে।</string>
+    <string name="apptrace_settings_external_backup_on_subtitle">অ্যাপ ব্যাকগ্রাউন্ডে গেলে নির্বাচিত ফোল্ডারে স্বয়ংক্রিয়ভাবে ব্যাকআপ হবে।</string>
+    <string name="apptrace_settings_external_backup_reconnect_subtitle">Clear Data বা অনুমতি বাতিলের কারণে ফোল্ডারের অ্যাক্সেস শেষ হয়েছে। অটো-ব্যাকআপ চালু করতে আবার ফোল্ডার নির্বাচন করুন।</string>
+    <string name="apptrace_settings_external_backup_last_saved">সর্বশেষ ব্যাকআপ: %1$s</string>
+    <string name="apptrace_settings_external_backup_status_on">চালু</string>
+    <string name="apptrace_settings_external_backup_status_off">বন্ধ</string>
+    <string name="apptrace_settings_external_backup_status_reconnect">পুনরায় যুক্ত করুন</string>
+    <string name="apptrace_settings_external_backup_change_folder">ফোল্ডার পরিবর্তন</string>
+    <string name="apptrace_settings_external_backup_now">এখনই ব্যাকআপ</string>
+    <string name="apptrace_settings_external_backup_saving">ব্যাকআপ হচ্ছে…</string>
+    <string name="apptrace_settings_external_backup_restore">ব্যাকআপ রিস্টোর</string>
+    <string name="apptrace_settings_external_backup_restoring">রিস্টোর হচ্ছে…</string>
+    <string name="apptrace_settings_external_backup_saved_toast">ব্যাকআপ সংরক্ষিত হয়েছে (%1$s)</string>
+    <string name="apptrace_settings_external_backup_failed_toast">ব্যাকআপ ব্যর্থ: %1$s</string>
+    <string name="apptrace_settings_external_backup_restored_toast">%1$d টি আইটেম রিস্টোর হয়েছে। অটো-ব্যাকআপ চালু করতে এক্সটার্নাল ব্যাকআপ পুনরায় অন করুন।</string>
+    <string name="apptrace_settings_external_backup_restore_failed_toast">রিস্টোর ব্যর্থ: %1$s</string>
+    <string name="apptrace_settings_external_backup_clear">ব্যাকআপ মুছুন</string>
+    <string name="apptrace_settings_external_backup_clearing">মুছে ফেলা হচ্ছে…</string>
+    <string name="apptrace_settings_external_backup_clear_title">এক্সটার্নাল ব্যাকআপ মুছবেন?</string>
+    <string name="apptrace_settings_external_backup_clear_message">আপনার নির্বাচিত ফোল্ডার থেকে সংরক্ষিত ব্যাকআপ ফাইলটি স্থায়ীভাবে মুছে ফেলবে। আনইনস্টলের সময় Android বাইরের ফোল্ডারের ফাইল নিজে মুছতে পারে না, তাই পুরোনো ব্যাকআপ সরাতে এটি ব্যবহার করুন।</string>
+    <string name="apptrace_settings_external_backup_clear_pick_message">ফোল্ডার অ্যাক্সেস সক্রিয় নেই। স্থায়ীভাবে মুছে ফেলতে সংরক্ষিত ব্যাকআপ ফাইলটি নির্বাচন করুন।</string>
+    <string name="apptrace_settings_external_backup_cleared_toast">ব্যাকআপ ফাইল মুছে ফেলা হয়েছে</string>
+    <string name="apptrace_settings_external_backup_not_found_toast">নির্বাচিত ফোল্ডারে কোনো ব্যাকআপ ফাইল পাওয়া যায়নি</string>
+    <string name="apptrace_settings_external_backup_clear_failed_toast">ব্যাকআপ মুছা যায়নি: %1$s</string>
 </resources>

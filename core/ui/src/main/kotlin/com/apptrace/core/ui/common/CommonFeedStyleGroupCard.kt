@@ -43,8 +43,8 @@ import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
  * Edge-to-edge expandable group section styled identically to Activity Feed's group card:
- * left 3dp accent bar, tinted header, title + chevron, optional subtitle/stats row,
- * count pill + optional secondary pill, and hairline dividers separating flat child rows.
+ * left 3dp accent bar, tinted header, title + chevron, optional subtitle row,
+ * count pill + optional secondary pill, optional stats box row below, and hairline dividers.
  */
 @Composable
 fun CommonFeedStyleGroupCard(
@@ -124,34 +124,15 @@ fun CommonFeedStyleGroupCard(
                         )
                     }
 
-                    if (!subtitle.isNullOrBlank() || !statsLabel.isNullOrBlank()) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            color = palette.onSurfaceVariant,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            if (!subtitle.isNullOrBlank()) {
-                                Text(
-                                    text = subtitle,
-                                    color = palette.onSurfaceVariant,
-                                    fontSize = 11.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(weight = 1f),
-                                )
-                            } else {
-                                Box(modifier = Modifier.weight(weight = 1f))
-                            }
-                            if (!statsLabel.isNullOrBlank()) {
-                                Text(
-                                    text = statsLabel,
-                                    color = palette.onSurfaceVariant,
-                                    fontSize = 10.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
+                        )
                     }
 
                     Row(
@@ -206,6 +187,27 @@ fun CommonFeedStyleGroupCard(
                             }
                         }
                     }
+
+                    if (!statsLabel.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(size = 4.dp),
+                            color = palette.surface.copy(alpha = if (palette.isDark) 0.55f else 0.85f),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = borderColor.copy(alpha = 0.6f),
+                            ),
+                        ) {
+                            Text(
+                                text = statsLabel,
+                                color = palette.onSurfaceVariant,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
                 }
             }
 
@@ -233,7 +235,7 @@ private fun CommonFeedStyleGroupCardLightPreview() {
         CommonFeedStyleGroupCard(
             title = "GET /api/v1/products",
             subtitle = "api.example.com",
-            statsLabel = "Latest 14:20:05",
+            statsLabel = "Latest: 14:20:05",
             countLabel = "1 ACTIVE · 2 RULES",
             secondaryLabel = "MOCK",
             showIndicatorDot = true,
@@ -259,7 +261,7 @@ private fun CommonFeedStyleGroupCardDarkPreview() {
         CommonFeedStyleGroupCard(
             title = "GET /api/v1/products",
             subtitle = "api.example.com",
-            statsLabel = "Latest 2m ago",
+            statsLabel = "Latest: 2m ago",
             countLabel = "2 SAVED",
             isExpanded = false,
             onToggleExpanded = {},

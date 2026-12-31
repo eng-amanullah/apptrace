@@ -144,12 +144,12 @@ internal fun FeedGroupCard(
 
         null -> "×${group.items.size}"
     }
-    val statsText = buildList {
-        group.statsLabel?.let { add(it) }
+    val statsBoxes = buildList {
+        group.statsLabel?.takeIf { it.isNotBlank() }?.let { add(it) }
         latestTimestamp?.let {
             add(stringResource(id = R.string.apptrace_feed_group_latest, AppTraceFormat.time(it)))
         }
-    }.joinToString(separator = " · ")
+    }
 
     Surface(
         color = palette.surface,
@@ -211,7 +211,7 @@ internal fun FeedGroupCard(
                         )
                     }
 
-                    if (group.host != null || !group.subtitle.isNullOrBlank() || statsText.isNotEmpty()) {
+                    if (group.host != null || !group.subtitle.isNullOrBlank()) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
@@ -254,16 +254,6 @@ internal fun FeedGroupCard(
                                         modifier = Modifier.weight(weight = 1f),
                                     )
                                 }
-                            }
-
-                            if (statsText.isNotEmpty()) {
-                                Text(
-                                    text = statsText,
-                                    color = palette.onSurfaceVariant,
-                                    fontSize = 10.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
                             }
                         }
                     }
@@ -317,6 +307,35 @@ internal fun FeedGroupCard(
                                     maxLines = 1,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 )
+                            }
+                        }
+                    }
+
+                    if (statsBoxes.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            statsBoxes.forEach { statText ->
+                                Surface(
+                                    shape = RoundedCornerShape(size = 4.dp),
+                                    color = palette.surface.copy(alpha = if (palette.isDark) 0.55f else 0.85f),
+                                    border = BorderStroke(
+                                        width = 1.dp,
+                                        color = borderColor.copy(alpha = 0.6f),
+                                    ),
+                                ) {
+                                    Text(
+                                        text = statText,
+                                        color = palette.onSurfaceVariant,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -395,7 +414,7 @@ private fun FeedGroupCardCollapsedPreview() {
                 items = sample,
                 isError = false,
                 secondaryLabel = "200 OK",
-                statsLabel = "avg 128 ms",
+                statsLabel = "Average: 128 ms",
                 host = "api.example.com",
                 isHttps = true,
             ),
@@ -426,7 +445,7 @@ private fun FeedGroupCardExpandedPreview() {
                 items = sample,
                 isError = true,
                 secondaryLabel = "406 / 200",
-                statsLabel = "avg 240 ms",
+                statsLabel = "Average: 240 ms",
                 host = "api.example.com",
                 isHttps = true,
             ),

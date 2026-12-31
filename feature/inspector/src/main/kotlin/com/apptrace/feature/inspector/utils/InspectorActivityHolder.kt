@@ -33,6 +33,14 @@ object InspectorActivityHolder {
     var dbTab: HubTabContent? = null
     var curlTab: HubTabContent? = null
     var settingsTab: HubTabContent? = null
+    var onSaveBackupToTree: (suspend (treeUri: String) -> Result<Long>)? = null
+    var onSaveBackupToDocument: (suspend (documentUri: String) -> Result<Long>)? = null
+    var onRestoreBackupFromDocument: (suspend (documentUri: String) -> Result<Int>)? = null
+    var onDeleteBackupFromTree: (suspend (treeUri: String) -> Result<Boolean>)? = null
+    var onDeleteBackupDocument: (suspend (documentUri: String) -> Result<Boolean>)? = null
+    var onDisableExternalBackup: (() -> Unit)? = null
+    var backupFileNameProvider: (() -> String)? = null
+    var hasBackupTreePermissionProvider: ((treeUri: String) -> Boolean)? = null
     val routes = InspectorRouteRegistry()
     val interfaces = InspectorInterfaceRegistry()
 }

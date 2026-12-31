@@ -62,7 +62,7 @@ data class NetworkLog(
 
     fun toShareText(): String = buildString {
         appendLine(value = "$method $url")
-        appendLine(value = "Status: ${statusCode ?: if (error != null) "ERR" else "PENDING"} ${statusMessage.orEmpty()}".trim())
+        appendLine(value = "Status: ${statusCode ?: if (error != null) "ERROR" else "PENDING"} ${statusMessage.orEmpty()}".trim())
         if (durationMs != null) appendLine(value = "Duration: $durationMs ms")
         if (isMocked) appendLine(value = "Mocked: true")
         if (requestHeaders.isNotEmpty()) {

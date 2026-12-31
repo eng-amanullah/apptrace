@@ -33,6 +33,7 @@ import com.apptrace.core.service.alert.AndroidAlertFeedbackService
 import com.apptrace.core.service.crash.AppTraceCrashHandler
 import com.apptrace.core.service.notification.AppTraceNotificationService
 import com.apptrace.core.service.watchdog.AppTraceAnrWatchdog
+import com.apptrace.data.backup.ExternalBackupManager
 import com.apptrace.data.scanner.AndroidLocalDbScanner
 import com.apptrace.data.repository.InMemoryLocalDbRepository
 import com.apptrace.data.repository.InMemoryMockRuleRepository
@@ -41,7 +42,8 @@ import com.apptrace.data.repository.InMemorySettingsRepository
 import com.apptrace.data.repository.InMemoryTraceEventRepository
 import com.apptrace.data.repository.SharedPrefsSettingsRepository
 import com.apptrace.domain.listener.AppTraceCrashListener
-import com.apptrace.domain.model.AppTraceSettings
+import com.apptrace.domain.model.AppTraceBackupCodec
+import com.apptrace.domain.model.AppTraceBackupSnapshot
 import com.apptrace.domain.model.DbTable
 import com.apptrace.domain.model.DbTablePage
 import com.apptrace.domain.model.MockRule
@@ -169,11 +171,13 @@ object AppTrace {
     private var application: Application? = null
     private var permissionLifecycleCallbacks: Application.ActivityLifecycleCallbacks? = null
     private var bubbleBackgroundCallbacks: Application.ActivityLifecycleCallbacks? = null
+    private var backupBackgroundCallbacks: Application.ActivityLifecycleCallbacks? = null
     private var retentionLifecycleCallbacks: Application.ActivityLifecycleCallbacks? = null
     private var retentionObserverJob: Job? = null
     private val dbScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var notificationsEnabled: Boolean = false
     private val notificationPermissionRequested = AtomicBoolean(false)
+    private val backupInProgress = AtomicBoolean(false)
     @Volatile
     private var lastTrackedScreenName: String? = null
     @Volatile
@@ -289,6 +293,39 @@ object AppTrace {
             container.logRepository.loadBodies(log = log)
         }
         InspectorActivityHolder.redactedHeadersProvider = { config.redactedHeaders }
+        InspectorActivityHolder.backupFileNameProvider = {
+            AppTraceBackupCodec.backupFileName(packageName = appContext.packageName)
+        }
+        InspectorActivityHolder.hasBackupTreePermissionProvider = { treeUri ->
+            ExternalBackupManager.hasPersistedWritePermission(context = appContext, treeUriString = treeUri)
+        }
+        InspectorActivityHolder.onSaveBackupToTree = { treeUri ->
+            saveExternalBackupToTree(appContext = appContext, treeUri = treeUri)
+        }
+        InspectorActivityHolder.onSaveBackupToDocument = { documentUri ->
+            saveExternalBackupToDocument(appContext = appContext, documentUri = documentUri)
+        }
+        InspectorActivityHolder.onRestoreBackupFromDocument = { documentUri ->
+            restoreExternalBackupFromDocument(appContext = appContext, documentUri = documentUri)
+        }
+        InspectorActivityHolder.onDeleteBackupFromTree = { treeUri ->
+            deleteExternalBackupFromTree(appContext = appContext, treeUri = treeUri)
+        }
+        InspectorActivityHolder.onDeleteBackupDocument = { documentUri ->
+            deleteExternalBackupDocument(appContext = appContext, documentUri = documentUri)
+        }
+        InspectorActivityHolder.onDisableExternalBackup = {
+            val currentUri = container.settingsRepository.settings.value.externalBackupTreeUri
+            if (currentUri.isNotBlank()) {
+                ExternalBackupManager.releaseTreePermission(context = appContext, treeUriString = currentUri)
+            }
+            container.settingsRepository.update { cur ->
+                cur.copy(
+                    externalBackupEnabled = false,
+                    externalBackupTreeUri = "",
+                )
+            }
+        }
         InspectorActivityHolder.feedTab = { state, palette, onIntent ->
             FeedTab(state = state, palette = palette, onIntent = onIntent)
         }
@@ -477,6 +514,7 @@ object AppTrace {
         }
 
         registerAutoPermissionRequester(appContext = appContext)
+        registerBackupBackgroundCallback(appContext = appContext)
         registerLauncherShortcut(appContext = appContext)
         ActivityLifecycleTracker.onCleared = {
             lastTrackedScreenName = null
@@ -615,6 +653,7 @@ object AppTrace {
         retentionObserverJob = null
         unregisterAutoPermissionRequester()
         unregisterBubbleBackgroundRefresher()
+        unregisterBackupBackgroundCallback()
         unregisterRetentionLifecycleCallback()
         ActivityLifecycleTracker.uninstall()
         (container.logRepository as? InMemoryNetworkLogRepository)?.apply {
@@ -703,6 +742,197 @@ object AppTrace {
         val callbacks = bubbleBackgroundCallbacks ?: return
         bubbleBackgroundCallbacks = null
         application?.unregisterActivityLifecycleCallbacks(callbacks)
+    }
+
+    private fun registerBackupBackgroundCallback(appContext: Context) {
+        if (!config.enabled || backupBackgroundCallbacks != null) return
+        val app = application ?: (appContext as? Application) ?: return
+        var startedActivities = 0
+        val callbacks = object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityStarted(activity: Activity) {
+                startedActivities++
+            }
+
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) {
+                startedActivities = (startedActivities - 1).coerceAtLeast(minimumValue = 0)
+                if (startedActivities > 0) return
+                val currentSettings = container.settingsRepository.settings.value
+                if (!currentSettings.externalBackupEnabled) return
+                val treeUri = currentSettings.externalBackupTreeUri
+                if (treeUri.isBlank()) return
+                if (!ExternalBackupManager.hasPersistedWritePermission(context = appContext, treeUriString = treeUri)) {
+                    return
+                }
+                dbScope.launch {
+                    saveExternalBackupToTree(appContext = appContext, treeUri = treeUri)
+                }
+            }
+
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        }
+        app.registerActivityLifecycleCallbacks(callbacks)
+        backupBackgroundCallbacks = callbacks
+    }
+
+    private fun unregisterBackupBackgroundCallback() {
+        val callbacks = backupBackgroundCallbacks ?: return
+        backupBackgroundCallbacks = null
+        application?.unregisterActivityLifecycleCallbacks(callbacks)
+    }
+
+    private suspend fun buildBackupJson(appContext: Context): Pair<Long, String> {
+        val now = System.currentTimeMillis()
+        val settings = container.settingsRepository.settings.value
+        val hydratedLogs = container.logRepository.logs.value.map { log ->
+            container.logRepository.loadBodies(log = log)
+        }
+        val snapshot = AppTraceBackupSnapshot(
+            packageName = appContext.packageName,
+            createdAtMillis = now,
+            networkLogs = hydratedLogs,
+            traceEvents = container.eventRepository.events.value,
+            dbTables = container.localDbRepository.tables.value,
+            mockRules = container.mockRuleRepository.rules.value,
+            seenItemIds = container.seenItemIdsProvider(),
+            settings = settings,
+        )
+        val encoded = AppTraceBackupCodec.encode(
+            snapshot = snapshot,
+            redactSensitiveHeaders = settings.redactSensitiveHeaders,
+            extraRedactedHeaders = config.redactedHeaders,
+        )
+        return now to encoded
+    }
+
+    private suspend fun saveExternalBackupToTree(appContext: Context, treeUri: String): Result<Long> {
+        if (!backupInProgress.compareAndSet(false, true)) {
+            return Result.failure(exception = IllegalStateException("Backup already in progress"))
+        }
+        return try {
+            withContext(context = Dispatchers.IO) {
+                val (timestamp, payload) = buildBackupJson(appContext = appContext)
+                val fileName = AppTraceBackupCodec.backupFileName(packageName = appContext.packageName)
+                ExternalBackupManager.writeToTree(
+                    context = appContext,
+                    treeUriString = treeUri,
+                    fileName = fileName,
+                    content = payload,
+                ).map {
+                    container.settingsRepository.update { cur ->
+                        cur.copy(lastBackupTimestampMillis = timestamp)
+                    }
+                    timestamp
+                }
+            }
+        } finally {
+            backupInProgress.set(false)
+        }
+    }
+
+    private suspend fun saveExternalBackupToDocument(
+        appContext: Context,
+        documentUri: String,
+    ): Result<Long> {
+        if (!backupInProgress.compareAndSet(false, true)) {
+            return Result.failure(exception = IllegalStateException("Backup already in progress"))
+        }
+        return try {
+            withContext(context = Dispatchers.IO) {
+                val (timestamp, payload) = buildBackupJson(appContext = appContext)
+                ExternalBackupManager.writeToDocument(
+                    context = appContext,
+                    documentUriString = documentUri,
+                    content = payload,
+                ).map {
+                    container.settingsRepository.update { cur ->
+                        cur.copy(lastBackupTimestampMillis = timestamp)
+                    }
+                    timestamp
+                }
+            }
+        } finally {
+            backupInProgress.set(false)
+        }
+    }
+
+    private suspend fun restoreExternalBackupFromDocument(
+        appContext: Context,
+        documentUri: String,
+    ): Result<Int> = withContext(context = Dispatchers.IO) {
+        ExternalBackupManager.readFromDocument(
+            context = appContext,
+            documentUriString = documentUri,
+        ).mapCatching { rawJson ->
+            val snapshot = AppTraceBackupCodec.decode(rawJson = rawJson)
+                ?: throw IllegalArgumentException("Invalid or unsupported backup file")
+            (container.logRepository as? InMemoryNetworkLogRepository)
+                ?.restoreFromBackup(logs = snapshot.networkLogs)
+            (container.eventRepository as? InMemoryTraceEventRepository)
+                ?.restoreFromBackup(events = snapshot.traceEvents)
+            (container.localDbRepository as? InMemoryLocalDbRepository)
+                ?.restoreFromBackup(tables = snapshot.dbTables)
+            (container.mockRuleRepository as? InMemoryMockRuleRepository)
+                ?.restoreFromBackup(rules = snapshot.mockRules)
+            if (snapshot.seenItemIds.isNotEmpty()) {
+                val mergedSeen = container.seenItemIdsProvider() + snapshot.seenItemIds
+                container.onSeenItemIdsChanged?.invoke(mergedSeen)
+                withContext(context = Dispatchers.Main.immediate) {
+                    container.inspectorStore.dispatch(
+                        intent = InspectorIntent.MarkItemsSeen(itemIds = mergedSeen),
+                    )
+                }
+            }
+            val currentSettings = container.settingsRepository.settings.value
+            val restoredSettings = snapshot.settings?.copy(
+                externalBackupEnabled = currentSettings.externalBackupEnabled,
+                externalBackupTreeUri = currentSettings.externalBackupTreeUri,
+                lastBackupTimestampMillis = if (snapshot.createdAtMillis > 0L) {
+                    snapshot.createdAtMillis
+                } else {
+                    currentSettings.lastBackupTimestampMillis
+                },
+            )
+            if (restoredSettings != null) {
+                container.settingsRepository.update { restoredSettings }
+            }
+            AppTraceBackupCodec.totalItemCount(snapshot = snapshot)
+        }
+    }
+
+    private suspend fun deleteExternalBackupFromTree(
+        appContext: Context,
+        treeUri: String,
+    ): Result<Boolean> = withContext(context = Dispatchers.IO) {
+        val fileName = AppTraceBackupCodec.backupFileName(packageName = appContext.packageName)
+        ExternalBackupManager.deleteFromTree(
+            context = appContext,
+            treeUriString = treeUri,
+            fileName = fileName,
+        ).onSuccess {
+            container.settingsRepository.update { cur ->
+                cur.copy(lastBackupTimestampMillis = 0L)
+            }
+        }
+    }
+
+    private suspend fun deleteExternalBackupDocument(
+        appContext: Context,
+        documentUri: String,
+    ): Result<Boolean> = withContext(context = Dispatchers.IO) {
+        ExternalBackupManager.deleteDocument(
+            context = appContext,
+            documentUriString = documentUri,
+        ).onSuccess { deleted ->
+            if (deleted) {
+                container.settingsRepository.update { cur ->
+                    cur.copy(lastBackupTimestampMillis = 0L)
+                }
+            }
+        }
     }
 
     private fun unregisterAutoPermissionRequester() {

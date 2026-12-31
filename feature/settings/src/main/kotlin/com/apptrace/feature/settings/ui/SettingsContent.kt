@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScaffold
+import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.extensions.labelResId
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -44,6 +45,7 @@ import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
 // import com.apptrace.feature.inspector.navigation.WebStudioRoute
 import com.apptrace.feature.settings.composable.ChoiceChipButton
+import com.apptrace.feature.settings.composable.ExternalBackupSection
 import com.apptrace.feature.settings.composable.PermissionRequestBottomSheet
 import com.apptrace.feature.settings.model.PermissionRationaleItem
 import com.apptrace.feature.settings.composable.SegmentedSelector
@@ -110,6 +112,12 @@ fun SettingsContent(
     onToggleBiometricLock: (enabled: Boolean) -> Unit,
     onNotificationAction: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
+    onToggleBackup: (enabled: Boolean) -> Unit = {},
+    onChangeBackupFolder: () -> Unit = {},
+    onBackupNow: () -> Unit = {},
+    onRestoreBackup: () -> Unit = {},
+    onClearBackup: () -> Unit = {},
+    onConfirmClearBackup: () -> Unit = {},
 ) {
     val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
     val listState = rememberLazyListState(
@@ -584,6 +592,25 @@ fun SettingsContent(
                 HorizontalDivider(thickness = 1.dp, color = dividerColor)
             }
 
+            // External Backup & Restore Group (off by default)
+            item {
+                ExternalBackupSection(
+                    enabled = settings.externalBackupEnabled,
+                    folderPermissionValid = uiState.backupFolderPermissionValid,
+                    lastBackupTimestampMillis = settings.lastBackupTimestampMillis,
+                    isBackingUp = uiState.isBackingUp,
+                    isRestoring = uiState.isRestoring,
+                    isClearing = uiState.isClearingBackup,
+                    palette = palette,
+                    onToggleBackup = onToggleBackup,
+                    onChangeFolder = onChangeBackupFolder,
+                    onBackupNow = onBackupNow,
+                    onRestoreBackup = onRestoreBackup,
+                    onClearBackup = onClearBackup,
+                )
+                HorizontalDivider(thickness = 1.dp, color = dividerColor)
+            }
+
             // Network Simulation Group
             item {
                 SettingsSection(
@@ -766,6 +793,24 @@ fun SettingsContent(
                 palette = palette,
                 onAllowClick = onOpenOverlaySettings,
                 onDismissRequest = { onEvent(SettingsEvent.DismissOverlayPermissionSheet) },
+            )
+        }
+
+        if (uiState.showClearBackupSheet) {
+            val hasTreeAccess = settings.externalBackupTreeUri.isNotBlank() && uiState.backupFolderPermissionValid
+            DeleteConfirmBottomSheet(
+                title = stringResource(id = R.string.apptrace_settings_external_backup_clear_title),
+                message = stringResource(
+                    id = if (hasTreeAccess) {
+                        R.string.apptrace_settings_external_backup_clear_message
+                    } else {
+                        R.string.apptrace_settings_external_backup_clear_pick_message
+                    },
+                ),
+                palette = palette,
+                confirmLabel = stringResource(id = R.string.apptrace_settings_external_backup_clear),
+                onConfirm = onConfirmClearBackup,
+                onDismissRequest = { onEvent(SettingsEvent.DismissClearBackupSheet) },
             )
         }
     }

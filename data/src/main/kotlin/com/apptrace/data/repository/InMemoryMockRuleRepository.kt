@@ -126,6 +126,20 @@ class InMemoryMockRuleRepository(
             .filter { it.matches(requestMethod = method, requestUrl = url, multipartParts = multipartParts) }
             .maxByOrNull { it.multipartSpecificity }
 
+    /** Merges [rules] from an external backup and persists them immediately. */
+    fun restoreFromBackup(rules: List<MockRule>) {
+        if (rules.isEmpty()) return
+        var mergedSnapshot: List<MockRule> = emptyList()
+        _rules.update { current ->
+            mergedSnapshot = deduplicateMockRules(rules = current + rules)
+            mergedSnapshot
+        }
+        val file = storageFile ?: return
+        persistJob?.cancel()
+        persistJob = null
+        AppTraceJsonStore.writeList(file = file, serializer = MockRule.serializer(), items = mergedSnapshot)
+    }
+
     override fun clear() {
         _rules.value = emptyList()
         persist(snapshot = emptyList())

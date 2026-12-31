@@ -156,6 +156,22 @@ class InMemoryTraceEventRepository(
         persistAsync(snapshot = emptyList(), seq = mutationSeq.incrementAndGet())
     }
 
+    /** Merges [events] from an external backup and persists them immediately. */
+    fun restoreFromBackup(events: List<TraceEvent>) {
+        if (events.isEmpty()) return
+        var mergedSnapshot: List<TraceEvent> = emptyList()
+        _events.update { current ->
+            mergedSnapshot = (current + events)
+                .distinctBy { it.id }
+                .sortedByDescending { it.timestampMillis }
+                .take(n = maxEvents.coerceAtLeast(minimumValue = 1))
+            mergedSnapshot
+        }
+        val seq = mutationSeq.incrementAndGet()
+        val file = storageFile ?: return
+        writeEvents(file = file, snapshot = mergedSnapshot, seq = seq)
+    }
+
     /** Removes events older than [cutoffMillis] from memory and disk cache. */
     fun pruneOlderThan(cutoffMillis: Long) {
         var changed = false

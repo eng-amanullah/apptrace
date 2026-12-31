@@ -57,6 +57,9 @@ object AppTraceConstants {
     const val CURL_DATABASE_NAME = "apptrace_curl_history.db"
     const val EXPORTS_DIR_NAME = "apptrace_exports"
     const val FILE_PROVIDER_SUFFIX = ".apptrace.fileprovider"
+    const val EXTERNAL_BACKUP_VERSION = 1
+    const val EXTERNAL_BACKUP_FILE_PREFIX = "apptrace_"
+    const val EXTERNAL_BACKUP_FILE_SUFFIX = "_backup.json"
 
     const val LABEL_URL = "URL"
     const val LABEL_SSL = "SSL"

@@ -35,7 +35,7 @@ object SampleTestCatalog {
         add(SampleTestCaseSpec("net_gql_q", SampleCategory.NETWORK, "GRAPHQL Q", SampleBadgeTone.PRIMARY, "GraphQL Query", "/graphql/query • operationName + variables"))
         add(SampleTestCaseSpec("net_gql_m", SampleCategory.NETWORK, "GRAPHQL M", SampleBadgeTone.INFO, "GraphQL Mutation", "/graphql/mutation • createOrder"))
         add(SampleTestCaseSpec("net_grpc_ok", SampleCategory.NETWORK, "gRPC OK", SampleBadgeTone.SUCCESS, "gRPC Unary Frame (OK)", "/grpc.user.UserService/GetProfile • grpc-status=0"))
-        add(SampleTestCaseSpec("net_grpc_err", SampleCategory.NETWORK, "gRPC ERR", SampleBadgeTone.ERROR, "gRPC Unary Error", "/grpc.order.OrderService/Charge • UNAUTHENTICATED", expectsError = true))
+        add(SampleTestCaseSpec("net_grpc_err", SampleCategory.NETWORK, "gRPC ERROR", SampleBadgeTone.ERROR, "gRPC Unary Error", "/grpc.order.OrderService/Charge • UNAUTHENTICATED", expectsError = true))
         add(SampleTestCaseSpec("net_soap", SampleCategory.NETWORK, "SOAP XML", SampleBadgeTone.SUCCESS, "SOAP 1.2 XML Envelope", "/soap/billing • SOAPAction + XML"))
         add(SampleTestCaseSpec("net_rpc", SampleCategory.NETWORK, "JSON-RPC", SampleBadgeTone.INFO, "JSON-RPC 2.0 Call", "/rpc • method: getBalance"))
         add(SampleTestCaseSpec("net_sse", SampleCategory.NETWORK, "SSE", SampleBadgeTone.WARNING, "Server-Sent Events Stream", "/api/v2/stream/sse • text/event-stream"))

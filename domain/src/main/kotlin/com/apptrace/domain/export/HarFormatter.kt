@@ -155,7 +155,7 @@ object HarFormatter {
                 val reason = it.error ?: it.statusMessage.orEmpty()
                 val dur = it.durationMs?.let { ms -> " · ${ms}ms" }.orEmpty()
                 val sanitizedUrl = config.sanitizeUrl(it.url)
-                appendLine(value = "• [${it.statusCode ?: "ERR"}] ${it.method} $sanitizedUrl$dur ${if (reason.isNotBlank()) "($reason)" else ""}".trim())
+                appendLine(value = "• [${it.statusCode ?: "ERROR"}] ${it.method} $sanitizedUrl$dur ${if (reason.isNotBlank()) "($reason)" else ""}".trim())
             }
         }
     }.trim()
