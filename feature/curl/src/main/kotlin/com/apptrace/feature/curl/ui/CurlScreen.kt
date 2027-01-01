@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -257,66 +258,134 @@ fun CurlScreen(
                         },
                     )
                 } else {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        Box(
-                            modifier = Modifier
-                                .weight(weight = 1f)
-                                .fillMaxWidth()
-                                .verticalScrollScrollbar(
-                                    state = curlScrollState,
-                                    color = palette.primary,
-                                ),
-                        ) {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(space = 12.dp),
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val isTablet = this.maxWidth >= 640.dp
+
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .verticalScroll(state = curlScrollState)
-                                    .padding(all = 16.dp),
+                                    .weight(weight = 1f)
+                                    .fillMaxWidth()
+                                    .verticalScrollScrollbar(
+                                        state = curlScrollState,
+                                        color = palette.primary,
+                                    ),
                             ) {
-                                CommonTextField(
-                                    value = curlInput,
-                                    onValueChange = { curlInput = it },
-                                    label = stringResource(id = R.string.apptrace_curl_command_label),
-                                    placeholder = stringResource(id = R.string.apptrace_curl_command_placeholder),
-                                    palette = palette,
-                                    singleLine = false,
-                                    minLines = 7,
-                                    maxLines = 16,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-
-                                if (parsedCurl != null) {
-                                    Text(
-                                        text = "${parsedCurl.method} ${parsedCurl.url} • ${parsedCurl.headers.size} header(s)",
-                                        fontSize = 11.sp,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = palette.success,
-                                    )
-                                } else if (curlInput.isNotBlank()) {
-                                    Text(
-                                        text = stringResource(id = R.string.apptrace_curl_invalid_url),
-                                        fontSize = 11.sp,
-                                        color = palette.error,
-                                    )
-                                }
-
-                                lastResult?.let { result ->
-                                    CurlResponseCard(
-                                        result = result,
-                                        palette = palette,
-                                        onCopyResponse = { text ->
-                                            onIntent(
-                                                InspectorIntent.CopyText(
-                                                    label = context.getString(R.string.apptrace_curl_response_label),
-                                                    text = text,
-                                                ),
+                                if (isTablet && lastResult != null) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(space = 16.dp),
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .verticalScroll(state = curlScrollState)
+                                            .padding(all = 16.dp),
+                                    ) {
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(space = 12.dp),
+                                            modifier = Modifier.weight(weight = 1f),
+                                        ) {
+                                            CommonTextField(
+                                                value = curlInput,
+                                                onValueChange = { curlInput = it },
+                                                label = stringResource(id = R.string.apptrace_curl_command_label),
+                                                placeholder = stringResource(id = R.string.apptrace_curl_command_placeholder),
+                                                palette = palette,
+                                                singleLine = false,
+                                                minLines = 7,
+                                                maxLines = 16,
+                                                modifier = Modifier.fillMaxWidth(),
                                             )
-                                        },
-                                        onViewFeed = {
-                                            onIntent(InspectorIntent.SelectHubTab(index = 0))
-                                        },
-                                    )
+
+                                            if (parsedCurl != null) {
+                                                Text(
+                                                    text = "${parsedCurl.method} ${parsedCurl.url} • ${parsedCurl.headers.size} header(s)",
+                                                    fontSize = 11.sp,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    color = palette.success,
+                                                )
+                                            } else if (curlInput.isNotBlank()) {
+                                                Text(
+                                                    text = stringResource(id = R.string.apptrace_curl_invalid_url),
+                                                    fontSize = 11.sp,
+                                                    color = palette.error,
+                                                )
+                                            }
+                                        }
+
+                                        Column(
+                                            modifier = Modifier.weight(weight = 1f),
+                                        ) {
+                                            lastResult?.let { result ->
+                                                CurlResponseCard(
+                                                    result = result,
+                                                    palette = palette,
+                                                    onCopyResponse = { text ->
+                                                        onIntent(
+                                                            InspectorIntent.CopyText(
+                                                                label = context.getString(R.string.apptrace_curl_response_label),
+                                                                text = text,
+                                                            ),
+                                                        )
+                                                    },
+                                                    onViewFeed = {
+                                                        onIntent(InspectorIntent.SelectHubTab(index = 0))
+                                                    },
+                                                )
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(space = 12.dp),
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .verticalScroll(state = curlScrollState)
+                                            .padding(all = 16.dp),
+                                    ) {
+                                        CommonTextField(
+                                            value = curlInput,
+                                            onValueChange = { curlInput = it },
+                                            label = stringResource(id = R.string.apptrace_curl_command_label),
+                                            placeholder = stringResource(id = R.string.apptrace_curl_command_placeholder),
+                                            palette = palette,
+                                            singleLine = false,
+                                            minLines = 7,
+                                            maxLines = 16,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+
+                                        if (parsedCurl != null) {
+                                            Text(
+                                                text = "${parsedCurl.method} ${parsedCurl.url} • ${parsedCurl.headers.size} header(s)",
+                                                fontSize = 11.sp,
+                                                fontFamily = FontFamily.Monospace,
+                                                color = palette.success,
+                                            )
+                                        } else if (curlInput.isNotBlank()) {
+                                            Text(
+                                                text = stringResource(id = R.string.apptrace_curl_invalid_url),
+                                                fontSize = 11.sp,
+                                                color = palette.error,
+                                            )
+                                        }
+
+                                        lastResult?.let { result ->
+                                            CurlResponseCard(
+                                                result = result,
+                                                palette = palette,
+                                                onCopyResponse = { text ->
+                                                    onIntent(
+                                                        InspectorIntent.CopyText(
+                                                            label = context.getString(R.string.apptrace_curl_response_label),
+                                                            text = text,
+                                                        ),
+                                                    )
+                                                },
+                                                onViewFeed = {
+                                                    onIntent(InspectorIntent.SelectHubTab(index = 0))
+                                                },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
