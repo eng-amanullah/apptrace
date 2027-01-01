@@ -1252,6 +1252,8 @@
     <!-- External Backup & Restore -->
     <string name="apptrace_settings_backup_section">Backup &amp; Restore</string>
     <string name="apptrace_settings_external_backup_title">External Backup</string>
+    <string name="apptrace_settings_auto_backup_action_title">Auto-Backup After Every Action</string>
+    <string name="apptrace_settings_auto_backup_action_subtitle">Automatically saves backup to external folder immediately after every log, event, or mock update.</string>
     <string name="apptrace_settings_external_backup_off_subtitle">Off by default. Back up to a folder you choose so App Trace data survives App Info → Clear Data.</string>
     <string name="apptrace_settings_external_backup_on_subtitle">Auto-backs up on app background to your chosen folder.</string>
     <string name="apptrace_settings_external_backup_reconnect_subtitle">Folder access expired after Clear Data or revoke. Choose a folder to resume auto-backup.</string>

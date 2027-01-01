@@ -6,7 +6,7 @@ package com.apptrace.core.common.constants
 object AppTraceConstants {
     const val DEFAULT_MAX_LOGS = 500
     const val DEFAULT_PAGE_SIZE = 100
-    const val DEFAULT_PAGE_PREFETCH_THRESHOLD = 50
+    const val DEFAULT_PAGE_PREFETCH_THRESHOLD = 20
     const val DB_TABLE_PAGE_SIZE = 100
     const val PREFERENCE_DETAILS_MAX_INLINE_LINES = 8
     const val DEFAULT_MAX_BODY_LENGTH = Int.MAX_VALUE
@@ -60,8 +60,9 @@ object AppTraceConstants {
     const val EXPORTS_DIR_NAME = "apptrace_exports"
     const val FILE_PROVIDER_SUFFIX = ".apptrace.fileprovider"
     const val EXTERNAL_BACKUP_VERSION = 1
-    const val EXTERNAL_BACKUP_FILE_PREFIX = "apptrace_"
+    const val EXTERNAL_BACKUP_FILE_PREFIX = "AppTrace_"
     const val EXTERNAL_BACKUP_FILE_SUFFIX = "_backup.json"
+    const val EXTERNAL_BACKUP_DEFAULT_FOLDER = "AppTrace"
 
     const val LABEL_URL = "URL"
     const val LABEL_SSL = "SSL"

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyListState
@@ -21,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
@@ -75,6 +77,7 @@ fun CommonScaffold(
     showTopBar: Boolean = true,
     showScrollbar: Boolean = true,
     showScrollJumpControls: Boolean = false,
+    isLoading: Boolean = false,
     listState: LazyListState? = null,
     scrollState: ScrollState? = null,
     fabPadding: Dp = 12.dp,
@@ -177,6 +180,15 @@ fun CommonScaffold(
                         if (headerBottomContent != null) {
                             headerBottomContent()
                         }
+                        if (isLoading) {
+                            LinearProgressIndicator(
+                                color = if (palette.isDark) palette.primary else palette.onPrimary,
+                                trackColor = if (palette.isDark) palette.primaryTint.copy(alpha = 0.35f) else palette.primary.copy(alpha = 0.35f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(height = 3.dp),
+                            )
+                        }
                         if (palette.isDark) {
                             HorizontalDivider(
                                 thickness = 1.dp,
@@ -190,7 +202,20 @@ fun CommonScaffold(
         bottomBar = { DisableSelection { bottomBar() } },
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            content(innerPadding)
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (!showTopBar && isLoading) {
+                    LinearProgressIndicator(
+                        color = palette.primary,
+                        trackColor = palette.primaryTint.copy(alpha = 0.35f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(height = 3.dp),
+                    )
+                }
+                Box(modifier = Modifier.weight(weight = 1f)) {
+                    content(innerPadding)
+                }
+            }
             if (showScrollbar && (listState != null || scrollState != null)) {
                 val scrollbarModifier = when {
                     listState != null -> Modifier.verticalLazyScrollbar(

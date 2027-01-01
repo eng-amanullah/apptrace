@@ -23,6 +23,7 @@ import java.io.IOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
+import kotlin.random.Random
 import java.net.UnknownHostException
 import java.nio.charset.StandardCharsets
 import java.util.UUID
@@ -148,14 +149,16 @@ class AppTraceOkHttpInterceptor(
             return response
         }
 
-        // Apply simulated network condition (latency, offline, or synthetic 500 error)
+        // Apply simulated network condition (latency, offline, flaky packet loss, or synthetic HTTP errors)
         val simulationMode =
             if (config.enabled) simulationModeProvider() else NetworkSimulationMode.NONE
         if (simulationMode != NetworkSimulationMode.NONE) {
             if (simulationMode.latencyMs > 0L) {
                 runCatching { Thread.sleep(simulationMode.latencyMs) }
             }
-            if (simulationMode.failOffline) {
+            val isFlakyDrop = simulationMode.failFlaky && (Random.nextInt(until = 100) < 50)
+            if (simulationMode.failOffline || isFlakyDrop) {
+                val errorMsg = if (isFlakyDrop) "Simulated flaky connection drop (50%)" else "Simulated offline mode"
                 if (shouldCapture) {
                     val responseTime = System.currentTimeMillis()
                     logRepository.add(
@@ -169,11 +172,11 @@ class AppTraceOkHttpInterceptor(
                             requestHeaders = reqHeaders,
                             requestBody = reqBodyStr,
                             requestSizeBytes = reqSize,
-                            error = "Simulated offline mode",
+                            error = errorMsg,
                         ),
                     )
                 }
-                throw UnknownHostException("Simulated offline mode")
+                throw UnknownHostException(errorMsg)
             }
             val failCode = simulationMode.failStatusCode
             if (failCode != null) {

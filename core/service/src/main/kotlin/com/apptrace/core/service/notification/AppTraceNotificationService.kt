@@ -525,10 +525,10 @@ class AppTraceNotificationService(
                 isDarkMode = isDarkMode,
             )
         }
-        val shortLabel = appContext.getString(R.string.apptrace_notification_short_label)
+        val longLabel = appContext.getString(R.string.apptrace_notification_long_label)
         val senderName = resolveBubbleSenderName(
             peekTitle = peekTitle,
-            fallbackName = shortLabel,
+            fallbackName = longLabel,
         )
         // Map line 1 -> senderName (top slot) and line 2 -> message (bottom slot)
         // so SystemUI's BubbleFlyoutView renders zero blank header space above the endpoint.
@@ -567,7 +567,7 @@ class AppTraceNotificationService(
         val notification = NotificationCompat.Builder(appContext, BUBBLE_CHANNEL_ID)
             .setSmallIcon(ServiceR.drawable.ic_apptrace_notification)
             .setLargeIcon(badgeBitmap)
-            .setContentTitle(shortLabel)
+            .setContentTitle(longLabel)
             .setContentText(summary)
             .setNumber(totalCount)
             .setWhen(notificationTimestamp)
@@ -965,7 +965,13 @@ class AppTraceNotificationService(
                 line1Color = (if (isError) colors.issueHex else colors.primaryHex).toColorInt()
                 line2 = formatBubblePeekSubtitle(durationMs = latestLog.durationMs)
             }
-            else -> return "" to ""
+            else -> {
+                val longLabel = appContext.getString(R.string.apptrace_notification_long_label)
+                val tapInspect = appContext.getString(R.string.apptrace_notification_tap_inspect)
+                line1 = "$BUBBLE_PEEK_PREFIX$longLabel"
+                line1Color = colors.primaryHex.toColorInt()
+                line2 = "$BUBBLE_PEEK_PREFIX$tapInspect"
+            }
         }
 
         val styledTitle = SpannableStringBuilder(line1).apply {

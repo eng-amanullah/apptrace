@@ -597,6 +597,7 @@ fun SettingsContent(
             item {
                 ExternalBackupSection(
                     enabled = settings.externalBackupEnabled,
+                    autoBackupOnEveryAction = settings.autoBackupOnEveryAction,
                     folderPermissionValid = uiState.backupFolderPermissionValid,
                     lastBackupTimestampMillis = settings.lastBackupTimestampMillis,
                     isBackingUp = uiState.isBackingUp,
@@ -604,6 +605,13 @@ fun SettingsContent(
                     isClearing = uiState.isClearingBackup,
                     palette = palette,
                     onToggleBackup = onToggleBackup,
+                    onToggleAutoBackupOnEveryAction = { enabled ->
+                        onIntent(
+                            InspectorIntent.UpdateSettings { cur ->
+                                cur.copy(autoBackupOnEveryAction = enabled)
+                            },
+                        )
+                    },
                     onChangeFolder = onChangeBackupFolder,
                     onBackupNow = onBackupNow,
                     onRestoreBackup = onRestoreBackup,

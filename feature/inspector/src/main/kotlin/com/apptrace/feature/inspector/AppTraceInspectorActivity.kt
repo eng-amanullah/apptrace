@@ -84,6 +84,32 @@ open class AppTraceInspectorActivity : FragmentActivity() {
             intent.getBooleanExtra(AppTraceConstants.EXTRA_FROM_BUBBLE, false)
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode == RESULT_OK && data != null) {
+            when (requestCode) {
+                REQUEST_CODE_OPEN_TREE -> {
+                    val uri = data.data ?: return
+                    val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    runCatching {
+                        contentResolver.takePersistableUriPermission(uri, flags)
+                    }
+                    val uriString = uri.toString()
+                    InspectorActivityHolder.onBackupTreeSelected?.invoke(uriString)
+                }
+                REQUEST_CODE_CREATE_DOC -> {
+                    val uri = data.data ?: return
+                    InspectorActivityHolder.onBackupDocumentCreated?.invoke(uri.toString())
+                }
+                REQUEST_CODE_OPEN_DOC -> {
+                    val uri = data.data ?: return
+                    InspectorActivityHolder.onBackupDocumentOpened?.invoke(uri.toString())
+                }
+            }
+        }
+    }
+
     private fun renderInspector() {
         setContent {
             var store by remember {
@@ -409,3 +435,7 @@ open class AppTraceInspectorActivity : FragmentActivity() {
         biometricPrompt.authenticate(promptInfo)
     }
 }
+
+const val REQUEST_CODE_OPEN_TREE = 4001
+const val REQUEST_CODE_CREATE_DOC = 4002
+const val REQUEST_CODE_OPEN_DOC = 4003

@@ -30,15 +30,15 @@ class AppTraceBackupCodecTest {
     @Test
     fun backupFileNameSanitizesPackageName() {
         assertEquals(
-            "apptrace_com.example.app_backup.json",
+            "AppTrace_com.example.app_backup.json",
             AppTraceBackupCodec.backupFileName(packageName = "com.example.app"),
         )
         assertEquals(
-            "apptrace_com_example_debug_backup.json",
+            "AppTrace_com_example_debug_backup.json",
             AppTraceBackupCodec.backupFileName(packageName = "com/example:debug"),
         )
         assertEquals(
-            "apptrace_app_backup.json",
+            "AppTrace_app_backup.json",
             AppTraceBackupCodec.backupFileName(packageName = "   "),
         )
     }

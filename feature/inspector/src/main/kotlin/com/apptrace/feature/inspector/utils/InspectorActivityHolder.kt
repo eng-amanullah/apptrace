@@ -39,6 +39,9 @@ object InspectorActivityHolder {
     var onDeleteBackupFromTree: (suspend (treeUri: String) -> Result<Boolean>)? = null
     var onDeleteBackupDocument: (suspend (documentUri: String) -> Result<Boolean>)? = null
     var onDisableExternalBackup: (() -> Unit)? = null
+    var onBackupTreeSelected: ((treeUri: String) -> Unit)? = null
+    var onBackupDocumentCreated: ((documentUri: String) -> Unit)? = null
+    var onBackupDocumentOpened: ((documentUri: String) -> Unit)? = null
     var backupFileNameProvider: (() -> String)? = null
     var hasBackupTreePermissionProvider: ((treeUri: String) -> Boolean)? = null
     val routes = InspectorRouteRegistry()

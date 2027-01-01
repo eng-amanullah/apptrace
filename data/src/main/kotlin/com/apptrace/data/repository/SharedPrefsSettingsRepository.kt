@@ -88,6 +88,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             lastActionItemPosition = parsedLastPos,
             interfaceId = interfaceId,
             externalBackupEnabled = prefs.getBoolean(KEY_EXTERNAL_BACKUP_ENABLED, false),
+            autoBackupOnEveryAction = prefs.getBoolean(KEY_AUTO_BACKUP_ON_EVERY_ACTION, false),
             externalBackupTreeUri = prefs.getString(KEY_EXTERNAL_BACKUP_TREE_URI, "").orEmpty(),
             lastBackupTimestampMillis = prefs.getLong(KEY_LAST_BACKUP_TIMESTAMP_MILLIS, 0L)
                 .coerceAtLeast(minimumValue = 0L),
@@ -132,6 +133,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
                 )
                 .putString(KEY_INTERFACE_STYLE, s.interfaceId.trim().lowercase(Locale.US))
                 .putBoolean(KEY_EXTERNAL_BACKUP_ENABLED, s.externalBackupEnabled)
+                .putBoolean(KEY_AUTO_BACKUP_ON_EVERY_ACTION, s.autoBackupOnEveryAction)
                 .putString(KEY_EXTERNAL_BACKUP_TREE_URI, s.externalBackupTreeUri)
                 .putLong(KEY_LAST_BACKUP_TIMESTAMP_MILLIS, s.lastBackupTimestampMillis)
         }
@@ -170,6 +172,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         private const val KEY_LAST_ACTION_ITEM_POSITION = "last_action_item_position"
         private const val KEY_INTERFACE_STYLE = "interface_style"
         private const val KEY_EXTERNAL_BACKUP_ENABLED = "external_backup_enabled"
+        private const val KEY_AUTO_BACKUP_ON_EVERY_ACTION = "auto_backup_on_every_action"
         private const val KEY_EXTERNAL_BACKUP_TREE_URI = "external_backup_tree_uri"
         private const val KEY_LAST_BACKUP_TIMESTAMP_MILLIS = "last_backup_timestamp_millis"
     }

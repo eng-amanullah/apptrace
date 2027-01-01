@@ -85,6 +85,28 @@ class NetworkSimulationAndReplayTest {
     }
 
     @Test
+    fun server404SimulationReturnsSynthetic404WithoutNetwork() {
+        val logRepo = FakeLogRepo()
+        val client = OkHttpClient.Builder()
+            .addInterceptor(
+                AppTraceOkHttpInterceptor(
+                    logRepository = logRepo,
+                    mockRuleRepository = FakeMockRepo(),
+                    configProvider = { AppTraceConfig() },
+                    isPausedProvider = { false },
+                    simulationModeProvider = { NetworkSimulationMode.SERVER_404 },
+                ),
+            )
+            .build()
+
+        client.newCall(Request.Builder().url("https://example.com/missing").build()).execute().use { res ->
+            assertEquals(404, res.code)
+            assertEquals("SIMULATED", res.message)
+        }
+        assertEquals(404, logRepo.logs.value.single().statusCode)
+    }
+
+    @Test
     fun replayBuildRequestStripsRedactedAndHopByHopHeaders() {
         val log = NetworkLog(
             id = "r1",

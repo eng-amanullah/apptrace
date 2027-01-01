@@ -230,6 +230,7 @@ fun DbTableDetailScreen(
         title = table.name,
         subtitle = subtitle,
         palette = palette,
+        isLoading = pagination.isLoadingNextPage,
         onBackClick = onBack,
         showScrollJumpControls = indexedFilteredRows.isNotEmpty(),
         listState = listState,

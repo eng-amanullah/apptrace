@@ -4,9 +4,9 @@ import com.apptrace.core.common.constants.AppTraceConstants
 
 /**
  * Returns `true` when a scrollable list should automatically load the next page.
- * With the default 100-item page size and 50-item prefetch threshold, scrolling
- * to index 50 of 100 (or 150 of 200, etc.) triggers the next page fetch.
- * For smaller loaded counts, it triggers halfway through the currently loaded items.
+ * With the default 100-item page size and 20-item prefetch threshold (index 80 out of 100),
+ * scrolling to index 80 of 100 (or 180 of 200, etc.) triggers the next page fetch.
+ * For smaller loaded counts, it triggers when reaching the 80% mark.
  */
 fun shouldPrefetchNextPage(
     lastVisibleIndex: Int,

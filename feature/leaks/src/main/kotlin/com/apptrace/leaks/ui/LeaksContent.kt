@@ -156,6 +156,7 @@ fun LeaksContent(
         showTopBar = false,
         showScrollbar = false,
         showScrollJumpControls = filteredLeaks.isNotEmpty(),
+        isLoading = searchQuery.isNotBlank(),
         listState = listState,
     ) {
         Column(

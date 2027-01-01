@@ -178,6 +178,7 @@ fun LifecycleEventsContent(
         showTopBar = false,
         showScrollbar = false,
         showScrollJumpControls = filtered.isNotEmpty(),
+        isLoading = searchQuery.isNotBlank(),
         listState = listState,
     ) {
         Column(

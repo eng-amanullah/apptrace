@@ -45,30 +45,42 @@ object AppTraceBackupCodec {
         return "${AppTraceConstants.EXTERNAL_BACKUP_FILE_PREFIX}${cleaned}${AppTraceConstants.EXTERNAL_BACKUP_FILE_SUFFIX}"
     }
 
-    /** Serializes [snapshot] to JSON, redacting sensitive HTTP headers when enabled. */
+    private const val MAX_BACKUP_BODY_CHARS = 50_000
+
+    /** Serializes [snapshot] to JSON, redacting sensitive HTTP headers and truncating large bodies. */
     fun encode(
         snapshot: AppTraceBackupSnapshot,
         redactSensitiveHeaders: Boolean,
         extraRedactedHeaders: Set<String> = emptySet(),
     ): String {
-        val sanitizedLogs = if (redactSensitiveHeaders) {
-            val keysToRedact = (AppTraceConstants.DEFAULT_REDACTED_HEADERS + extraRedactedHeaders)
+        val keysToRedact = if (redactSensitiveHeaders) {
+            (AppTraceConstants.DEFAULT_REDACTED_HEADERS + extraRedactedHeaders)
                 .map { it.trim().lowercase(locale = Locale.US) }
                 .filter { it.isNotEmpty() }
                 .toSet()
-            snapshot.networkLogs.map { log ->
-                log.copy(
-                    requestHeaders = redactHeaders(headers = log.requestHeaders, keysToRedact = keysToRedact),
-                    responseHeaders = redactHeaders(headers = log.responseHeaders, keysToRedact = keysToRedact),
-                )
-            }
-        } else {
-            snapshot.networkLogs
+        } else null
+
+        val sanitizedLogs = snapshot.networkLogs.map { log ->
+            val reqH = if (keysToRedact != null) redactHeaders(headers = log.requestHeaders, keysToRedact = keysToRedact) else log.requestHeaders
+            val resH = if (keysToRedact != null) redactHeaders(headers = log.responseHeaders, keysToRedact = keysToRedact) else log.responseHeaders
+            val reqB = log.requestBody?.let { truncateBodyForBackup(body = it) }
+            val resB = log.responseBody?.let { truncateBodyForBackup(body = it) }
+            log.copy(
+                requestHeaders = reqH,
+                responseHeaders = resH,
+                requestBody = reqB,
+                responseBody = resB,
+            )
         }
         return json.encodeToString(
             serializer = AppTraceBackupSnapshot.serializer(),
             value = snapshot.copy(networkLogs = sanitizedLogs),
         )
+    }
+
+    private fun truncateBodyForBackup(body: String): String {
+        if (body.length <= MAX_BACKUP_BODY_CHARS) return body
+        return body.take(n = MAX_BACKUP_BODY_CHARS) + "\n... [Truncated for Backup]"
     }
 
     /** Parses [rawJson] into a supported [AppTraceBackupSnapshot], or returns `null` if invalid. */

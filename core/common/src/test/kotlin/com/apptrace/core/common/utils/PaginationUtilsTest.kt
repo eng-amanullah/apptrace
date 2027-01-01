@@ -10,16 +10,16 @@ import org.junit.Test
 class PaginationUtilsTest {
 
     @Test
-    fun triggersAtHalfwayForDefaultPageSize100() {
-        assertFalse(shouldPrefetchNextPage(lastVisibleIndex = 49, loadedCount = 100, hasMore = true))
-        assertTrue(shouldPrefetchNextPage(lastVisibleIndex = 50, loadedCount = 100, hasMore = true))
-        assertTrue(shouldPrefetchNextPage(lastVisibleIndex = 75, loadedCount = 100, hasMore = true))
+    fun triggersAt80thItemForDefaultPageSize100() {
+        assertFalse(shouldPrefetchNextPage(lastVisibleIndex = 79, loadedCount = 100, hasMore = true))
+        assertTrue(shouldPrefetchNextPage(lastVisibleIndex = 80, loadedCount = 100, hasMore = true))
+        assertTrue(shouldPrefetchNextPage(lastVisibleIndex = 90, loadedCount = 100, hasMore = true))
     }
 
     @Test
-    fun triggersAt150When200ItemsAreLoaded() {
-        assertFalse(shouldPrefetchNextPage(lastVisibleIndex = 149, loadedCount = 200, hasMore = true))
-        assertTrue(shouldPrefetchNextPage(lastVisibleIndex = 150, loadedCount = 200, hasMore = true))
+    fun triggersAt180When200ItemsAreLoaded() {
+        assertFalse(shouldPrefetchNextPage(lastVisibleIndex = 179, loadedCount = 200, hasMore = true))
+        assertTrue(shouldPrefetchNextPage(lastVisibleIndex = 180, loadedCount = 200, hasMore = true))
     }
 
     @Test
@@ -29,8 +29,8 @@ class PaginationUtilsTest {
     }
 
     @Test
-    fun triggersHalfwayForSmallerLoadedLists() {
-        assertFalse(shouldPrefetchNextPage(lastVisibleIndex = 9, loadedCount = 20, hasMore = true))
-        assertTrue(shouldPrefetchNextPage(lastVisibleIndex = 10, loadedCount = 20, hasMore = true))
+    fun triggersAt80PercentForSmallerLoadedLists() {
+        assertFalse(shouldPrefetchNextPage(lastVisibleIndex = 15, loadedCount = 20, hasMore = true))
+        assertTrue(shouldPrefetchNextPage(lastVisibleIndex = 16, loadedCount = 20, hasMore = true))
     }
 }

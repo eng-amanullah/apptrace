@@ -8,10 +8,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,25 +23,24 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.apptrace.core.common.constants.AppTraceConstants
-import com.apptrace.core.config.AppTraceConfig
-import com.apptrace.core.ui.R as CoreUiR
-import com.apptrace.core.network.AppTraceOkHttpInterceptor
-import com.apptrace.core.network.NetworkReplayClient
-import com.apptrace.core.ui.theme.AppTraceBubbleAppearance
 import com.apptrace.core.common.utils.DomainUtils
 import com.apptrace.core.common.utils.UrlUtils
+import com.apptrace.core.config.AppTraceConfig
+import com.apptrace.core.network.AppTraceOkHttpInterceptor
+import com.apptrace.core.network.NetworkReplayClient
 import com.apptrace.core.service.alert.AndroidAlertFeedbackService
 import com.apptrace.core.service.crash.AppTraceCrashHandler
 import com.apptrace.core.service.notification.AppTraceNotificationService
 import com.apptrace.core.service.watchdog.AppTraceAnrWatchdog
+import com.apptrace.core.ui.theme.AppTraceBubbleAppearance
 import com.apptrace.data.backup.ExternalBackupManager
-import com.apptrace.data.scanner.AndroidLocalDbScanner
 import com.apptrace.data.repository.InMemoryLocalDbRepository
 import com.apptrace.data.repository.InMemoryMockRuleRepository
 import com.apptrace.data.repository.InMemoryNetworkLogRepository
 import com.apptrace.data.repository.InMemorySettingsRepository
 import com.apptrace.data.repository.InMemoryTraceEventRepository
 import com.apptrace.data.repository.SharedPrefsSettingsRepository
+import com.apptrace.data.scanner.AndroidLocalDbScanner
 import com.apptrace.domain.listener.AppTraceCrashListener
 import com.apptrace.domain.model.AppTraceBackupCodec
 import com.apptrace.domain.model.AppTraceBackupSnapshot
@@ -52,48 +52,51 @@ import com.apptrace.domain.model.TraceEventType
 import com.apptrace.domain.repository.AlertFeedbackService
 import com.apptrace.domain.repository.AnrWatchdog
 import com.apptrace.domain.repository.CrashHandler
-import com.apptrace.domain.repository.LocalDbScanner
 import com.apptrace.domain.repository.LocalDbRepository
+import com.apptrace.domain.repository.LocalDbScanner
 import com.apptrace.domain.repository.MockRuleRepository
 import com.apptrace.domain.repository.NetworkLogRepository
 import com.apptrace.domain.repository.NotificationService
 import com.apptrace.domain.repository.SettingsRepository
 import com.apptrace.domain.repository.TraceEventRepository
 import com.apptrace.domain.usecase.createInspectorUseCases
-import com.apptrace.feature.db.ui.DatabaseTab
-import com.apptrace.feature.db.tabledetail.ui.DbTableDetailScreen
+import com.apptrace.feature.DefaultInspectorInterfacePlugin
+import com.apptrace.feature.curl.detail.ui.CurlSavedRequestDetailScreen
+import com.apptrace.feature.curl.navigation.CurlSavedRequestRoute
 import com.apptrace.feature.db.preferencedetail.ui.PreferenceValueDetailScreen
+import com.apptrace.feature.db.tabledetail.ui.DbTableDetailScreen
+import com.apptrace.feature.db.ui.DatabaseTab
 import com.apptrace.feature.detail.event.ui.EventDetailScreen
 import com.apptrace.feature.detail.network.ui.NetworkDetailScreen
 import com.apptrace.feature.feed.ui.FeedTab
-import com.apptrace.feature.curl.navigation.CurlSavedRequestRoute
-import com.apptrace.feature.curl.detail.ui.CurlSavedRequestDetailScreen
 import com.apptrace.feature.inspector.AppTraceBubbleActivity
 import com.apptrace.feature.inspector.AppTraceInspectorActivity
-import com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker
-import com.apptrace.feature.tools.devtools.BugSnapshotBuilder
-import com.apptrace.feature.recomposition.tracker.RecompositionTracker
+import com.apptrace.feature.inspector.devicestudio.ui.DeviceStudioScreen
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorStore
-import com.apptrace.feature.inspector.devicestudio.ui.DeviceStudioScreen
-import com.apptrace.feature.inspector.webstudio.ui.WebStudioScreen
-import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
 import com.apptrace.feature.inspector.navigation.DbTableDetailRoute
-import com.apptrace.feature.inspector.navigation.PreferenceValueDetailRoute
 import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
-import com.apptrace.feature.inspector.navigation.WebStudioRoute
 import com.apptrace.feature.inspector.navigation.EventDetailRoute
 import com.apptrace.feature.inspector.navigation.MockEditorRoute
 import com.apptrace.feature.inspector.navigation.NetworkDetailRoute
-import com.apptrace.feature.DefaultInspectorInterfacePlugin
+import com.apptrace.feature.inspector.navigation.PreferenceValueDetailRoute
+import com.apptrace.feature.inspector.navigation.WebStudioRoute
+import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
+import com.apptrace.feature.inspector.webstudio.ui.WebStudioScreen
+import com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker
 import com.apptrace.feature.mock.editor.ui.MockRuleEditorScreen
 import com.apptrace.feature.mock.ui.MocksTab
+import com.apptrace.feature.recomposition.tracker.RecompositionTracker
 import com.apptrace.feature.settings.ui.SettingsTab
+import com.apptrace.feature.tools.devtools.BugSnapshotBuilder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -103,6 +106,7 @@ import okhttp3.Interceptor
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
+import com.apptrace.core.ui.R as CoreUiR
 
 /**
  * Dependency Injection container holding all AppTrace repositories and services.
@@ -165,6 +169,7 @@ object AppTrace {
 
     private var anrWatchdog: AnrWatchdog? = null
     private var crashHandler: CrashHandler? = null
+
     @Volatile
     private var crashListener: AppTraceCrashListener? = null
     private var dbScanner: LocalDbScanner? = null
@@ -178,8 +183,10 @@ object AppTrace {
     private var notificationsEnabled: Boolean = false
     private val notificationPermissionRequested = AtomicBoolean(false)
     private val backupInProgress = AtomicBoolean(false)
+
     @Volatile
     private var lastTrackedScreenName: String? = null
+
     @Volatile
     private var lastTrackedScreenAtMs: Long = 0L
 
@@ -227,8 +234,10 @@ object AppTrace {
         }
 
         val cutoffProvider = ::retentionCutoffMillis
-        (container.logRepository as? InMemoryNetworkLogRepository)?.retentionCutoffProvider = cutoffProvider
-        (container.eventRepository as? InMemoryTraceEventRepository)?.retentionCutoffProvider = cutoffProvider
+        (container.logRepository as? InMemoryNetworkLogRepository)?.retentionCutoffProvider =
+            cutoffProvider
+        (container.eventRepository as? InMemoryTraceEventRepository)?.retentionCutoffProvider =
+            cutoffProvider
 
         if (config.persistCapturedData) {
             (container.logRepository as? InMemoryNetworkLogRepository)
@@ -249,6 +258,8 @@ object AppTrace {
         pruneExpiredLogs()
         observeRetentionChanges()
         registerRetentionLifecycleCallback()
+        registerBackupBackgroundCallback(appContext = appContext)
+        observeAutoBackupEveryAction(appContext = appContext)
         if (config.persistMockRules) {
             (container.mockRuleRepository as? InMemoryMockRuleRepository)
                 ?.attachPersistence(file = mockRulesFile)
@@ -272,6 +283,7 @@ object AppTrace {
         InspectorActivityHolder.traceEventRepositoryProvider = { container.eventRepository }
         InspectorActivityHolder.domainProvider = {
             val configuredDomains = config.appDomains
+
             @Suppress("DEPRECATION")
             val legacyDomain = config.appDomain.trim()
             val capturedDomains = container.logRepository.logs.value
@@ -297,7 +309,10 @@ object AppTrace {
             AppTraceBackupCodec.backupFileName(packageName = appContext.packageName)
         }
         InspectorActivityHolder.hasBackupTreePermissionProvider = { treeUri ->
-            ExternalBackupManager.hasPersistedWritePermission(context = appContext, treeUriString = treeUri)
+            ExternalBackupManager.hasPersistedWritePermission(
+                context = appContext,
+                treeUriString = treeUri
+            )
         }
         InspectorActivityHolder.onSaveBackupToTree = { treeUri ->
             saveExternalBackupToTree(appContext = appContext, treeUri = treeUri)
@@ -317,7 +332,10 @@ object AppTrace {
         InspectorActivityHolder.onDisableExternalBackup = {
             val currentUri = container.settingsRepository.settings.value.externalBackupTreeUri
             if (currentUri.isNotBlank()) {
-                ExternalBackupManager.releaseTreePermission(context = appContext, treeUriString = currentUri)
+                ExternalBackupManager.releaseTreePermission(
+                    context = appContext,
+                    treeUriString = currentUri
+                )
             }
             container.settingsRepository.update { cur ->
                 cur.copy(
@@ -496,8 +514,8 @@ object AppTrace {
                 openInspectorIntentFactory = { ctx ->
                     Intent(ctx, AppTraceInspectorActivity::class.java).addFlags(
                         Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                            Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP,
                     )
                 },
                 bubbleInspectorIntentFactory = { ctx ->
@@ -558,14 +576,19 @@ object AppTrace {
                 action = Intent.ACTION_VIEW
                 addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP,
                 )
             }
             val shortcut = ShortcutInfoCompat.Builder(appContext, LAUNCHER_SHORTCUT_ID)
                 .setShortLabel(appContext.getString(CoreUiR.string.apptrace_shortcut_short_label))
                 .setLongLabel(appContext.getString(CoreUiR.string.apptrace_shortcut_long_label))
-                .setIcon(IconCompat.createWithResource(appContext, CoreUiR.drawable.ic_apptrace_logo))
+                .setIcon(
+                    IconCompat.createWithResource(
+                        appContext,
+                        CoreUiR.drawable.ic_apptrace_logo
+                    )
+                )
                 .setLongLived(true)
                 .setIntent(shortcutIntent)
                 .build()
@@ -603,6 +626,7 @@ object AppTrace {
                     pruneExpiredLogs()
                 }
             }
+
             override fun onActivityResumed(activity: Activity) = Unit
             override fun onActivityPaused(activity: Activity) = Unit
             override fun onActivityStopped(activity: Activity) = Unit
@@ -763,7 +787,11 @@ object AppTrace {
                 if (!currentSettings.externalBackupEnabled) return
                 val treeUri = currentSettings.externalBackupTreeUri
                 if (treeUri.isBlank()) return
-                if (!ExternalBackupManager.hasPersistedWritePermission(context = appContext, treeUriString = treeUri)) {
+                if (!ExternalBackupManager.hasPersistedWritePermission(
+                        context = appContext,
+                        treeUriString = treeUri
+                    )
+                ) {
                     return
                 }
                 dbScope.launch {
@@ -782,6 +810,34 @@ object AppTrace {
         val callbacks = backupBackgroundCallbacks ?: return
         backupBackgroundCallbacks = null
         application?.unregisterActivityLifecycleCallbacks(callbacks)
+    }
+
+    @OptIn(FlowPreview::class)
+    private fun observeAutoBackupEveryAction(appContext: Context) {
+        dbScope.launch {
+            combine(
+                container.logRepository.logs,
+                container.eventRepository.events,
+                container.mockRuleRepository.rules,
+            ) { logs, events, rules ->
+                Triple(logs.size, events.size, rules.size)
+            }.distinctUntilChanged()
+                .drop(1)
+                .debounce(timeoutMillis = 2_000L)
+                .collect {
+                    val currentSettings = container.settingsRepository.settings.value
+                    if (currentSettings.externalBackupEnabled && currentSettings.autoBackupOnEveryAction) {
+                        val treeUri = currentSettings.externalBackupTreeUri
+                        if (treeUri.isNotBlank() && ExternalBackupManager.hasPersistedWritePermission(
+                                context = appContext,
+                                treeUriString = treeUri
+                            )
+                        ) {
+                            saveExternalBackupToTree(appContext = appContext, treeUri = treeUri)
+                        }
+                    }
+                }
+        }
     }
 
     private suspend fun buildBackupJson(appContext: Context): Pair<Long, String> {
@@ -808,24 +864,38 @@ object AppTrace {
         return now to encoded
     }
 
-    private suspend fun saveExternalBackupToTree(appContext: Context, treeUri: String): Result<Long> {
+    private suspend fun saveExternalBackupToTree(
+        appContext: Context,
+        treeUri: String
+    ): Result<Long> {
         if (!backupInProgress.compareAndSet(false, true)) {
             return Result.failure(exception = IllegalStateException("Backup already in progress"))
         }
         return try {
             withContext(context = Dispatchers.IO) {
-                val (timestamp, payload) = buildBackupJson(appContext = appContext)
-                val fileName = AppTraceBackupCodec.backupFileName(packageName = appContext.packageName)
-                ExternalBackupManager.writeToTree(
-                    context = appContext,
-                    treeUriString = treeUri,
-                    fileName = fileName,
-                    content = payload,
-                ).map {
-                    container.settingsRepository.update { cur ->
-                        cur.copy(lastBackupTimestampMillis = timestamp)
+                runCatching {
+                    val (timestamp, payload) = buildBackupJson(appContext = appContext)
+                    val fileName =
+                        AppTraceBackupCodec.backupFileName(packageName = appContext.packageName)
+                    val writeResult = ExternalBackupManager.writeToTree(
+                        context = appContext,
+                        treeUriString = treeUri,
+                        fileName = fileName,
+                        content = payload,
+                    )
+                    if (writeResult.isSuccess) {
+                        container.settingsRepository.update { cur ->
+                            cur.copy(lastBackupTimestampMillis = timestamp)
+                        }
+                        Result.success(timestamp)
+                    } else {
+                        Result.failure(
+                            writeResult.exceptionOrNull() ?: Exception("Backup write failed")
+                        )
                     }
-                    timestamp
+                }.getOrElse { err ->
+                    Log.w("AppTrace", "External backup write to tree failed safely", err)
+                    Result.failure(err)
                 }
             }
         } finally {
@@ -842,16 +912,26 @@ object AppTrace {
         }
         return try {
             withContext(context = Dispatchers.IO) {
-                val (timestamp, payload) = buildBackupJson(appContext = appContext)
-                ExternalBackupManager.writeToDocument(
-                    context = appContext,
-                    documentUriString = documentUri,
-                    content = payload,
-                ).map {
-                    container.settingsRepository.update { cur ->
-                        cur.copy(lastBackupTimestampMillis = timestamp)
+                runCatching {
+                    val (timestamp, payload) = buildBackupJson(appContext = appContext)
+                    val writeResult = ExternalBackupManager.writeToDocument(
+                        context = appContext,
+                        documentUriString = documentUri,
+                        content = payload,
+                    )
+                    if (writeResult.isSuccess) {
+                        container.settingsRepository.update { cur ->
+                            cur.copy(lastBackupTimestampMillis = timestamp)
+                        }
+                        Result.success(timestamp)
+                    } else {
+                        Result.failure(
+                            writeResult.exceptionOrNull() ?: Exception("Backup write failed")
+                        )
                     }
-                    timestamp
+                }.getOrElse { err ->
+                    Log.w("AppTrace", "External backup write to document failed safely", err)
+                    Result.failure(err)
                 }
             }
         } finally {
@@ -995,12 +1075,14 @@ object AppTrace {
         if (!config.enabled || container.paused.get()) return
         if (isLoggingEvent.get() == true) return
 
-        val isAutoCapturedAnalytics = meta in com.apptrace.core.config.AnalyticsIntegrations.ALL_META_LABELS
+        val isAutoCapturedAnalytics =
+            meta in com.apptrace.core.config.AnalyticsIntegrations.ALL_META_LABELS
         if (isAutoCapturedAnalytics) {
             if (!config.analyticsAutoCaptureEnabled) return
             if (config.enabledAnalyticsIntegrations.isNotEmpty()) {
                 val matchesMeta = meta in config.enabledAnalyticsIntegrations
-                val matchesId = com.apptrace.core.config.AnalyticsIntegrations.toId(meta) in config.enabledAnalyticsIntegrations
+                val matchesId =
+                    com.apptrace.core.config.AnalyticsIntegrations.toId(meta) in config.enabledAnalyticsIntegrations
                 if (!matchesMeta && !matchesId) return
             }
         }
@@ -1032,7 +1114,8 @@ object AppTrace {
     fun logCrash(throwable: Throwable, subtitle: String = "", meta: String = "Uncaught Exception") {
         if (!config.enabled || container.paused.get()) return
         val rawStack = runCatching { throwable.stackTraceToString() }.getOrDefault("")
-        val boundedStack = if (rawStack.length > 10_000) "${rawStack.take(10_000)}\n… [truncated stacktrace]" else rawStack
+        val boundedStack =
+            if (rawStack.length > 10_000) "${rawStack.take(10_000)}\n… [truncated stacktrace]" else rawStack
         val message = throwable.message?.take(2_000)
         val crashEvent = TraceEvent(
             id = UUID.randomUUID().toString(),
@@ -1106,7 +1189,9 @@ object AppTrace {
     }
 
     private fun isComposeScreenName(name: String): Boolean =
-        name.endsWith("Screen") || name.endsWith("Page") || name.endsWith("Route") || name.endsWith("Tab")
+        name.endsWith("Screen") || name.endsWith("Page") || name.endsWith("Route") || name.endsWith(
+            "Tab"
+        )
 
     /** Watches [target] weakly and logs a leak report if retained after GC delay. */
     @JvmOverloads
@@ -1138,8 +1223,8 @@ object AppTrace {
         container.mockRuleRepository.clear()
         container.localDbRepository.clearAll()
         container.notificationService?.cancel()
-        com.apptrace.feature.recomposition.tracker.RecompositionTracker.clear()
-        com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker.clear()
+        RecompositionTracker.clear()
+        ActivityLifecycleTracker.clear()
         com.apptrace.leaks.utils.LeakWatcher.clear()
         com.apptrace.logcat.utils.LogcatBuffer.clear()
     }
@@ -1147,12 +1232,12 @@ object AppTrace {
     /** Returns true if `POST_NOTIFICATIONS` is granted (or not required on API < 33). */
     fun hasNotificationPermission(context: Context): Boolean {
         return (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) ||
-            (
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS,
-                ) == PackageManager.PERMISSION_GRANTED
-            )
+                (
+                        ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.POST_NOTIFICATIONS,
+                        ) == PackageManager.PERMISSION_GRANTED
+                        )
     }
 
     @JvmOverloads
@@ -1195,8 +1280,8 @@ object AppTrace {
         context.startActivity(
             Intent(context, AppTraceInspectorActivity::class.java).addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
             ),
         )
     }

@@ -1252,6 +1252,8 @@
     <!-- External Backup & Restore -->
     <string name="apptrace_settings_backup_section">ব্যাকআপ ও রিস্টোর</string>
     <string name="apptrace_settings_external_backup_title">এক্সটার্নাল ব্যাকআপ</string>
+    <string name="apptrace_settings_auto_backup_action_title">প্রতিটি অ্যাকশনের পর অটো-ব্যাকআপ</string>
+    <string name="apptrace_settings_auto_backup_action_subtitle">প্রতিটি লগ, ইভেন্ট বা মক আপডেটের পরপরই স্বয়ংক্রিয়ভাবে নির্বাচিত ফোল্ডারে ব্যাকআপ সংরক্ষণ করে।</string>
     <string name="apptrace_settings_external_backup_off_subtitle">ডিফল্টভাবে বন্ধ। আপনার নির্বাচিত ফোল্ডারে ব্যাকআপ রাখুন যাতে App Info → Clear Data এর পরেও App Trace ডেটা থাকে।</string>
     <string name="apptrace_settings_external_backup_on_subtitle">অ্যাপ ব্যাকগ্রাউন্ডে গেলে নির্বাচিত ফোল্ডারে স্বয়ংক্রিয়ভাবে ব্যাকআপ হবে।</string>
     <string name="apptrace_settings_external_backup_reconnect_subtitle">Clear Data বা অনুমতি বাতিলের কারণে ফোল্ডারের অ্যাক্সেস শেষ হয়েছে। অটো-ব্যাকআপ চালু করতে আবার ফোল্ডার নির্বাচন করুন।</string>

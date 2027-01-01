@@ -127,6 +127,7 @@ fun LogcatContent(
         showTopBar = false,
         showScrollbar = false,
         showScrollJumpControls = true,
+        isLoading = searchQuery.isNotBlank(),
         listState = listStates[pagerState.currentPage.coerceIn(0, listStates.lastIndex)],
     ) {
         Column(

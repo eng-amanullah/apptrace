@@ -33,6 +33,7 @@ internal fun ChoiceChipButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     useMonospace: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val shape = RoundedCornerShape(size = 8.dp)
     DisableSelection {
@@ -40,13 +41,23 @@ internal fun ChoiceChipButton(
             contentAlignment = Alignment.Center,
             modifier = modifier
                 .clip(shape = shape)
-                .background(color = if (active) palette.primary else palette.surface)
+                .background(
+                    color = when {
+                        !enabled && active -> palette.primary.copy(alpha = 0.4f)
+                        active -> palette.primary
+                        else -> palette.surface
+                    },
+                )
                 .border(
                     width = 1.dp,
-                    color = if (active) palette.primary else palette.outlineVariant,
+                    color = when {
+                        !enabled -> palette.outlineVariant.copy(alpha = 0.35f)
+                        active -> palette.primary
+                        else -> palette.outlineVariant
+                    },
                     shape = shape,
                 )
-                .clickable { onClick() }
+                .clickable(enabled = enabled) { onClick() }
                 .padding(vertical = 6.dp, horizontal = 4.dp),
         ) {
             Text(
@@ -56,7 +67,11 @@ internal fun ChoiceChipButton(
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                color = if (active) palette.onPrimary else palette.onSurfaceVariant,
+                color = when {
+                    !enabled -> palette.onSurfaceVariant.copy(alpha = 0.4f)
+                    active -> palette.onPrimary
+                    else -> palette.onSurfaceVariant
+                },
             )
         }
     }

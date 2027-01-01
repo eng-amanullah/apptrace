@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,6 +40,7 @@ private fun formatBackupTimestamp(timestampMillis: Long): String {
 @Composable
 internal fun ExternalBackupSection(
     enabled: Boolean,
+    autoBackupOnEveryAction: Boolean = false,
     folderPermissionValid: Boolean,
     lastBackupTimestampMillis: Long,
     isBackingUp: Boolean,
@@ -46,6 +48,7 @@ internal fun ExternalBackupSection(
     isClearing: Boolean,
     palette: AppTracePalette,
     onToggleBackup: (enabled: Boolean) -> Unit,
+    onToggleAutoBackupOnEveryAction: (enabled: Boolean) -> Unit = {},
     onChangeFolder: () -> Unit,
     onBackupNow: () -> Unit,
     onRestoreBackup: () -> Unit,
@@ -75,14 +78,49 @@ internal fun ExternalBackupSection(
             statusIsPositive = enabled && folderPermissionValid,
             checked = enabled,
             palette = palette,
-            onCheckedChange = onToggleBackup,
-            actionLinkLabel = if (enabled) {
+            onCheckedChange = { if (!isBusy) onToggleBackup(it) },
+            actionLinkLabel = if (enabled && !isBusy) {
                 stringResource(id = R.string.apptrace_settings_external_backup_change_folder)
             } else {
                 null
             },
-            onActionLinkClick = if (enabled) onChangeFolder else null,
+            onActionLinkClick = if (enabled && !isBusy) onChangeFolder else null,
         )
+
+        if (enabled && folderPermissionValid) {
+            SettingsSwitchRow(
+                title = stringResource(id = R.string.apptrace_settings_auto_backup_action_title),
+                subtitle = stringResource(id = R.string.apptrace_settings_auto_backup_action_subtitle),
+                checked = autoBackupOnEveryAction,
+                palette = palette,
+                onCheckedChange = { if (!isBusy) onToggleAutoBackupOnEveryAction(it) },
+            )
+        }
+
+        if (isBusy) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = when {
+                        isBackingUp -> stringResource(id = R.string.apptrace_settings_external_backup_saving)
+                        isRestoring -> stringResource(id = R.string.apptrace_settings_external_backup_restoring)
+                        else -> stringResource(id = R.string.apptrace_settings_external_backup_clearing)
+                    },
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.primary,
+                )
+                LinearProgressIndicator(
+                    color = palette.primary,
+                    trackColor = palette.primaryTint.copy(alpha = 0.35f),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
 
         Column(
             verticalArrangement = Arrangement.spacedBy(space = 8.dp),
@@ -112,6 +150,7 @@ internal fun ExternalBackupSection(
                         stringResource(id = R.string.apptrace_settings_external_backup_now)
                     },
                     active = isBackingUp,
+                    enabled = !isBusy,
                     palette = palette,
                     modifier = Modifier.weight(weight = 1f),
                     onClick = {
@@ -125,6 +164,7 @@ internal fun ExternalBackupSection(
                         stringResource(id = R.string.apptrace_settings_external_backup_restore)
                     },
                     active = isRestoring,
+                    enabled = !isBusy,
                     palette = palette,
                     modifier = Modifier.weight(weight = 1f),
                     onClick = {

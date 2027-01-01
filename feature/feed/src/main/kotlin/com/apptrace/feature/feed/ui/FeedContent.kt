@@ -258,6 +258,7 @@ fun FeedContent(
         showTopBar = false,
         showScrollbar = false,
         showScrollJumpControls = true,
+        isLoading = state.isFeedLoading,
         listState = listStates[pagerState.currentPage.coerceIn(0, 4)],
     ) {
         Column(

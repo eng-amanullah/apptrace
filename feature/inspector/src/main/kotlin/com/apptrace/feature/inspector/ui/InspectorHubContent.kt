@@ -212,6 +212,7 @@ fun InspectorHubContent(
         title = title,
         subtitle = activeSubtitle,
         palette = palette,
+        isLoading = state.isFeedLoading,
         titleLeading = {
             Image(
                 painter = painterResource(id = R.drawable.ic_apptrace_logo),

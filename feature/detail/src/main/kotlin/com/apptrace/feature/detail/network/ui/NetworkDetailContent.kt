@@ -463,10 +463,12 @@ fun NetworkDetailContent(
     }
 
     val headerIconTint = palette.headerIconTint
+    val isDetailLoading = isLoadingBodies || requestCompactState.isLoading || responseCompactState.isLoading || requestPayloadLoading || responsePayloadLoading
     CommonScaffold(
         title = "${log.method} ${log.path}",
         subtitle = log.host,
         palette = palette,
+        isLoading = isDetailLoading,
         showScrollbar = activeShowScrollbar,
         showScrollJumpControls = activeShowJumpControls,
         listState = activeListState,
