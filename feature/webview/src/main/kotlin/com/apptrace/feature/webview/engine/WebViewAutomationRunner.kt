@@ -104,7 +104,11 @@ object WebViewAutomationRunner {
                         stepId = step.id,
                         stepLabel = "No console errors",
                         passed = ok,
-                        detail = if (ok) "0 console errors" else "${errors.size} error(s): ${errors.first().message.take(80)}",
+                        detail = if (ok) {
+                            "0 console errors"
+                        } else {
+                            "${errors.size} error(s): ${errors.firstOrNull()?.message.orEmpty().take(80)}"
+                        },
                     )
                 }
                 WebViewAutomationStepType.ASSERT_MOCK_HIT -> {

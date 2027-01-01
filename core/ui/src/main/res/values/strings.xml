@@ -443,6 +443,7 @@
     <string name="apptrace_json_mode_raw">Raw</string>
     <string name="apptrace_json_mode_text">Text</string>
     <string name="apptrace_json_mode_table">Table</string>
+    <string name="apptrace_json_label">JSON</string>
     <string name="apptrace_payload_select_hint">Long-press any node to copy</string>
     <string name="apptrace_payload_auto_loading">Auto-loading</string>
     <string name="apptrace_payload_all_chunks_loaded">All chunks loaded</string>

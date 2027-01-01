@@ -43,7 +43,7 @@ fun CommonSearchField(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val fieldBackground = if (palette.isDark) palette.surface else palette.primary
-    val fieldForeground = if (palette.isDark) palette.onSurface else palette.onPrimary
+    val fieldForeground = palette.headerIconTint
     val fieldHint = if (palette.isDark) palette.onSurfaceVariant else palette.onPrimary.copy(alpha = 0.8f)
 
     if (autoFocus) {

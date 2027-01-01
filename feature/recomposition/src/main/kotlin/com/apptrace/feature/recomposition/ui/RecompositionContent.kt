@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -326,10 +325,10 @@ fun RecompositionContent(
                                 }
                             }
                         } else {
-                            items(
+                            itemsIndexed(
                                 items = filtered,
-                                key = { it.name },
-                            ) { entry ->
+                                key = { index, item -> "${item.name}_$index" },
+                            ) { _, entry ->
                                 RecompositionRow(
                                     entry = entry,
                                     palette = palette,

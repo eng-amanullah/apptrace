@@ -1,7 +1,6 @@
 package com.apptrace.feature.lifecycle.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +17,6 @@ import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.UnfoldLess
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -38,7 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
+import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.AutoPrefetchOnScrollEffect
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonStripIconButton
@@ -54,9 +54,6 @@ import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
 import com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker
 import com.apptrace.feature.lifecycle.tracker.LifecycleEventEntry
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @Composable
 fun LifecycleEventsScreen(
@@ -113,9 +110,6 @@ fun LifecycleEventsContent(
     var selectedEntry by remember { mutableStateOf<LifecycleEventEntry?>(value = null) }
     val expandedGroups = rememberSaveable(saver = SaveableBooleanMap.saver) { mutableStateMapOf() }
     val groupEnabled = LocalAppTraceSettings.current.groupLifecycleItemsEnabled
-    val timeFormatter = remember {
-        SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
-    }
 
     val countsByEvent = remember(key1 = entries) {
         buildMap {
@@ -169,6 +163,15 @@ fun LifecycleEventsContent(
     }
 
     val listState = rememberLazyListState()
+    val totalDisplayCount = if (groupEnabled) groupedEntries.size else filtered.size
+    val loadedDisplayCount = if (groupEnabled) paginatedGroupedEntries.size else paginatedFiltered.size
+    AutoPrefetchOnScrollEffect(
+        listState = listState,
+        loadedCount = loadedDisplayCount,
+        hasMore = loadedDisplayCount < totalDisplayCount,
+        onLoadMore = { visibleCount += AppTraceConstants.DEFAULT_PAGE_SIZE },
+    )
+
     CommonScaffold(
         title = stringResource(id = R.string.apptrace_studio_tab_lifecycle),
         palette = palette,
@@ -304,7 +307,6 @@ fun LifecycleEventsContent(
                                     LifecycleGroupCard(
                                         entries = groupList,
                                         isExpanded = isExpanded,
-                                        timeFormatter = timeFormatter,
                                         palette = palette,
                                         onToggleExpanded = { expandedGroups[key] = !isExpanded },
                                         onEntryClick = { entry -> selectedEntry = entry },
@@ -323,7 +325,7 @@ fun LifecycleEventsContent(
                                     val entry = groupList.firstOrNull() ?: return@itemsIndexed
                                     LifecycleEventRow(
                                         entry = entry,
-                                        formattedTime = timeFormatter.format(Date(entry.timestampMillis)),
+                                        formattedTime = AppTraceFormat.timeWithMillis(epochMillis = entry.timestampMillis),
                                         palette = palette,
                                         onClick = { selectedEntry = entry },
                                         onCopy = {
@@ -346,7 +348,7 @@ fun LifecycleEventsContent(
                             ) { _, entry ->
                                 LifecycleEventRow(
                                     entry = entry,
-                                    formattedTime = timeFormatter.format(Date(entry.timestampMillis)),
+                                    formattedTime = AppTraceFormat.timeWithMillis(epochMillis = entry.timestampMillis),
                                     palette = palette,
                                     onClick = { selectedEntry = entry },
                                     onCopy = {
@@ -362,25 +364,6 @@ fun LifecycleEventsContent(
                                 )
                             }
                         }
-
-                        if (filtered.size > visibleCount) {
-                            item(key = "lifecycle_load_more") {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { visibleCount += AppTraceConstants.DEFAULT_PAGE_SIZE }
-                                        .padding(vertical = 12.dp),
-                                ) {
-                                    Text(
-                                        text = "Load More (${filtered.size - visibleCount} remaining)",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = palette.primary,
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -390,7 +373,7 @@ fun LifecycleEventsContent(
     selectedEntry?.let { entry ->
         LifecycleEventDetailSheet(
             entry = entry,
-            formattedTime = timeFormatter.format(Date(entry.timestampMillis)),
+            formattedTime = AppTraceFormat.timeWithMillis(epochMillis = entry.timestampMillis),
             palette = palette,
             onCopy = {
                 val durationPart = entry.durationMs?.let { " (${it} ms)" }.orEmpty()

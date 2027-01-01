@@ -34,6 +34,7 @@ import com.apptrace.core.ui.components.buildJsonBodySummaryMeta
 import com.apptrace.core.ui.components.isAllJsonContainersExpanded
 import com.apptrace.core.ui.components.isLikelyJsonBody
 import com.apptrace.core.ui.components.rememberAsyncJsonState
+import com.apptrace.core.ui.components.rememberCompactJsonSummary
 import com.apptrace.core.ui.components.toggleAllJsonContainersExpansion
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -167,25 +168,7 @@ internal fun MinimalBodySection(
         var selectedJsonMode by rememberSaveable(label, bodyKey) {
             mutableStateOf(value = CommonJsonViewerMode.TREE)
         }
-        val rootSummary = if (compactIndex != null && compactIndex.nodeCount > 0) {
-            val isRootObj = compactIndex.isObject(index = 0)
-            val rootCount = compactIndex.childCount(index = 0)
-            val isRootObjArray = !isRootObj && compactIndex.isObjectArray(index = 0)
-            when {
-                isRootObj && rootCount == 1 -> stringResource(id = R.string.apptrace_json_key_singular)
-                isRootObj -> stringResource(id = R.string.apptrace_db_keys_count, rootCount)
-                isRootObjArray && rootCount == 1 -> stringResource(id = R.string.apptrace_json_object_singular)
-                isRootObjArray -> stringResource(
-                    id = R.string.apptrace_json_objects_count,
-                    rootCount
-                )
-
-                rootCount == 1 -> stringResource(id = R.string.apptrace_json_item_singular)
-                else -> stringResource(id = R.string.apptrace_db_items_count, rootCount)
-            }
-        } else {
-            null
-        }
+        val rootSummary = rememberCompactJsonSummary(index = compactIndex)
         val summaryMeta = when {
             isCompactJson && !compactJsonState.isComplete ->
                 stringResource(id = R.string.apptrace_json_body_meta_parsing_short, byteSizeStr)

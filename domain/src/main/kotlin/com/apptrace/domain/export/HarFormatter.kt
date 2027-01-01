@@ -2,6 +2,8 @@ package com.apptrace.domain.export
 
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.version.AppTraceVersion
+import com.apptrace.core.config.AppTraceConfig
+import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
@@ -11,10 +13,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 
 /**
  * Exports captured network traffic and events as HAR 1.2 JSON, session bundles,
@@ -25,13 +24,9 @@ object HarFormatter {
 
     fun toHar(
         logs: List<NetworkLog>,
-        config: com.apptrace.core.config.AppTraceConfig = com.apptrace.core.config.AppTraceConfig(),
+        config: AppTraceConfig = AppTraceConfig(),
         redactHeaders: Boolean = true,
     ): String {
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
-        }
-
         val root = buildJsonObject {
             putJsonObject(key = "log") {
                 put("version", "1.2")
@@ -50,7 +45,7 @@ object HarFormatter {
                         add(buildJsonObject {
                             put(
                                 "startedDateTime",
-                                dateFormat.format(Date(log.requestTimeMillis))
+                                AppTraceFormat.isoUtcTimestamp(epochMillis = log.requestTimeMillis)
                             )
                             put("time", log.durationMs ?: 0L)
                             val httpVersion = when (log.protocol?.lowercase(Locale.US)) {
@@ -129,7 +124,7 @@ object HarFormatter {
     fun toQaSummary(
         logs: List<NetworkLog>,
         events: List<TraceEvent>,
-        config: com.apptrace.core.config.AppTraceConfig = com.apptrace.core.config.AppTraceConfig(),
+        config: AppTraceConfig = AppTraceConfig(),
     ): String = buildString {
         val failedLogs = logs.filter { it.isClientError || it.isServerOrNetworkError }
         val crashes = events.filter { it.type == TraceEventType.CRASH }

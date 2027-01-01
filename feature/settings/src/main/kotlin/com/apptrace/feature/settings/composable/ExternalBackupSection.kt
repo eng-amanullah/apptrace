@@ -19,19 +19,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 private fun formatBackupTimestamp(timestampMillis: Long): String {
     if (timestampMillis <= 0L) return ""
-    val formatter = SimpleDateFormat("MMM d, HH:mm", Locale.US)
-    return formatter.format(Date(timestampMillis))
+    return AppTraceFormat.shortDateTime(epochMillis = timestampMillis)
 }
 
 /**

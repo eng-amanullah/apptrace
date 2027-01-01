@@ -2,6 +2,7 @@ package com.apptrace.feature.detail.network.composable
 
 import com.apptrace.core.common.extensions.equalsIgnoreCase
 import com.apptrace.domain.model.NetworkLog
+import java.util.Locale
 
 /** Detected URI / Deeplink entry extracted from response headers or body. */
 data class DetectedDeeplink(
@@ -35,7 +36,7 @@ object DeeplinkExtractor {
                 .removeSuffix("\"")
                 .removeSuffix("'")
             if (clean.length > 5 && seenUrls.add(clean)) {
-                val scheme = if (clean.contains("://")) clean.substringBefore("://").lowercase(java.util.Locale.US) else "url"
+                val scheme = if (clean.contains("://")) clean.substringBefore("://").lowercase(Locale.US) else "url"
                 result.add(DetectedDeeplink(url = clean, scheme = scheme, source = source))
             }
             return result.size < maxResults

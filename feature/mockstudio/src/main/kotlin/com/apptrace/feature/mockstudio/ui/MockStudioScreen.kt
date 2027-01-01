@@ -24,7 +24,7 @@ fun MockStudioScreen(
     val context = LocalContext.current
 
     LaunchedEffect(viewModel) {
-        viewModel.attachContext(context)
+        viewModel.attachStorageDir(context.applicationContext.filesDir)
         viewModel.effects.collect { effect ->
             when (effect) {
                 is MockStudioEffect.CopyText -> {

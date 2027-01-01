@@ -15,6 +15,7 @@ import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.webview.contract.WebViewToolkitEffect
 import com.apptrace.feature.webview.contract.WebViewToolkitEvent
+import com.apptrace.feature.webview.engine.WebViewCompatibilityAnalyzer
 
 /**
  * Stateful entry composable connecting [WebViewToolkitViewModel] to [WebViewToolkitContent].
@@ -46,7 +47,12 @@ fun WebViewToolkitScreen(
         state = state,
         palette = palette,
         searchQuery = searchQuery,
-        onEvent = { event -> viewModel.onEvent(event = event, context = context) },
+        onEvent = { event ->
+            viewModel.onEvent(
+                event = event,
+                compatibilityReportProvider = { WebViewCompatibilityAnalyzer.analyze(context = context.applicationContext) },
+            )
+        },
         onIntent = onIntent,
     )
 
@@ -57,7 +63,7 @@ fun WebViewToolkitScreen(
             CommonBottomSheet(
                 title = studioTitle,
                 palette = palette,
-                onDismissRequest = { viewModel.onEvent(WebViewToolkitEvent.CloseMockStudio, context) },
+                onDismissRequest = { viewModel.onEvent(event = WebViewToolkitEvent.CloseMockStudio) },
             ) {
                 studioPlugin.Content(palette = palette, onIntent = onIntent)
             }

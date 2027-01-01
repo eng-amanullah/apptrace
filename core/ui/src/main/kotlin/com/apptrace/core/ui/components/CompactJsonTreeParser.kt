@@ -23,6 +23,20 @@ private const val EXPECT_ARRAY_VALUE_OR_END = 4
 object CompactJsonTreeParser {
 
     /**
+     * Synchronously parses [raw] into a [CompactJsonTreeState] without suspending or `runBlocking`.
+     * Intended for small payloads (under `ASYNC_JSON_SYNC_THRESHOLD_CHARS`) and Compose previews.
+     */
+    fun parseSync(
+        raw: String,
+        maxDepth: Int = MAX_JSON_TREE_DEPTH,
+    ): CompactJsonTreeState = parseCore(
+        raw = raw,
+        maxDepth = maxDepth,
+        progressStepBytes = Int.MAX_VALUE,
+        onChunk = { _, _ -> },
+    )
+
+    /**
      * Streams [raw] into compact index chunks, invoking [onProgress] periodically with live
      * snapshots so callers can display progress bars and render rows before parsing completes.
      */
@@ -32,6 +46,34 @@ object CompactJsonTreeParser {
         progressStepBytes: Int = AppTraceConstants.COMPACT_JSON_CHUNK_PROGRESS_BYTES,
         yieldMillis: Long = AppTraceConstants.COMPACT_JSON_CHUNK_YIELD_MS,
         onProgress: suspend (CompactJsonTreeState) -> Unit = {},
+    ): CompactJsonTreeState = parseCore(
+        raw = raw,
+        maxDepth = maxDepth,
+        progressStepBytes = progressStepBytes,
+        onChunk = { pos, snapshot ->
+            currentCoroutineContext().ensureActive()
+            onProgress(
+                CompactJsonTreeState(
+                    isLoading = true,
+                    isComplete = false,
+                    bytesProcessed = pos.coerceAtMost(maximumValue = raw.length),
+                    totalBytes = raw.length,
+                    index = snapshot,
+                ),
+            )
+            if (yieldMillis > 0L) {
+                delay(timeMillis = yieldMillis)
+            } else {
+                yield()
+            }
+        },
+    )
+
+    private inline fun parseCore(
+        raw: String,
+        maxDepth: Int,
+        progressStepBytes: Int,
+        onChunk: (pos: Int, snapshot: CompactJsonTreeIndex) -> Unit,
     ): CompactJsonTreeState {
         val totalLen = raw.length
         if (totalLen == 0) {
@@ -73,27 +115,13 @@ object CompactJsonTreeParser {
 
                 // Emit intermediate chunk progress while streaming huge payloads, and stop
                 // immediately if the caller coroutine is cancelled (e.g. user pressed Back).
-                if (pos >= nextEmitAt) {
-                    currentCoroutineContext().ensureActive()
+                if (progressStepBytes != Int.MAX_VALUE && pos >= nextEmitAt) {
                     val snapshot = builder.snapshot(
                         openNodes = containerNodes.toArray(),
                         openCounts = containerCounts.toArray(),
                     )
-                    onProgress(
-                        CompactJsonTreeState(
-                            isLoading = true,
-                            isComplete = false,
-                            bytesProcessed = pos.coerceAtMost(maximumValue = totalLen),
-                            totalBytes = totalLen,
-                            index = snapshot,
-                        ),
-                    )
+                    onChunk(pos, snapshot)
                     nextEmitAt = pos + safeStep
-                    if (yieldMillis > 0L) {
-                        delay(timeMillis = yieldMillis)
-                    } else {
-                        yield()
-                    }
                 }
 
                 val ch = raw[pos]

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -369,10 +368,10 @@ fun LeaksContent(
                                 }
                             }
                         } else {
-                            items(
+                            itemsIndexed(
                                 items = filteredLeaks,
-                                key = { report -> report.id },
-                            ) { report ->
+                                key = { index, report -> "${report.id}_$index" },
+                            ) { _, report ->
                                 LeakReportRow(
                                     report = report,
                                     palette = palette,

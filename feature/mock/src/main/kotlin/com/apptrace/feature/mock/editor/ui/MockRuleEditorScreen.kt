@@ -157,7 +157,7 @@ fun MockRuleEditorScreen(
     val bodyListState = rememberLazyListState()
     val isBodyPage = pagerState.currentPage == 2
     val isBodyLarge = state.body.value.length > AppTraceConstants.LARGE_JSON_PRETTY_PRINT_LIMIT_CHARS
-    val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
+    val headerIconTint = palette.headerIconTint
     CommonScaffold(
         title = if (state.pattern.value.isBlank()) {
             "NEW MOCK • ${state.method.value}"

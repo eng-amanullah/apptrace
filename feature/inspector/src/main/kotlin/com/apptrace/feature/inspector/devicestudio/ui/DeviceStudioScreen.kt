@@ -120,7 +120,7 @@ fun DeviceStudioScreen(
     var studioSearchQuery by rememberSaveable(selectedKey) { mutableStateOf(value = "") }
     var screensSearchToggleCount by remember(key1 = selectedKey) { mutableIntStateOf(value = 0) }
     var clearTrigger by remember(key1 = selectedKey) { mutableIntStateOf(value = 0) }
-    val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
+    val headerIconTint = palette.headerIconTint
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 

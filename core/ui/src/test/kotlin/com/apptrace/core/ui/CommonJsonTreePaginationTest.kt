@@ -1,5 +1,6 @@
 package com.apptrace.core.ui
 
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.ui.common.computeNextBodyVisibleChars
 import com.apptrace.core.ui.components.JsonTreeLazyRow
 import com.apptrace.core.ui.components.MAX_JSON_TREE_DEPTH
@@ -89,7 +90,7 @@ class CommonJsonTreePaginationTest {
         )
         assertTrue(completed)
         val showMore = rows.filterIsInstance<JsonTreeLazyRow.ShowMore>().single()
-        assertEquals(50, showMore.shown)
+        assertEquals(AppTraceConstants.JSON_TREE_PAGE_SIZE, showMore.shown)
         assertEquals(120, showMore.total)
 
         // Build 200-level deeply nested JSON object to verify no StackOverflowError.
@@ -287,7 +288,7 @@ class CommonJsonTreePaginationTest {
             out = initialRows,
         )
         val showMore = initialRows.filterIsInstance<JsonTreeLazyRow.ShowMore>().single()
-        assertEquals(50, showMore.shown)
+        assertEquals(AppTraceConstants.JSON_TREE_PAGE_SIZE, showMore.shown)
         assertEquals(itemCount, showMore.total)
 
         // Full expanded flatten of all 7,500 items should produce no ShowMore rows.

@@ -339,3 +339,20 @@ private fun CurlSavedTabPreview() {
         )
     }
 }
+
+@Preview(name = "CurlSavedTab — Dark", showBackground = true, widthDp = 390, heightDp = 620)
+@Composable
+private fun CurlSavedTabDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
+        CurlSavedTab(
+            history = listOf(
+                StoredCurlRequest(1, "curl https://api.example.com/users", "saved", 2),
+                StoredCurlRequest(2, "curl -X POST https://api.example.com/users", "executed", 1),
+            ),
+            groupByEndpoint = true,
+            palette = LocalAppTracePalette.current,
+            onOpen = {},
+            onDeleteSelected = {},
+        )
+    }
+}

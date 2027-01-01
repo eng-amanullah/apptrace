@@ -9,6 +9,7 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 data class NetworkReplayResult(
@@ -48,11 +49,11 @@ object NetworkReplayClient {
         overrideHeaders: Map<String, String> = log.requestHeaders,
         overrideBody: String? = log.requestBody,
     ): Request {
-        val method = overrideMethod.uppercase(java.util.Locale.US)
+        val method = overrideMethod.uppercase(Locale.US)
         val headersBuilder = Headers.Builder()
         overrideHeaders.forEach { (k, v) ->
             val key = k.trim()
-            if (key.isEmpty() || key.lowercase(java.util.Locale.US) in skipHeaders) return@forEach
+            if (key.isEmpty() || key.lowercase(Locale.US) in skipHeaders) return@forEach
             // Never send masked placeholder values back to the server.
             if (v == AppTraceConstants.REDACTED_PLACEHOLDER) return@forEach
             runCatching { headersBuilder.add(name = key, value = v) }

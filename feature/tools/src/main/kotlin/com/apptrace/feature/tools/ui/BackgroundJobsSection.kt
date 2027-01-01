@@ -194,3 +194,11 @@ private fun BackgroundJobsSectionLightPreview() {
         BackgroundJobsSection(palette = LocalAppTracePalette.current)
     }
 }
+
+@Preview(name = "BackgroundJobsSection — Dark", showBackground = true)
+@Composable
+private fun BackgroundJobsSectionDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
+        BackgroundJobsSection(palette = LocalAppTracePalette.current)
+    }
+}

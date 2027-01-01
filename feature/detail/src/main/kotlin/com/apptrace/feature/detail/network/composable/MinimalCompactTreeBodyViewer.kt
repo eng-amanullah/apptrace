@@ -164,6 +164,8 @@ internal fun MinimalCompactTreeBodyViewer(
                         defaultCollapsed = defaultCollapsed,
                         collapsedOverrides = collapsedOverrides,
                         palette = palette,
+                        showScrollbar = showScrollbar,
+                        useMaxHeightCap = !fillAvailableHeight,
                         listState = listState,
                         onCopy = { onCopyAll() },
                         modifier = if (fillAvailableHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),

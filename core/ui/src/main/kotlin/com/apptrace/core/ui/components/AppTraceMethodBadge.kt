@@ -11,6 +11,7 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
+import java.util.Locale
 
 /** Color-coded HTTP method badge with opaque tinted background and border. */
 @Composable
@@ -19,7 +20,7 @@ fun AppTraceMethodBadge(
     palette: AppTracePalette,
     modifier: Modifier = Modifier,
 ) {
-    val upper = method.uppercase(java.util.Locale.US)
+    val upper = method.uppercase(Locale.US)
     val color = palette.methodColor(upper)
     val opaqueBg = color.copy(alpha = if (palette.isDark) 0.22F else 0.14F)
         .compositeOver(background = palette.surface)

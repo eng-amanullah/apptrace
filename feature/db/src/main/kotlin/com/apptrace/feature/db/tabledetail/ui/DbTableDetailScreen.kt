@@ -27,7 +27,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +46,7 @@ import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.common.extensions.equalsIgnoreCase
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.AutoPrefetchOnScrollEffect
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonSearchField
@@ -171,27 +171,16 @@ fun DbTableDetailScreen(
     }
 
     val listState = rememberLazyListState()
-    val shouldLoadMore by remember(
-        key1 = listState,
-        key2 = pageRows.size,
-        key3 = hasMore,
-    ) {
-        derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            searchQuery.isBlank() &&
-                hasMore &&
-                !pagination.isLoadingNextPage &&
-                pageRows.isNotEmpty() &&
-                lastVisible >= pageRows.size - 3
-        }
-    }
-    LaunchedEffect(key1 = shouldLoadMore, key2 = pagination.isLoadingNextPage, key3 = pagination.nextStorageOffset) {
-        if (shouldLoadMore) {
-            loadNextPage()
-        }
-    }
+    AutoPrefetchOnScrollEffect(
+        listState = listState,
+        loadedCount = pageRows.size,
+        hasMore = hasMore,
+        enabled = searchQuery.isBlank() && !pagination.isLoadingNextPage,
+        triggerKey = pagination.nextStorageOffset,
+        onLoadMore = loadNextPage,
+    )
 
-    val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
+    val headerIconTint = palette.headerIconTint
 
     editingTarget?.let { (sourceIdx, rowData) ->
         DbRowEditBottomSheet(
@@ -507,10 +496,8 @@ fun DbTableDetailScreen(
                         isPreference = isPreference,
                         shownCount = pageRows.size,
                         totalCount = footerTotalCount,
-                        hasMore = hasMore,
                         isLoading = pagination.isLoadingNextPage,
                         palette = palette,
-                        onLoadNext = loadNextPage,
                     )
                 }
             }

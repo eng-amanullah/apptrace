@@ -32,9 +32,9 @@ android {
 
 dependencies {
     debugImplementation(project(":apptrace"))
-    implementation(project(":feature:inspector"))
-    implementation(project(":feature:webview"))
-    implementation(project(":feature:mockstudio"))
+    debugImplementation(project(":feature:inspector"))
+    debugImplementation(project(":feature:webview"))
+    debugImplementation(project(":feature:mockstudio"))
     releaseImplementation(project(":apptrace-no-op"))
     implementation(project(":core:ui"))
     implementation(libs.androidx.webkit)

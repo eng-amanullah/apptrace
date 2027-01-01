@@ -65,7 +65,8 @@ import com.apptrace.core.ui.components.CommonJsonShimmer
 import com.apptrace.core.ui.components.CommonJsonViewerHeader
 import com.apptrace.core.ui.components.CommonJsonViewerMode
 import com.apptrace.core.ui.components.CompactJsonTreeParser
-import com.apptrace.core.ui.components.CompactJsonTreeState
+import com.apptrace.core.ui.components.rememberCompactJsonSummary
+import com.apptrace.core.ui.components.rememberCompactJsonTreeState
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -150,27 +151,7 @@ fun PreferenceValueDetailScreen(
     }
     val isSmallValue = prefValue.length <= AppTraceConstants.ASYNC_JSON_SYNC_THRESHOLD_CHARS
 
-    @Suppress("ProduceStateDoesNotAssignValue")
-    val compactState by produceState(
-        initialValue = CompactJsonTreeState(isLoading = prefValue.isNotBlank()),
-        key1 = prefValue,
-    ) {
-        value = if (isSmallValue) {
-            CompactJsonTreeParser.parseStreaming(
-                raw = prefValue,
-                yieldMillis = 0L,
-            )
-        } else {
-            withContext(context = Dispatchers.Default) {
-                CompactJsonTreeParser.parseStreaming(
-                    raw = prefValue,
-                    yieldMillis = AppTraceConstants.COMPACT_JSON_CHUNK_YIELD_MS,
-                ) { partial ->
-                    value = partial
-                }
-            }
-        }
-    }
+    val compactState = rememberCompactJsonTreeState(raw = prefValue)
     val compactIndex = compactState.index
     val isJson = compactIndex != null
     val listState = rememberLazyListState()
@@ -243,24 +224,10 @@ fun PreferenceValueDetailScreen(
         }
     }
 
-    val rootSummary = if (compactIndex != null && compactIndex.nodeCount > 0) {
-        val isRootObj = compactIndex.isObject(index = 0)
-        val rootCount = compactIndex.childCount(index = 0)
-        val isRootObjArray = !isRootObj && compactIndex.isObjectArray(index = 0)
-        when {
-            isRootObj && rootCount == 1 -> stringResource(id = R.string.apptrace_json_key_singular)
-            isRootObj -> stringResource(id = R.string.apptrace_db_keys_count, rootCount)
-            isRootObjArray && rootCount == 1 -> stringResource(id = R.string.apptrace_json_object_singular)
-            isRootObjArray -> stringResource(id = R.string.apptrace_json_objects_count, rootCount)
-            rootCount == 1 -> stringResource(id = R.string.apptrace_json_item_singular)
-            else -> stringResource(id = R.string.apptrace_db_items_count, rootCount)
-        }
-    } else {
-        null
-    }
+    val rootSummary = rememberCompactJsonSummary(index = compactIndex)
 
     val showSearchAction = !isJson || selectedMode != CommonJsonViewerMode.TABLE
-    val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
+    val headerIconTint = palette.headerIconTint
     val guideColor = palette.outlineVariant.copy(alpha = 0.6f)
 
     CommonScaffold(
@@ -276,6 +243,7 @@ fun PreferenceValueDetailScreen(
         ),
         palette = palette,
         onBackClick = onBack,
+        showScrollbar = !isJson,
         showScrollJumpControls = !compactState.isLoading,
         listState = listState,
         actions = {
@@ -499,6 +467,7 @@ fun PreferenceValueDetailScreen(
                                 defaultCollapsed = defaultCollapsed,
                                 collapsedOverrides = collapsedOverrides,
                                 palette = palette,
+                                useMaxHeightCap = false,
                                 listState = listState,
                                 onCopy = { text ->
                                     onIntent(

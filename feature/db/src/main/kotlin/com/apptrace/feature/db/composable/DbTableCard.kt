@@ -30,7 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -81,13 +80,6 @@ fun DbTableCard(
         else -> AppTraceTone.INFO
     }
     val columns = table.effectiveColumns
-    var visibleRowsCount by remember(key1 = table.name, key2 = rows.size) {
-        mutableIntStateOf(value = AppTraceConstants.DEFAULT_PAGE_SIZE)
-    }
-    val pagedRows = remember(key1 = rows, key2 = visibleRowsCount) {
-        rows.take(n = visibleRowsCount)
-    }
-    val remainingRows = (rows.size - pagedRows.size).coerceAtLeast(minimumValue = 0)
 
     LazyColumn(
         state = listState,
@@ -262,7 +254,7 @@ fun DbTableCard(
                                         )
                                     }
                                 }
-                                pagedRows.forEach { row ->
+                                rows.forEach { row ->
                                     HorizontalDivider(color = palette.outlineVariant.copy(alpha = 0.5f))
                                     Row(
                                         modifier = Modifier
@@ -290,30 +282,6 @@ fun DbTableCard(
                                             )
                                         }
                                     }
-                                }
-                            }
-
-                            if (remainingRows > 0) {
-                                HorizontalDivider(color = palette.outlineVariant.copy(alpha = 0.5f))
-                                TextButton(
-                                    onClick = {
-                                        visibleRowsCount =
-                                            (visibleRowsCount + AppTraceConstants.DEFAULT_PAGE_SIZE).coerceAtMost(
-                                                rows.size
-                                            )
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(
-                                        text = pluralStringResource(
-                                            id = R.plurals.apptrace_load_more_remaining,
-                                            count = remainingRows,
-                                            remainingRows,
-                                        ),
-                                        color = palette.primary,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
                                 }
                             }
                         }

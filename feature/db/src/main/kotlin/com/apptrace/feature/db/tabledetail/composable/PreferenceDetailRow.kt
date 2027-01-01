@@ -29,7 +29,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -55,14 +54,12 @@ import com.apptrace.core.ui.components.CommonCompactJsonTreeList
 import com.apptrace.core.ui.components.CommonJsonCardOverlayActions
 import com.apptrace.core.ui.components.CommonJsonViewerHeader
 import com.apptrace.core.ui.components.CommonJsonViewerMode
-import com.apptrace.core.ui.components.CompactJsonTreeParser
-import com.apptrace.core.ui.components.CompactJsonTreeState
+import com.apptrace.core.ui.components.rememberCompactJsonSummary
+import com.apptrace.core.ui.components.rememberCompactJsonTreeState
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * Expandable preference entry row matching the Preferences Expanded View:
@@ -84,29 +81,7 @@ internal fun PreferenceDetailRow(
     onToggleBoolean: (newValue: Boolean) -> Unit = {},
 ) {
     if (expanded) {
-        val isSmallValue = prefValue.length <= AppTraceConstants.ASYNC_JSON_SYNC_THRESHOLD_CHARS
-
-        @Suppress("ProduceStateDoesNotAssignValue")
-        val compactState by produceState(
-            initialValue = CompactJsonTreeState(isLoading = prefValue.isNotBlank()),
-            key1 = prefValue,
-        ) {
-            value = if (isSmallValue) {
-                CompactJsonTreeParser.parseStreaming(
-                    raw = prefValue,
-                    yieldMillis = 0L,
-                )
-            } else {
-                withContext(context = Dispatchers.Default) {
-                    CompactJsonTreeParser.parseStreaming(
-                        raw = prefValue,
-                        yieldMillis = AppTraceConstants.COMPACT_JSON_CHUNK_YIELD_MS,
-                    ) { partial ->
-                        value = partial
-                    }
-                }
-            }
-        }
+        val compactState = rememberCompactJsonTreeState(raw = prefValue)
         val compactIndex = compactState.index
         val isJson = compactIndex != null
         var selectedMode by rememberSaveable(prefKey, prefValue.length) {
@@ -130,7 +105,12 @@ internal fun PreferenceDetailRow(
 
         var draftValue by remember(prefKey, prefValue) { mutableStateOf(value = prefValue) }
         var isEditing by remember(prefKey) { mutableStateOf(value = false) }
+        var isTextOverflowing by remember(prefKey, prefValue) { mutableStateOf(value = false) }
         val showJsonCard = compactIndex != null && !isEditing
+        val hasMultiLineOverflow = remember(prefValue) {
+            prefValue.count { it == '\n' } >= AppTraceConstants.PREFERENCE_DETAILS_MAX_INLINE_LINES
+        }
+        val showDetailsButton = isJson || isTextOverflowing || hasMultiLineOverflow
         val focusRequester = remember { FocusRequester() }
         val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -147,21 +127,7 @@ internal fun PreferenceDetailRow(
             palette.surfaceContainerLow.copy(alpha = 0.6f)
         }
 
-        val rootSummary = if (compactIndex != null && compactIndex.nodeCount > 0) {
-            val isRootObj = compactIndex.isObject(index = 0)
-            val rootCount = compactIndex.childCount(index = 0)
-            val isRootObjArray = !isRootObj && compactIndex.isObjectArray(index = 0)
-            when {
-                isRootObj && rootCount == 1 -> stringResource(id = R.string.apptrace_json_key_singular)
-                isRootObj -> stringResource(id = R.string.apptrace_db_keys_count, rootCount)
-                isRootObjArray && rootCount == 1 -> stringResource(id = R.string.apptrace_json_object_singular)
-                isRootObjArray -> stringResource(id = R.string.apptrace_json_objects_count, rootCount)
-                rootCount == 1 -> stringResource(id = R.string.apptrace_json_item_singular)
-                else -> stringResource(id = R.string.apptrace_db_items_count, rootCount)
-            }
-        } else {
-            null
-        }
+        val rootSummary = rememberCompactJsonSummary(index = compactIndex)
 
         Column(
             verticalArrangement = Arrangement.spacedBy(space = 8.dp),
@@ -255,6 +221,7 @@ internal fun PreferenceDetailRow(
                                 defaultCollapsed = defaultCollapsed,
                                 collapsedOverrides = collapsedOverrides,
                                 palette = palette,
+                                useMaxHeightCap = false,
                                 onCopy = { onCopy() },
                                 modifier = cardModifier,
                             )
@@ -283,12 +250,15 @@ internal fun PreferenceDetailRow(
                     placeholder = stringResource(id = R.string.apptrace_db_empty_value),
                     singleLine = false,
                     minLines = 4,
-                    maxLines = 8,
+                    maxLines = AppTraceConstants.PREFERENCE_DETAILS_MAX_INLINE_LINES,
                     readOnly = !isEditing,
                     containerColor = if (palette.isDark) palette.surfaceContainer else palette.surface,
                     borderColor = palette.outlineVariant,
                     focusedBorderColor = palette.primary,
                     palette = palette,
+                    onTextLayout = { result ->
+                        isTextOverflowing = result.hasVisualOverflow
+                    },
                     textFieldModifier = Modifier.focusRequester(focusRequester),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -359,7 +329,7 @@ internal fun PreferenceDetailRow(
                     }
                 }
 
-                if (!isJson || prefValue.length > 200) {
+                if (showDetailsButton) {
                     TextButton(
                         onClick = onOpenDetails,
                     ) {

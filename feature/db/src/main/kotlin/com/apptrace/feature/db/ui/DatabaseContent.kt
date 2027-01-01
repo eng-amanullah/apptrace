@@ -27,7 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.AutoPrefetchOnScrollEffect
 import com.apptrace.core.ui.common.CommonCardListShimmer
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
@@ -194,22 +194,12 @@ fun DatabaseContent(
                     val pagedTables = remember(key1 = visibleTables, key2 = visibleCount) {
                         visibleTables.take(n = visibleCount)
                     }
-                    val shouldLoadMore by remember(
-                        key1 = listState,
-                        key2 = pagedTables.size,
-                        key3 = visibleTables.size,
-                    ) {
-                        derivedStateOf {
-                            val lastVisible =
-                                listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                            pagedTables.size < visibleTables.size && lastVisible >= pagedTables.size - 3
-                        }
-                    }
-                    LaunchedEffect(key1 = shouldLoadMore) {
-                        if (shouldLoadMore) {
-                            visibleCount += AppTraceConstants.DEFAULT_PAGE_SIZE
-                        }
-                    }
+                    AutoPrefetchOnScrollEffect(
+                        listState = listState,
+                        loadedCount = pagedTables.size,
+                        hasMore = pagedTables.size < visibleTables.size,
+                        onLoadMore = { visibleCount += AppTraceConstants.DEFAULT_PAGE_SIZE },
+                    )
                     Column(
                         modifier = Modifier
                             .fillMaxSize()

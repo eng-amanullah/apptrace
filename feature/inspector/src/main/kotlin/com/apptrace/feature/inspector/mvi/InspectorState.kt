@@ -42,7 +42,7 @@ data class InspectorState(
     val currentRoute: InspectorRoute? get() = routeStack.lastOrNull()
 
     val activePage: FeedPageSpec
-        get() = FEED_PAGES.getOrElse(index = activeFeedPageIndex) { FEED_PAGES.first() }
+        get() = FEED_PAGES.getOrElse(index = activeFeedPageIndex) { FEED_PAGES[0] }
 
     val activeFilter: FeedFilter
         get() = activePage.filter

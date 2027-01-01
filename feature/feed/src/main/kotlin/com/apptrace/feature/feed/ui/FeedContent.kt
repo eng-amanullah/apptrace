@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.AutoPrefetchOnScrollEffect
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonFeedListShimmer
 import com.apptrace.core.ui.common.CommonScaffold
@@ -443,27 +444,19 @@ fun FeedContent(
                         listState.scrollToItem(index = 0)
                     }
                 }
-                val shouldLoadMore by remember(
-                    key1 = listState,
-                    key2 = pagedItems.size,
-                    key3 = items.size,
-                ) {
-                    derivedStateOf {
-                        val lastVisible =
-                            listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                        pagedItems.size < items.size && lastVisible >= pagedItems.size - 3
-                    }
-                }
-                LaunchedEffect(key1 = shouldLoadMore) {
-                    if (shouldLoadMore) {
+                AutoPrefetchOnScrollEffect(
+                    listState = listState,
+                    loadedCount = pagedItems.size,
+                    hasMore = pagedItems.size < items.size,
+                    onLoadMore = {
                         onEvent(
                             FeedEvent.LoadMore(
                                 pageIndex = pageIndex,
                                 totalCount = items.size,
                             ),
                         )
-                    }
-                }
+                    },
+                )
 
                 if (items.isEmpty() && state.isFeedLoading) {
                     CommonFeedListShimmer(palette = palette)

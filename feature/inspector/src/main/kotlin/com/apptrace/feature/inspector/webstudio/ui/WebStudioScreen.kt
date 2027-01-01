@@ -62,7 +62,7 @@ fun WebStudioScreen(
     var searchQuery by rememberSaveable(selectedKey) { mutableStateOf("") }
 
     val selectedPlugin = discoveredPlugins.firstOrNull { it.key == selectedKey } ?: discoveredPlugins.firstOrNull()
-    val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
+    val headerIconTint = palette.headerIconTint
 
     BackHandler(onBack = onBack)
 

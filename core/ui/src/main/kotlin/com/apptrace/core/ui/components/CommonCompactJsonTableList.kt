@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
@@ -40,7 +40,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,8 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonBadge
+import com.apptrace.core.ui.common.scrollbar.verticalLazyScrollbar
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -68,6 +67,8 @@ fun CommonCompactJsonTableList(
     collapsedOverrides: MutableMap<Int, Boolean> = remember(key1 = index) { mutableStateMapOf() },
     palette: AppTracePalette = LocalAppTracePalette.current,
     showHeaderActions: Boolean = false,
+    showScrollbar: Boolean = true,
+    useMaxHeightCap: Boolean = true,
     @SuppressLint("ModifierParameter") modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     onCopy: ((text: String) -> Unit)? = null,
@@ -96,10 +97,11 @@ fun CommonCompactJsonTableList(
     }
 
     val visibleList = remember(key1 = index, key2 = visibleIndices) {
-        if (visibleIndices == null) {
+        val current = visibleIndices
+        if (current == null) {
             (0 until index.nodeCount).toList()
         } else {
-            visibleIndices!!.toList()
+            current.toList()
         }
     }
 
@@ -221,7 +223,20 @@ fun CommonCompactJsonTableList(
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(bottom = 8.dp),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(other = if (useMaxHeightCap) Modifier.heightIn(max = 520.dp) else Modifier)
+                    .then(
+                        other = if (showScrollbar) {
+                            Modifier.verticalLazyScrollbar(
+                                state = listState,
+                                color = palette.primary,
+                                alignEnd = true,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
             ) {
                 items(
                     items = visibleList,
@@ -235,10 +250,10 @@ fun CommonCompactJsonTableList(
                     val (typeBadge, typeBg, typeFg) = when (nodeType) {
                         COMPACT_NODE_OBJECT -> Triple("Object", palette.surfaceContainerHigh, palette.onSurfaceVariant)
                         COMPACT_NODE_ARRAY -> Triple("Array", palette.surfaceContainerHigh, palette.onSurfaceVariant)
-                        COMPACT_NODE_STRING -> Triple("String", palette.primaryContainer, palette.onPrimary)
+                        COMPACT_NODE_STRING -> Triple("String", palette.primaryTint, palette.onPrimaryTint)
                         COMPACT_NODE_BOOLEAN -> Triple("Boolean", palette.surfaceContainerHigh, palette.onSurfaceVariant)
                         COMPACT_NODE_NUMBER -> Triple("Number", palette.surfaceContainerHigh, palette.onSurfaceVariant)
-                        else -> Triple("Str", palette.primaryContainer, palette.onPrimary)
+                        else -> Triple("Str", palette.primaryTint, palette.onPrimaryTint)
                     }
 
                     val keyText = index.keyName(index = nodeIdx)
@@ -343,6 +358,7 @@ fun CommonCompactJsonTableList(
 @Composable
 private fun CommonCompactJsonTableListLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        val palette = LocalAppTracePalette.current
         val json = """
         {
           "appVersion": "5.0.23-android",
@@ -352,16 +368,46 @@ private fun CommonCompactJsonTableListLightPreview() {
           "place": [ { "id": "latitude", "name": "23.8305781" } ]
         }
         """.trimIndent()
-        val indexState by produceState<CompactJsonTreeIndex?>(initialValue = null) {
-            value = CompactJsonTreeParser.parseStreaming(raw = json).index
+        val index = remember {
+            CompactJsonTreeParser.parseSync(raw = json).index
         }
-        val index = indexState
-        if (index != null) {
-            CommonCompactJsonTableList(
-                index = index,
-                palette = LocalAppTracePalette.current,
-                modifier = Modifier.padding(all = 12.dp),
-            )
+        Surface(color = palette.surface) {
+            if (index != null) {
+                CommonCompactJsonTableList(
+                    index = index,
+                    palette = palette,
+                    modifier = Modifier.padding(all = 12.dp),
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "CommonCompactJsonTableList — Dark", showBackground = true, widthDp = 390, heightDp = 500)
+@Composable
+private fun CommonCompactJsonTableListDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
+        val palette = LocalAppTracePalette.current
+        val json = """
+        {
+          "appVersion": "5.0.23-android",
+          "retryCount": 0,
+          "isDebug": true,
+          "channel": { "id": "376a7dabda827434", "name": "BD20008376" },
+          "place": [ { "id": "latitude", "name": "23.8305781" } ]
+        }
+        """.trimIndent()
+        val index = remember {
+            CompactJsonTreeParser.parseSync(raw = json).index
+        }
+        Surface(color = palette.surface) {
+            if (index != null) {
+                CommonCompactJsonTableList(
+                    index = index,
+                    palette = palette,
+                    modifier = Modifier.padding(all = 12.dp),
+                )
+            }
         }
     }
 }

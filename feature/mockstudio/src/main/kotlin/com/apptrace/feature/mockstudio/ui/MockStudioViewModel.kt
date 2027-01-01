@@ -1,6 +1,5 @@
 package com.apptrace.feature.mockstudio.ui
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
@@ -58,9 +57,9 @@ class MockStudioViewModel : ViewModel() {
         }
     }
 
-    fun attachContext(context: Context) {
+    fun attachStorageDir(filesDir: File) {
         if (store != null) return
-        val projectStore = MockSiteProjectStore(baseDir = context.filesDir)
+        val projectStore = MockSiteProjectStore(baseDir = filesDir)
         store = projectStore
         val loaded = projectStore.loadAll()
         val first = loaded.firstOrNull()

@@ -99,8 +99,6 @@ class AppTraceNotificationService(
                 ACTION_CLEAR -> {
                     lastBubbleActionKey = null
                     lastBubbleTimestampMs = 0L
-                    logRepository.clear()
-                    eventRepository.clear()
                     cancelSummaryOnly()
                 }
                 ACTION_BUBBLE_DISMISSED -> {
@@ -449,6 +447,7 @@ class AppTraceNotificationService(
             appContext.getString(R.string.apptrace_notification_tap_inspect)
         }
 
+        // Android 12+ BubbleMetadata requires FLAG_MUTABLE on the bubble activity PendingIntent.
         val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
         } else {

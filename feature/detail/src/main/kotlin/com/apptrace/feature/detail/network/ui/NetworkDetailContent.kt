@@ -462,7 +462,7 @@ fun NetworkDetailContent(
         else -> true
     }
 
-    val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
+    val headerIconTint = palette.headerIconTint
     CommonScaffold(
         title = "${log.method} ${log.path}",
         subtitle = log.host,

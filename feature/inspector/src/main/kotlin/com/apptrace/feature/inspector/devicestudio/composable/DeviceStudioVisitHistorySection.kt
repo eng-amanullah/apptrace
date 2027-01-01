@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -224,10 +224,10 @@ fun DeviceStudioVisitHistorySheet(
                         .fillMaxWidth()
                         .heightIn(max = 280.dp),
                 ) {
-                    items(
+                    itemsIndexed(
                         items = completed,
-                        key = { it.visitId },
-                    ) { visit ->
+                        key = { index, visit -> "${visit.visitId}_$index" },
+                    ) { _, visit ->
                         val isExpanded = expanded[visit.visitId] ?: false
                         DeviceStudioVisitCard(
                             visit = visit,
@@ -295,10 +295,23 @@ fun DeviceStudioVisitHistorySection(
     }
 }
 
-@Preview(name = "Device Studio Session Bar", showBackground = true)
+@Preview(name = "Device Studio Session Bar — Light", showBackground = true)
 @Composable
-private fun DeviceStudioSessionBarPreview() {
+private fun DeviceStudioSessionBarLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        DeviceStudioSessionBar(
+            palette = LocalAppTracePalette.current,
+            liveVisit = null,
+            historyCount = 3,
+            onOpenHistory = {},
+        )
+    }
+}
+
+@Preview(name = "Device Studio Session Bar — Dark", showBackground = true)
+@Composable
+private fun DeviceStudioSessionBarDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         DeviceStudioSessionBar(
             palette = LocalAppTracePalette.current,
             liveVisit = null,

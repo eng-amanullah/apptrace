@@ -1,5 +1,7 @@
 package com.apptrace.core.network
 
+import java.util.Locale
+
 import com.apptrace.core.common.extensions.equalsIgnoreCase
 import com.apptrace.core.common.extensions.isHttpUrl
 
@@ -26,7 +28,7 @@ object CurlParser {
         val tokens = tokenize(input = cleaned)
         if (tokens.isEmpty()) return null
 
-        val startIndex = if (tokens.first().equalsIgnoreCase("curl")) 1 else 0
+        val startIndex = if (tokens.firstOrNull()?.equalsIgnoreCase("curl") == true) 1 else 0
         var method: String? = null
         var url: String? = null
         val headers = linkedMapOf<String, String>()
@@ -38,7 +40,7 @@ object CurlParser {
                 "-X", "--request" -> {
                     val next = tokens.getOrNull(index = i + 1)
                     if (next != null) {
-                        method = next.uppercase(java.util.Locale.US)
+                        method = next.uppercase(Locale.US)
                         i += 2
                         continue
                     }

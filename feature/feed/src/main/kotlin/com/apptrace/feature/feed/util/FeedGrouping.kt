@@ -50,9 +50,9 @@ fun groupFeedItems(
         val key = if (shouldGroup) feedGroupKey(item = item) else "SINGLE:${item.id}"
         grouped.getOrPut(key) { shouldGroup to mutableListOf() }.second.add(item)
     }
-    return grouped.entries.map { (key, pair) ->
+    return grouped.entries.mapNotNull { (key, pair) ->
         val (shouldGroup, list) = pair
-        val latest = list.first()
+        val latest = list.firstOrNull() ?: return@mapNotNull null
         when (latest) {
             is UnifiedFeedItem.Network -> {
                 val path = normalizedEndpointPath(url = latest.log.url)

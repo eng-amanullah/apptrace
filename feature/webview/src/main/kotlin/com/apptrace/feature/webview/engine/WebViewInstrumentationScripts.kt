@@ -51,13 +51,17 @@ object WebViewInstrumentationScripts {
               var k = window.localStorage.key(i);
               result.local.push({ key: k, value: String(window.localStorage.getItem(k) || '').slice(0, 240) });
             }
-          } catch (e) {}
+          } catch (_err) {
+            /* localStorage unavailable on opaque or sandboxed origins. */
+          }
           try {
             for (var j = 0; j < window.sessionStorage.length && result.session.length < $maxEntries; j++) {
               var sk = window.sessionStorage.key(j);
               result.session.push({ key: sk, value: String(window.sessionStorage.getItem(sk) || '').slice(0, 240) });
             }
-          } catch (e) {}
+          } catch (_err) {
+            /* sessionStorage unavailable on opaque or sandboxed origins. */
+          }
           return JSON.stringify(result);
         })();
     """.trimIndent()
@@ -102,7 +106,11 @@ object WebViewInstrumentationScripts {
           window.__apptraceNetHooked = true;
           var PREFIX = '${NETWORK_LOG_PREFIX}';
           function emit(payload) {
-            try { console.info(PREFIX + JSON.stringify(payload).slice(0, ${AppTraceConstants.WEBVIEW_MAX_PAYLOAD_CHARS})); } catch (e) {}
+            try {
+              console.info(PREFIX + JSON.stringify(payload).slice(0, ${AppTraceConstants.WEBVIEW_MAX_PAYLOAD_CHARS}));
+            } catch (_err) {
+              /* Ignore non-serializable payloads so host page networking stays unaffected. */
+            }
           }
           var origFetch = window.fetch;
           if (typeof origFetch === 'function') {

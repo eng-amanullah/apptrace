@@ -259,3 +259,20 @@ private fun CurlSavedRequestDetailScreenPreview() {
         )
     }
 }
+
+@Preview(name = "CurlSavedRequestDetailScreen — Dark", showBackground = true, widthDp = 390, heightDp = 640)
+@Composable
+private fun CurlSavedRequestDetailScreenDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
+        CurlSavedRequestDetailScreen(
+            request = CurlSavedRequestRoute(
+                id = 1,
+                command = "curl -X POST https://api.example.com/users -H 'Authorization: Bearer token' -d '{\"name\":\"Ada\"}'",
+                state = "executed",
+                updatedAtMillis = 0L,
+            ),
+            palette = LocalAppTracePalette.current,
+            onBack = {},
+        )
+    }
+}

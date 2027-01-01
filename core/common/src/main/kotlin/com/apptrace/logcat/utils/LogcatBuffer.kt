@@ -1,6 +1,7 @@
 package com.apptrace.logcat.utils
 
 import com.apptrace.feature.inspector.devtools.DeviceStudioVisitManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -41,7 +42,7 @@ object LogcatBuffer {
     fun startVisit(visitId: String, startedAtMillis: Long = System.currentTimeMillis()) {
         synchronized(lock) {
             if (activeVisitId == visitId) return
-            if (activeVisitId != null) finishVisitLocked(activeVisitId!!, startedAtMillis)
+            activeVisitId?.let { currentId -> finishVisitLocked(currentId, startedAtMillis) }
             activeVisitId = visitId
             visitStartedAtMillis = startedAtMillis
             _entries.value = emptyList()
@@ -105,8 +106,10 @@ object LogcatBuffer {
                             appendParsed(parsed)
                         }
                     }
+                } catch (ce: CancellationException) {
+                    throw ce
                 } catch (_: Throwable) {
-                    // Logcat process unavailable or cancelled; keep inspector stable.
+                    // Logcat process unavailable; keep inspector stable.
                 } finally {
                     runCatching { proc?.destroy() }
                     synchronized(lock) {
@@ -134,7 +137,10 @@ object LogcatBuffer {
             entry.message,
         ).joinToString(separator = "\u0000")
         if (!seenIdentity.add(identity)) return false
-        while (seenIdentity.size > 5_000) seenIdentity.remove(seenIdentity.first())
+        while (seenIdentity.size > 5_000) {
+            val oldest = seenIdentity.firstOrNull() ?: break
+            seenIdentity.remove(oldest)
+        }
         val current = _entries.value
         _entries.value = (listOf(entry.copy(visitId = activeVisitId)) + current).take(LogcatParser.MAX_LINES)
         true

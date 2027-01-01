@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonFeedStyleGroupCard
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -11,9 +12,6 @@ import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.lifecycle.tracker.LifecycleEventEntry
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Edge-to-edge expandable group card for lifecycle transitions belonging to the same Activity,
@@ -23,7 +21,6 @@ import java.util.Locale
 internal fun LifecycleGroupCard(
     entries: List<LifecycleEventEntry>,
     isExpanded: Boolean,
-    timeFormatter: SimpleDateFormat,
     palette: AppTracePalette,
     onToggleExpanded: () -> Unit,
     onEntryClick: (LifecycleEventEntry) -> Unit,
@@ -56,7 +53,7 @@ internal fun LifecycleGroupCard(
     }
     val statsLabel = stringResource(
         id = R.string.apptrace_feed_group_latest,
-        timeFormatter.format(Date(latest.timestampMillis)),
+        AppTraceFormat.timeWithMillis(epochMillis = latest.timestampMillis),
     )
 
     CommonFeedStyleGroupCard(
@@ -76,7 +73,7 @@ internal fun LifecycleGroupCard(
         entries.forEachIndexed { index, entry ->
             LifecycleEventRow(
                 entry = entry,
-                formattedTime = timeFormatter.format(Date(entry.timestampMillis)),
+                formattedTime = AppTraceFormat.timeWithMillis(epochMillis = entry.timestampMillis),
                 palette = palette,
                 showBottomDivider = index < entries.lastIndex,
                 onClick = { onEntryClick(entry) },
@@ -98,7 +95,6 @@ private fun LifecycleGroupCardLightPreview() {
         LifecycleGroupCard(
             entries = previewLifecycleGroupEntries,
             isExpanded = true,
-            timeFormatter = SimpleDateFormat("HH:mm:ss.SSS", Locale.US),
             palette = LocalAppTracePalette.current,
             onToggleExpanded = {},
             onEntryClick = {},
@@ -114,7 +110,6 @@ private fun LifecycleGroupCardDarkPreview() {
         LifecycleGroupCard(
             entries = previewLifecycleGroupEntries,
             isExpanded = false,
-            timeFormatter = SimpleDateFormat("HH:mm:ss.SSS", Locale.US),
             palette = LocalAppTracePalette.current,
             onToggleExpanded = {},
             onEntryClick = {},

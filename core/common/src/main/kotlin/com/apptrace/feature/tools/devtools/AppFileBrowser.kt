@@ -1,6 +1,7 @@
 package com.apptrace.feature.tools.devtools
 
 import java.io.File
+import java.util.Locale
 
 data class AppFileEntry(
     val name: String,
@@ -28,7 +29,7 @@ object AppFileBrowser {
     fun listEntries(dir: File): List<AppFileEntry> {
         if (!dir.exists() || !dir.isDirectory) return emptyList()
         return dir.listFiles().orEmpty()
-            .sortedWith(compareByDescending<File> { it.isDirectory }.thenBy { it.name.lowercase(java.util.Locale.US) })
+            .sortedWith(compareByDescending<File> { it.isDirectory }.thenBy { it.name.lowercase(Locale.US) })
             .map { file ->
                 val isDir = file.isDirectory
                 val children = if (isDir) {
@@ -99,8 +100,8 @@ object AppFileBrowser {
     }.getOrDefault(false)
 
     fun formatSize(bytes: Long): String = when {
-        bytes >= 1_048_576L -> String.format(java.util.Locale.US, "%.1f MB", bytes / 1_048_576.0)
-        bytes >= 1_024L -> String.format(java.util.Locale.US, "%.1f KB", bytes / 1_024.0)
+        bytes >= 1_048_576L -> String.format(Locale.US, "%.1f MB", bytes / 1_048_576.0)
+        bytes >= 1_024L -> String.format(Locale.US, "%.1f KB", bytes / 1_024.0)
         else -> "$bytes B"
     }
 }

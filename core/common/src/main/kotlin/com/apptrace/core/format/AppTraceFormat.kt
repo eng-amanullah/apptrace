@@ -4,6 +4,7 @@ import com.apptrace.core.common.extensions.safeFileSlug
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /** Shared formatting helpers for duration, byte sizes, timestamps, and export filenames. */
 object AppTraceFormat {
@@ -24,6 +25,38 @@ object AppTraceFormat {
 
     fun time(epochMillis: Long): String {
         val fmt = SimpleDateFormat("HH:mm:ss", Locale.US)
+        return fmt.format(Date(epochMillis))
+    }
+
+    /** Formats [epochMillis] as `HH:mm:ss.SSS` using [Locale.US]. */
+    fun timeWithMillis(epochMillis: Long): String {
+        val fmt = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
+        return fmt.format(Date(epochMillis))
+    }
+
+    /** Formats [epochMillis] as `yyyy-MM-dd HH:mm:ss.SSS` using [Locale.US]. */
+    fun dateTimeWithMillis(epochMillis: Long): String {
+        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
+        return fmt.format(Date(epochMillis))
+    }
+
+    /** Formats [epochMillis] as `MMM d, HH:mm` using [Locale.US]. */
+    fun shortDateTime(epochMillis: Long): String {
+        val fmt = SimpleDateFormat("MMM d, HH:mm", Locale.US)
+        return fmt.format(Date(epochMillis))
+    }
+
+    /** Formats [epochMillis] as an ISO-8601 UTC timestamp (`yyyy-MM-dd'T'HH:mm:ss.SSS'Z'`). */
+    fun isoUtcTimestamp(epochMillis: Long): String {
+        val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+        return fmt.format(Date(epochMillis))
+    }
+
+    /** Formats [epochMillis] as `EEE MMM dd HH:mm:ss 'GMT'Z yyyy` using [Locale.US]. */
+    fun javaDateTime(epochMillis: Long): String {
+        val fmt = SimpleDateFormat("EEE MMM dd HH:mm:ss 'GMT'Z yyyy", Locale.US)
         return fmt.format(Date(epochMillis))
     }
 

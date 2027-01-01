@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +70,7 @@ fun CommonTextField(
     textColor: Color = palette.onSurface,
     placeholderColor: Color = palette.onSurfaceVariant.copy(alpha = 0.6f),
     cursorColor: Color = palette.primary,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
     textFieldModifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -131,6 +133,7 @@ fun CommonTextField(
                         ),
                         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
                         cursorBrush = SolidColor(value = cursorColor),
+                        onTextLayout = onTextLayout,
                         modifier = textFieldModifier.fillMaxWidth(),
                     )
                 }

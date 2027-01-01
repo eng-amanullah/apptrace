@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonBottomSheet
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -39,9 +40,6 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.tools.devtools.BackgroundJobRecord
 import com.apptrace.feature.tools.devtools.BackgroundJobStatus
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Bottom sheet showing full worker info, metadata properties, and timestamped execution logs
@@ -56,7 +54,7 @@ internal fun BackgroundJobDetailSheet(
 ) {
     val statusColor = jobStatusColor(status = job.status, palette = palette)
     val formattedTime = remember(key1 = job.updatedAtMillis) {
-        SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date(job.updatedAtMillis))
+        AppTraceFormat.dateTimeWithMillis(epochMillis = job.updatedAtMillis)
     }
     val reportText = remember(key1 = job, key2 = formattedTime) {
         buildString {

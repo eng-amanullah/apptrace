@@ -223,4 +223,17 @@ class CompactJsonTreeParserTest {
         assertTrue("Expected parser to throw CancellationException immediately", cancelled)
         assertEquals(2, progressCount)
     }
+
+    @Test
+    fun parseSyncMatchesParseStreaming() = runBlocking {
+        val sample = """{"ok":true,"count":3,"items":[{"id":1,"name":"alpha"},{"id":2,"name":"beta"}]}"""
+        val syncState = CompactJsonTreeParser.parseSync(raw = sample)
+        val streamState = CompactJsonTreeParser.parseStreaming(raw = sample, yieldMillis = 0L)
+
+        assertTrue(syncState.isComplete)
+        assertEquals(streamState.isInvalidJson, syncState.isInvalidJson)
+        assertEquals(streamState.index?.nodeCount, syncState.index?.nodeCount)
+        assertEquals(sample.length, syncState.bytesProcessed)
+        assertEquals(sample.length, syncState.totalBytes)
+    }
 }

@@ -40,7 +40,8 @@ internal fun InterfaceStyleCard(
 
     val activeId = interfaces.firstOrNull { it.id.equals(other = selectedId, ignoreCase = true) }?.id
         ?: interfaces.firstOrNull { it.isDefault }?.id
-        ?: interfaces.first().id
+        ?: interfaces.firstOrNull()?.id
+        ?: return
 
     SettingsSection(
         title = stringResource(id = R.string.apptrace_settings_interface_section),

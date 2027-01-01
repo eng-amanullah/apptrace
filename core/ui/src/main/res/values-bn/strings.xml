@@ -443,6 +443,7 @@
     <string name="apptrace_json_mode_raw">র:</string>
     <string name="apptrace_json_mode_text">টেক্সট</string>
     <string name="apptrace_json_mode_table">টেবিল</string>
+    <string name="apptrace_json_label">JSON</string>
     <string name="apptrace_payload_select_hint">কপি করতে যেকোনো নোডে চেপে ধরুন</string>
     <string name="apptrace_payload_auto_loading">স্বয়ংক্রিয়ভাবে লোড হচ্ছে</string>
     <string name="apptrace_payload_all_chunks_loaded">সব অংশ লোড হয়েছে</string>

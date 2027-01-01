@@ -6,11 +6,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonBottomSheet
 import com.apptrace.core.ui.common.CommonButton
@@ -20,8 +20,6 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.recomposition.tracker.RecompositionEntry
 import com.apptrace.feature.recomposition.tracker.RecompositionStability
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 /**
@@ -35,7 +33,6 @@ internal fun RecompositionDetailSheet(
     onCopy: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    val timeFormatter = remember { SimpleDateFormat("HH:mm:ss.SSS", Locale.US) }
     val rateStr = String.format(Locale.US, "%.1f/s", entry.ratePerSecond)
 
     val composeLabel = stringResource(id = R.string.apptrace_studio_tab_compose)
@@ -73,12 +70,12 @@ internal fun RecompositionDetailSheet(
                     }
                     RecompositionDetailField(
                         label = stringResource(id = R.string.apptrace_recomp_first_seen),
-                        value = timeFormatter.format(Date(entry.firstTimestampMillis)),
+                        value = AppTraceFormat.timeWithMillis(epochMillis = entry.firstTimestampMillis),
                         palette = palette,
                     )
                     RecompositionDetailField(
                         label = stringResource(id = R.string.apptrace_recomp_last_seen),
-                        value = timeFormatter.format(Date(entry.lastTimestampMillis)),
+                        value = AppTraceFormat.timeWithMillis(epochMillis = entry.lastTimestampMillis),
                         palette = palette,
                     )
                 }

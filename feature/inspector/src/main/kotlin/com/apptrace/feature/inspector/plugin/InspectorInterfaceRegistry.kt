@@ -2,6 +2,7 @@ package com.apptrace.feature.inspector.plugin
 
 import com.apptrace.core.ui.theme.AppTraceInterfaceSpec
 import com.apptrace.core.ui.theme.AppTracePalette
+import java.util.Locale
 
 /**
  * Thread-safe, ordered registry of pluggable [InspectorInterfacePlugin] implementations.
@@ -23,7 +24,7 @@ class InspectorInterfaceRegistry {
 
     /** Registers or replaces a plugin keyed by its case-insensitive [AppTraceInterfaceSpec.id]. */
     fun register(plugin: InspectorInterfacePlugin) {
-        val key = plugin.spec.id.trim().lowercase(java.util.Locale.US)
+        val key = plugin.spec.id.trim().lowercase(Locale.US)
         require(value = key.isNotEmpty()) { "InspectorInterfacePlugin id must not be blank" }
         synchronized(lock) {
             pluginsById[key] = plugin
@@ -32,7 +33,7 @@ class InspectorInterfaceRegistry {
 
     /** Removes the plugin matching [id] (case-insensitive). Returns `true` if removed. */
     fun unregister(id: String): Boolean {
-        val key = id.trim().lowercase(java.util.Locale.US)
+        val key = id.trim().lowercase(Locale.US)
         return synchronized(lock) {
             pluginsById.remove(key) != null
         }
@@ -51,7 +52,7 @@ class InspectorInterfaceRegistry {
      * then the first registered plugin, or `null` if the registry is empty.
      */
     fun resolve(id: String): InspectorInterfacePlugin? {
-        val key = id.trim().lowercase(java.util.Locale.US)
+        val key = id.trim().lowercase(Locale.US)
         return synchronized(lock) {
             pluginsById[key]
                 ?: pluginsById.values.firstOrNull { it.spec.isDefault }

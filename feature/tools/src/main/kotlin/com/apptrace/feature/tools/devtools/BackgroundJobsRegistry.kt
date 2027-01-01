@@ -3,12 +3,11 @@ package com.apptrace.feature.tools.devtools
 import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.Context
+import com.apptrace.core.format.AppTraceFormat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -118,10 +117,7 @@ object BackgroundJobsRegistry {
         else -> BackgroundJobStatus.ENQUEUED
     }
 
-    private fun formatTimestamp(millis: Long): String {
-        val formatter = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
-        return formatter.format(Date(millis))
-    }
+    private fun formatTimestamp(millis: Long): String = AppTraceFormat.timeWithMillis(epochMillis = millis)
 
     private fun discoverJobSchedulerJobs(context: Context): List<BackgroundJobRecord> = runCatching {
         val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler

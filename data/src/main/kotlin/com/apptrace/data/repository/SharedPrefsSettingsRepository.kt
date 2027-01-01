@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import androidx.core.content.edit
+import java.util.Locale
 
 /**
  * SharedPreferences-backed [SettingsRepository] that persists all AppTrace
@@ -50,7 +51,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             ?: ItemPosition.CENTER
         val interfaceId = prefs.getString(KEY_INTERFACE_STYLE, AppTraceConstants.DEFAULT_INTERFACE_ID)
             ?.trim()
-            ?.lowercase(java.util.Locale.US)
+            ?.lowercase(Locale.US)
             ?.ifEmpty { null }
             ?: AppTraceConstants.DEFAULT_INTERFACE_ID
 
@@ -129,7 +130,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
                         ?: s.actionItemPosition.takeIf { it != ItemPosition.OFF }
                         ?: ItemPosition.CENTER).name,
                 )
-                .putString(KEY_INTERFACE_STYLE, s.interfaceId.trim().lowercase(java.util.Locale.US))
+                .putString(KEY_INTERFACE_STYLE, s.interfaceId.trim().lowercase(Locale.US))
                 .putBoolean(KEY_EXTERNAL_BACKUP_ENABLED, s.externalBackupEnabled)
                 .putString(KEY_EXTERNAL_BACKUP_TREE_URI, s.externalBackupTreeUri)
                 .putLong(KEY_LAST_BACKUP_TIMESTAMP_MILLIS, s.lastBackupTimestampMillis)

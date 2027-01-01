@@ -24,7 +24,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.AutoPrefetchOnScrollEffect
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonStripIconButton
@@ -260,23 +260,12 @@ fun LogcatContent(
                     }
                 }
                 val currentListSize = if (groupEnabled) groupedEntries.size else pagedEntries.size
-                val shouldLoadMore by remember(
-                    listState,
-                    currentListSize,
-                    pagedEntries.size,
-                    filtered.size,
-                ) {
-                    derivedStateOf {
-                        val lastVisible =
-                            listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                        pagedEntries.size < filtered.size && currentListSize > 0 && lastVisible >= currentListSize - 3
-                    }
-                }
-                LaunchedEffect(key1 = shouldLoadMore) {
-                    if (shouldLoadMore) {
-                        visibleCount += AppTraceConstants.DEFAULT_PAGE_SIZE
-                    }
-                }
+                AutoPrefetchOnScrollEffect(
+                    listState = listState,
+                    loadedCount = currentListSize,
+                    hasMore = pagedEntries.size < filtered.size,
+                    onLoadMore = { visibleCount += AppTraceConstants.DEFAULT_PAGE_SIZE },
+                )
 
                 if (filtered.isEmpty()) {
                     Box(

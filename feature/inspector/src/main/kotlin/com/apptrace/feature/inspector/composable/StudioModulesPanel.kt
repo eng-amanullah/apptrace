@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -87,10 +87,10 @@ internal fun StudioModulesPanel(
             HorizontalDivider(thickness = 1.dp, color = dividerColor)
         }
 
-        items(
+        itemsIndexed(
             items = knownSpecs,
-            key = { spec -> spec.key },
-        ) { spec ->
+            key = { index, spec -> "${spec.key}_$index" },
+        ) { _, spec ->
             val plugin = installedByKey[spec.key]
             val isInstalled = plugin != null
             val isEnabled = isInstalled && spec.key !in disabledKeys
@@ -240,6 +240,22 @@ internal fun StudioModulesPanel(
 @Composable
 private fun StudioModulesPanelLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        StudioModulesPanel(
+            knownSpecs = DeviceStudioRegistry.knownModules,
+            installedPlugins = emptyList(),
+            disabledKeys = emptySet(),
+            palette = LocalAppTracePalette.current,
+            onToggleEnabled = { _, _ -> },
+            onOpenPlugin = {},
+            onCopyDependency = {},
+        )
+    }
+}
+
+@Preview(name = "StudioModulesPanel — Dark", showBackground = true, widthDp = 390, heightDp = 640)
+@Composable
+private fun StudioModulesPanelDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         StudioModulesPanel(
             knownSpecs = DeviceStudioRegistry.knownModules,
             installedPlugins = emptyList(),

@@ -3,6 +3,8 @@ package com.apptrace.core.ui.permissions.overlay
 import android.content.Context
 import com.apptrace.core.ui.R
 
+import java.util.Locale
+
 /**
  * Localized manual navigation steps for different device manufacturers
  * when OS defaults to the general app list or App Details page.
@@ -19,6 +21,6 @@ object OverlayManualInstructionProvider {
             OemDetector.isHuawei() || OemDetector.isHonor() -> "Settings → Apps → Draw over other apps → %1\$s"
             else -> context.getString(R.string.apptrace_perm_overlay_guidance_android11)
         }
-        return String.format(template, appName)
+        return String.format(Locale.US, template, appName)
     }
 }

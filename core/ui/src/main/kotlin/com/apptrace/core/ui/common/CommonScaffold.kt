@@ -81,7 +81,7 @@ fun CommonScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val headerBg = if (palette.isDark) palette.surface else palette.primary
-    val headerFg = if (palette.isDark) palette.onSurface else palette.onPrimary
+    val headerFg = palette.headerIconTint
     val headerSubFg = if (palette.isDark) palette.onSurfaceVariant else palette.onPrimary.copy(alpha = 0.85f)
 
     SyncSystemBarIcons(

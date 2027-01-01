@@ -277,11 +277,11 @@ fun DetailMockTabContent(
                     enabled = !isMockToggleDisabled,
                     onCheckedChange = { checked ->
                         if (hasExistingMocks) {
-                            val target = if (checked) {
-                                endpointMocks.firstOrNull { !it.enabled } ?: endpointMocks.first()
+                            val target = (if (checked) {
+                                endpointMocks.firstOrNull { !it.enabled }
                             } else {
-                                endpointMocks.firstOrNull { it.enabled } ?: endpointMocks.first()
-                            }
+                                endpointMocks.firstOrNull { it.enabled }
+                            }) ?: endpointMocks.firstOrNull() ?: return@Switch
                             if (onRequestToggleRule != null) {
                                 onRequestToggleRule(target, checked)
                             } else {

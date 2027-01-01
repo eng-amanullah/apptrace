@@ -1,5 +1,7 @@
 package com.apptrace.logcat.utils
 
+import java.util.Locale
+
 data class LogcatEntry(
     val id: Long,
     val timestamp: String,
@@ -208,7 +210,7 @@ object LogcatParser {
                 entry.message.contains(other = q, ignoreCase = true)
             if (!queryOk) return@forEach
             counts["ALL"] = (counts["ALL"] ?: 0) + 1
-            val bucket = when (entry.level.uppercase(java.util.Locale.US)) {
+            val bucket = when (entry.level.uppercase(Locale.US)) {
                 "A", "F", "E" -> "E"
                 "W" -> "W"
                 "I" -> "I"

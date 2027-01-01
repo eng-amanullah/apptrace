@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.apptrace.domain.model.AppTraceThemeMode
+import java.util.Locale
 
 enum class AppTraceTone { SUCCESS, WARNING, INFO, ERROR }
 
@@ -53,6 +54,10 @@ data class AppTracePalette(
     val inverseSurface: Color = if (isDark) Color(0xFFE1E1EE) else Color(0xFF191B24),
     val inverseOnSurface: Color = if (isDark) Color(0xFF191B24) else Color(0xFFF7F8FC),
 ) {
+    /** Standard foreground tint for icons and text placed on the top app bar header. */
+    val headerIconTint: Color
+        get() = if (isDark) onSurface else onPrimary
+
     fun toneFg(tone: AppTraceTone): Color = when (tone) {
         AppTraceTone.SUCCESS -> success
         AppTraceTone.WARNING -> warning
@@ -67,7 +72,7 @@ data class AppTracePalette(
         AppTraceTone.ERROR -> errorSoft
     }
 
-    fun methodColor(method: String): Color = when (method.uppercase(java.util.Locale.US)) {
+    fun methodColor(method: String): Color = when (method.uppercase(Locale.US)) {
         "GET" -> info
         "POST" -> success
         "PUT", "PATCH" -> warning

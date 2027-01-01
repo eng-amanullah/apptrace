@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -41,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.AutoPrefetchOnScrollEffect
 import com.apptrace.core.ui.common.CommonCardListShimmer
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
@@ -128,21 +128,12 @@ fun MocksContent(
     val pagedGroups = remember(key1 = visibleGroups, key2 = visibleCount) {
         visibleGroups.take(n = visibleCount)
     }
-    val shouldLoadMore by remember(
-        key1 = listState,
-        key2 = pagedGroups.size,
-        key3 = visibleGroups.size
-    ) {
-        derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            pagedGroups.size < visibleGroups.size && lastVisible >= pagedGroups.size - 3
-        }
-    }
-    LaunchedEffect(key1 = shouldLoadMore) {
-        if (shouldLoadMore) {
-            visibleCount += AppTraceConstants.DEFAULT_PAGE_SIZE
-        }
-    }
+    AutoPrefetchOnScrollEffect(
+        listState = listState,
+        loadedCount = pagedGroups.size,
+        hasMore = pagedGroups.size < visibleGroups.size,
+        onLoadMore = { visibleCount += AppTraceConstants.DEFAULT_PAGE_SIZE },
+    )
 
     CommonScaffold(
         title = "Mocks",
@@ -203,7 +194,8 @@ fun MocksContent(
                             val canGroup = mockRules.groupBy { it.pathPattern.trim().lowercase(Locale.US) }.values.any { it.size > 1 }
                             val multiRuleGroups = visibleGroups.filter { it.size > 1 }
                             val anyExpanded = multiRuleGroups.isNotEmpty() && multiRuleGroups.any { group ->
-                                val key = group.first().pathPattern.trim().lowercase(Locale.US)
+                                val key = group.firstOrNull()?.pathPattern?.trim()?.lowercase(Locale.US)
+                                    ?: return@any false
                                 expandedOverrides[key] ?: group.any { it.enabled }
                             }
                             val isExpandEnabled = groupByEndpoint && (multiRuleGroups.isNotEmpty() || canGroup)
@@ -226,7 +218,8 @@ fun MocksContent(
                                     if (!isExpandEnabled) return@CommonStripIconButton
                                     val expandTarget = !anyExpanded
                                     multiRuleGroups.forEach { group ->
-                                        val key = group.first().pathPattern.trim().lowercase(Locale.US)
+                                        val key = group.firstOrNull()?.pathPattern?.trim()?.lowercase(Locale.US)
+                                            ?: return@forEach
                                         expandedOverrides[key] = expandTarget
                                     }
                                 },

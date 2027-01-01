@@ -64,7 +64,10 @@ internal fun RecompositionFilterRow(
                 horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
                 modifier = modifier,
             ) {
-                itemsIndexed(items = filters) { idx, filter ->
+                itemsIndexed(
+                    items = filters,
+                    key = { index, filter -> "${filter}_$index" },
+                ) { idx, filter ->
                     val count = filterCount(filter)
                     val active = activeFilter == filter
                     val color = stabilityAccentColor(filter = filter, palette = palette)

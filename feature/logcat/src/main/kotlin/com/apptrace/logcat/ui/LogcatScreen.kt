@@ -36,7 +36,7 @@ fun LogcatScreen(
     val packageName = remember(key1 = context) { context.packageName }
     val pid = remember { Process.myPid() }
     val entries by LogcatBuffer.entries.collectAsState()
-    var activeLevel by remember { mutableStateOf(value = LogcatParser.LEVELS.first()) }
+    var activeLevel by remember { mutableStateOf(value = LogcatParser.LEVELS.firstOrNull() ?: LogcatParser.LEVELS[0]) }
     var pendingClearIds by remember { mutableStateOf(value = emptySet<Long>()) }
     var showClearConfirm by remember { mutableStateOf(value = false) }
 

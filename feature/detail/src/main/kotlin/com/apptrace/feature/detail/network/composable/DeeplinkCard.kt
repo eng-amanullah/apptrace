@@ -39,6 +39,7 @@ import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.inspector.mvi.InspectorIntent
+import java.util.Locale
 
 /**
  * Card rendering a single detected deeplink with scheme badge, target label, URI payload,
@@ -115,7 +116,7 @@ internal fun DeeplinkCard(
                     color = badgeBg,
                 ) {
                     Text(
-                        text = "${deeplink.scheme.lowercase(java.util.Locale.US)}://",
+                        text = "${deeplink.scheme.lowercase(Locale.US)}://",
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
                         fontFamily = FontFamily.Monospace,

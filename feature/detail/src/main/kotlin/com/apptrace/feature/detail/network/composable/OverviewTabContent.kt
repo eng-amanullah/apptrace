@@ -49,6 +49,7 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.utils.PreviewSampleData
+import java.util.Locale
 
 fun LazyListScope.overviewTabContent(
     log: NetworkLog,
@@ -371,8 +372,8 @@ fun LazyListScope.overviewTabContent(
 
     item {
         val traceHeaders = (log.requestHeaders.entries + log.responseHeaders.entries)
-            .filter { it.key.lowercase(java.util.Locale.US) in AppTraceConstants.CORRELATION_HEADER_KEYS }
-            .distinctBy { it.key.lowercase(java.util.Locale.US) to it.value }
+            .filter { it.key.lowercase(Locale.US) in AppTraceConstants.CORRELATION_HEADER_KEYS }
+            .distinctBy { it.key.lowercase(Locale.US) to it.value }
 
         CommonCard(
             title = stringResource(id = R.string.apptrace_detail_connection_title),

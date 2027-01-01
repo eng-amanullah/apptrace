@@ -64,7 +64,10 @@ internal fun LifecycleFilterRow(
                 horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
                 modifier = modifier,
             ) {
-                itemsIndexed(items = events) { idx, event ->
+                itemsIndexed(
+                    items = events,
+                    key = { index, event -> "${event}_$index" },
+                ) { idx, event ->
                     val count = eventCount(event)
                     val active = activeEvent == event
                     val color = eventAccentColor(event = event, palette = palette)

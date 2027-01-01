@@ -6,7 +6,9 @@ package com.apptrace.core.common.constants
 object AppTraceConstants {
     const val DEFAULT_MAX_LOGS = 500
     const val DEFAULT_PAGE_SIZE = 100
-    const val DB_TABLE_PAGE_SIZE = 20
+    const val DEFAULT_PAGE_PREFETCH_THRESHOLD = 50
+    const val DB_TABLE_PAGE_SIZE = 100
+    const val PREFERENCE_DETAILS_MAX_INLINE_LINES = 8
     const val DEFAULT_MAX_BODY_LENGTH = Int.MAX_VALUE
     const val DEFAULT_ANR_THRESHOLD_MS = 180_000L
     const val SLOW_REQUEST_THRESHOLD_MS = 1_000L
@@ -14,7 +16,7 @@ object AppTraceConstants {
     const val DEFAULT_MOCK_STATUS_CODE = 200
     const val LARGE_JSON_PRETTY_PRINT_LIMIT_CHARS = 50_000
     const val ASYNC_JSON_SYNC_THRESHOLD_CHARS = 2_048
-    const val JSON_TREE_PAGE_SIZE = 50
+    const val JSON_TREE_PAGE_SIZE = 100
     const val JSON_TREE_OBJECT_ARRAY_SAMPLE_SIZE = 32
     const val JSON_TREE_SCROLL_PREFETCH_ITEMS = 12
     const val JSON_TREE_CACHE_MAX_STRONG_ENTRIES = 8

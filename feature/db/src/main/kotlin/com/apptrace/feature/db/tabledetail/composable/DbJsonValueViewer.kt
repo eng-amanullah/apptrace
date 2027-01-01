@@ -30,6 +30,7 @@ import com.apptrace.core.ui.components.CommonJsonViewerHeader
 import com.apptrace.core.ui.components.CommonJsonViewerMode
 import com.apptrace.core.ui.components.CompactJsonTreeIndex
 import com.apptrace.core.ui.components.CompactJsonTreeParser
+import com.apptrace.core.ui.components.rememberCompactJsonSummary
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -70,21 +71,7 @@ internal fun DbJsonValueViewer(
             overrides = overridesSnapshot,
         )
     }
-    val rootSummary = if (compactIndex.nodeCount > 0) {
-        val isRootObj = compactIndex.isObject(index = 0)
-        val rootCount = compactIndex.childCount(index = 0)
-        val isRootObjArray = !isRootObj && compactIndex.isObjectArray(index = 0)
-        when {
-            isRootObj && rootCount == 1 -> stringResource(id = R.string.apptrace_json_key_singular)
-            isRootObj -> stringResource(id = R.string.apptrace_db_keys_count, rootCount)
-            isRootObjArray && rootCount == 1 -> stringResource(id = R.string.apptrace_json_object_singular)
-            isRootObjArray -> stringResource(id = R.string.apptrace_json_objects_count, rootCount)
-            rootCount == 1 -> stringResource(id = R.string.apptrace_json_item_singular)
-            else -> stringResource(id = R.string.apptrace_db_items_count, rootCount)
-        }
-    } else {
-        null
-    }
+    val rootSummary = rememberCompactJsonSummary(index = compactIndex)
     val title = when {
         headerLabel != null && rootSummary != null -> "$headerLabel • $rootSummary"
         headerLabel != null -> headerLabel
@@ -142,6 +129,7 @@ internal fun DbJsonValueViewer(
                         defaultCollapsed = defaultCollapsed,
                         collapsedOverrides = collapsedOverrides,
                         palette = palette,
+                        useMaxHeightCap = false,
                         onCopy = { onCopy() },
                         modifier = cardModifier,
                     )

@@ -1,6 +1,5 @@
 package com.apptrace.feature.webview.ui
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.apptrace.domain.model.MockRule
@@ -11,9 +10,9 @@ import com.apptrace.feature.webview.contract.WebViewToolkitEffect
 import com.apptrace.feature.webview.contract.WebViewToolkitEvent
 import com.apptrace.feature.webview.contract.WebViewToolkitState
 import com.apptrace.feature.webview.engine.WebViewAutomationRunner
-import com.apptrace.feature.webview.engine.WebViewCompatibilityAnalyzer
 import com.apptrace.feature.webview.engine.WebViewDiagnosticExporter
 import com.apptrace.feature.webview.engine.WebViewRegistry
+import com.apptrace.feature.webview.model.WebViewCompatibilityReport
 import com.apptrace.feature.webview.model.WebViewConsoleEntry
 import com.apptrace.feature.webview.model.WebViewDomNode
 import com.apptrace.feature.webview.model.WebViewMockRuleMeta
@@ -141,19 +140,22 @@ class WebViewToolkitViewModel : ViewModel() {
         }
     }
 
-    fun onEvent(event: WebViewToolkitEvent, context: Context? = null) {
+    fun onEvent(
+        event: WebViewToolkitEvent,
+        compatibilityReportProvider: (() -> WebViewCompatibilityReport)? = null,
+    ) {
         when (event) {
             is WebViewToolkitEvent.SelectMainTab -> {
                 _state.update { it.copy(selectedMainTab = event.tab) }
-                if (event.tab == WebViewMainTab.TOOLS && context != null && _state.value.compatibilityReport == null) {
-                    refreshCompatibility(context)
+                if (event.tab == WebViewMainTab.TOOLS && compatibilityReportProvider != null && _state.value.compatibilityReport == null) {
+                    refreshCompatibility(compatibilityReportProvider)
                 }
             }
             is WebViewToolkitEvent.SelectInspectorTab -> _state.update { it.copy(selectedInspectorTab = event.tab) }
             is WebViewToolkitEvent.SelectToolSection -> {
                 _state.update { it.copy(selectedToolSection = event.section) }
-                if (event.section == WebViewToolSection.COMPATIBILITY && context != null) {
-                    refreshCompatibility(context)
+                if (event.section == WebViewToolSection.COMPATIBILITY && compatibilityReportProvider != null) {
+                    refreshCompatibility(compatibilityReportProvider)
                 }
             }
             is WebViewToolkitEvent.SelectSession -> {
@@ -261,7 +263,7 @@ class WebViewToolkitViewModel : ViewModel() {
                 _state.update { it.copy(lastAutomationResult = result) }
             }
             WebViewToolkitEvent.RefreshCompatibility -> {
-                if (context != null) refreshCompatibility(context)
+                if (compatibilityReportProvider != null) refreshCompatibility(compatibilityReportProvider)
             }
             WebViewToolkitEvent.OpenSandbox -> _state.update { it.copy(showSandboxSheet = true) }
             WebViewToolkitEvent.CloseSandbox -> _state.update { it.copy(showSandboxSheet = false) }
@@ -292,8 +294,8 @@ class WebViewToolkitViewModel : ViewModel() {
         }
     }
 
-    private fun refreshCompatibility(context: Context) {
-        val report = WebViewCompatibilityAnalyzer.analyze(context = context)
+    private fun refreshCompatibility(provider: () -> WebViewCompatibilityReport) {
+        val report = provider()
         _state.update { it.copy(compatibilityReport = report) }
     }
 

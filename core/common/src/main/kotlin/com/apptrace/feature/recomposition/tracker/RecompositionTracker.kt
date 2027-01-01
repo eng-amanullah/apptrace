@@ -56,7 +56,7 @@ object RecompositionTracker {
     fun startVisit(visitId: String, startedAtMillis: Long = System.currentTimeMillis()) {
         synchronized(lock) {
             if (activeVisitId == visitId) return
-            if (activeVisitId != null) finishVisitLocked(activeVisitId!!, startedAtMillis)
+            activeVisitId?.let { currentId -> finishVisitLocked(currentId, startedAtMillis) }
             activeVisitId = visitId
             activeStartedAtMillis = startedAtMillis
         }
