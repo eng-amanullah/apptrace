@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.BoxWithConstraints
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -143,144 +144,213 @@ fun SampleAppContent(
         containerColor = palette.background,
         modifier = Modifier.fillMaxSize(),
     ) { innerPadding ->
-        HorizontalPager(
-            state = pagerState,
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues = innerPadding),
-        ) { pageIndex ->
-            val category = categories[pageIndex]
-            val groupedCases = remember(category, allCases) {
-                SampleTestCatalog.casesFor(category = category)
-                    .groupBy { it.category }
-                    .entries
-                    .toList()
-            }
-            val tabTotal = remember(category, allCases) {
-                SampleTestCatalog.countFor(category = category)
-            }
+        ) {
+            val isTablet = maxWidth >= 640.dp
 
-            LazyColumn(
-                contentPadding = PaddingValues(all = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(space = 14.dp),
+            HorizontalPager(
+                state = pagerState,
                 modifier = Modifier.fillMaxSize(),
-            ) {
-                item(key = "sample_kpis_${category.key}") {
-                    SampleKpiGrid(
-                        totalCount = tabTotal,
-                        passedCount = passedCount,
-                        errorCount = errorCount,
-                        palette = palette,
-                        onInspectClick = onOpenInspector,
-                    )
+            ) { pageIndex ->
+                val category = categories[pageIndex]
+                val groupedCases = remember(category, allCases) {
+                    SampleTestCatalog.casesFor(category = category)
+                        .groupBy { it.category }
+                        .entries
+                        .toList()
+                }
+                val tabTotal = remember(category, allCases) {
+                    SampleTestCatalog.countFor(category = category)
                 }
 
-                items(
-                    items = groupedCases,
-                    key = { (groupCategory, _) -> "sec_${category.key}_${groupCategory.key}" },
-                ) { (groupCategory, cases) ->
-                    Surface(
-                        shape = RoundedCornerShape(size = 8.dp),
-                        color = palette.surface,
-                        border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(space = 8.dp),
-                            modifier = Modifier.padding(all = 12.dp),
-                        ) {
-                            Text(
-                                text = sectionHeaderTitle(category = groupCategory, count = cases.size),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.onSurfaceVariant,
-                            )
+                LazyColumn(
+                    contentPadding = PaddingValues(all = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(space = 14.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    item(key = "sample_kpis_${category.key}") {
+                        SampleKpiGrid(
+                            totalCount = tabTotal,
+                            passedCount = passedCount,
+                            errorCount = errorCount,
+                            palette = palette,
+                            onInspectClick = onOpenInspector,
+                        )
+                    }
 
-                            cases.forEachIndexed { index, spec ->
-                                if (index > 0) {
-                                    HorizontalDivider(
-                                        thickness = 1.dp,
-                                        color = palette.outlineVariant.copy(alpha = 0.4f),
-                                    )
+                    if (isTablet && groupedCases.size > 1) {
+                        item(key = "sample_grouped_grid_${category.key}") {
+                            val leftCases = groupedCases.filterIndexed { index, _ -> index % 2 == 0 }
+                            val rightCases = groupedCases.filterIndexed { index, _ -> index % 2 != 0 }
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(space = 14.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(space = 14.dp),
+                                    modifier = Modifier.weight(weight = 1f),
+                                ) {
+                                    leftCases.forEach { (groupCategory, cases) ->
+                                        SampleCategoryGroupCard(
+                                            groupCategory = groupCategory,
+                                            cases = cases,
+                                            palette = palette,
+                                            onRunCase = { spec ->
+                                                consoleOutput = "[RUNNING] ${spec.badge} • ${spec.title}"
+                                                onRunCase(spec) { ok, message ->
+                                                    if (ok) passedCount += 1 else errorCount += 1
+                                                    consoleOutput = message
+                                                }
+                                            },
+                                        )
+                                    }
                                 }
-                                val (badgeFg, badgeBg) = badgeColors(tone = spec.tone, palette = palette)
-                                SampleTestCaseRow(
-                                    badge = spec.badge,
-                                    badgeFg = badgeFg,
-                                    badgeBg = badgeBg,
-                                    title = spec.title,
-                                    subtitle = spec.subtitle,
-                                    palette = palette,
-                                    actionLabel = spec.actionLabel,
-                                    onRun = {
-                                        consoleOutput = "[RUNNING] ${spec.badge} • ${spec.title}"
-                                        onRunCase(spec) { ok, message ->
-                                            if (ok) {
-                                                passedCount += 1
-                                            } else {
-                                                errorCount += 1
-                                            }
-                                            consoleOutput = message
-                                        }
-                                    },
-                                )
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(space = 14.dp),
+                                    modifier = Modifier.weight(weight = 1f),
+                                ) {
+                                    rightCases.forEach { (groupCategory, cases) ->
+                                        SampleCategoryGroupCard(
+                                            groupCategory = groupCategory,
+                                            cases = cases,
+                                            palette = palette,
+                                            onRunCase = { spec ->
+                                                consoleOutput = "[RUNNING] ${spec.badge} • ${spec.title}"
+                                                onRunCase(spec) { ok, message ->
+                                                    if (ok) passedCount += 1 else errorCount += 1
+                                                    consoleOutput = message
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
                             }
                         }
+                    } else {
+                        items(
+                            items = groupedCases,
+                            key = { (groupCategory, _) -> "sec_${category.key}_${groupCategory.key}" },
+                        ) { (groupCategory, cases) ->
+                            SampleCategoryGroupCard(
+                                groupCategory = groupCategory,
+                                cases = cases,
+                                palette = palette,
+                                onRunCase = { spec ->
+                                    consoleOutput = "[RUNNING] ${spec.badge} • ${spec.title}"
+                                    onRunCase(spec) { ok, message ->
+                                        if (ok) passedCount += 1 else errorCount += 1
+                                        consoleOutput = message
+                                    }
+                                },
+                            )
+                        }
                     }
-                }
 
-                item(key = "sample_console_${category.key}") {
-                    Surface(
-                        shape = RoundedCornerShape(size = 8.dp),
-                        color = palette.surfaceContainerLow,
-                        border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-                            modifier = Modifier.padding(all = 12.dp),
+                    item(key = "sample_console_${category.key}") {
+                        Surface(
+                            shape = RoundedCornerShape(size = 8.dp),
+                            color = palette.surfaceContainerLow,
+                            border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                modifier = Modifier.fillMaxWidth(),
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+                                modifier = Modifier.padding(all = 12.dp),
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(size = 8.dp)
-                                            .background(
-                                                color = if (isRunningAll) palette.warning else palette.success,
-                                                shape = CircleShape,
-                                            ),
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(size = 8.dp)
+                                                .background(
+                                                    color = if (isRunningAll) palette.warning else palette.success,
+                                                    shape = CircleShape,
+                                                ),
+                                        )
+                                        Text(
+                                            text = "SDK Event Console",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = palette.onSurface,
+                                        )
+                                    }
                                     Text(
-                                        text = "SDK Event Console",
-                                        fontSize = 12.sp,
+                                        text = "View Feed →",
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = palette.onSurface,
+                                        color = palette.primary,
+                                        modifier = Modifier.clickable { onOpenInspector() },
                                     )
                                 }
                                 Text(
-                                    text = "View Feed →",
+                                    text = consoleOutput,
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = palette.primary,
-                                    modifier = Modifier.clickable { onOpenInspector() },
+                                    fontFamily = FontFamily.Monospace,
+                                    color = palette.onSurfaceVariant,
                                 )
                             }
-                            Text(
-                                text = consoleOutput,
-                                fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
-                                color = palette.onSurfaceVariant,
-                            )
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SampleCategoryGroupCard(
+    groupCategory: SampleCategory,
+    cases: List<SampleTestCaseSpec>,
+    palette: AppTracePalette,
+    onRunCase: (SampleTestCaseSpec) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(size = 8.dp),
+        color = palette.surface,
+        border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+            modifier = Modifier.padding(all = 12.dp),
+        ) {
+            Text(
+                text = sectionHeaderTitle(category = groupCategory, count = cases.size),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.onSurfaceVariant,
+            )
+
+            cases.forEachIndexed { index, spec ->
+                if (index > 0) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = palette.outlineVariant.copy(alpha = 0.4f),
+                    )
+                }
+                val (badgeFg, badgeBg) = badgeColors(tone = spec.tone, palette = palette)
+                SampleTestCaseRow(
+                    badge = spec.badge,
+                    badgeFg = badgeFg,
+                    badgeBg = badgeBg,
+                    title = spec.title,
+                    subtitle = spec.subtitle,
+                    palette = palette,
+                    actionLabel = spec.actionLabel,
+                    onRun = { onRunCase(spec) },
+                )
             }
         }
     }
@@ -306,7 +376,8 @@ private fun badgeColors(tone: SampleBadgeTone, palette: AppTracePalette): Pair<C
         SampleBadgeTone.NEUTRAL -> palette.onSurfaceVariant to palette.surfaceContainerLow
     }
 
-@Preview(name = "SampleAppContent — Light", showBackground = true, widthDp = 390, heightDp = 844)
+@Preview(name = "Phone — Light", showBackground = true, widthDp = 390, heightDp = 844)
+@Preview(name = "Tablet — Light", showBackground = true, widthDp = 840, heightDp = 1024)
 @Composable
 private fun SampleAppContentLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
@@ -320,7 +391,8 @@ private fun SampleAppContentLightPreview() {
     }
 }
 
-@Preview(name = "SampleAppContent — Dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Preview(name = "Phone — Dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Preview(name = "Tablet — Dark", showBackground = true, widthDp = 840, heightDp = 1024)
 @Composable
 private fun SampleAppContentDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {

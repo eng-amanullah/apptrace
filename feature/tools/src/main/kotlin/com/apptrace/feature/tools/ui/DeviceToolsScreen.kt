@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,10 +25,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
-import com.apptrace.core.ui.theme.AppTraceTheme
-import com.apptrace.core.ui.theme.LocalAppTracePalette
-import com.apptrace.domain.model.AppTraceThemeMode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -41,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -53,11 +51,15 @@ import com.apptrace.core.ui.common.CommonTextField
 import com.apptrace.core.ui.common.CommonWarningBottomSheet
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
+import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.tools.devtools.AppFileBrowser
 import com.apptrace.feature.tools.devtools.BackgroundJobsRegistry
 import com.apptrace.feature.tools.devtools.BugSnapshotBuilder
+import com.apptrace.feature.tools.devtools.DeviceEnvSnapshot
 import com.apptrace.feature.tools.devtools.DeviceInfoCollector
-import com.apptrace.feature.inspector.mvi.InspectorIntent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,6 +69,7 @@ import kotlinx.coroutines.withContext
  * - Device & Build Environment snapshot with one-tap report copy
  * - Deeplink / URI launcher with recent history
  * - Quick App Info & Clear Cache actions
+ * - Adaptive multi-column grid layout on tablet/desktop displays (`maxWidth >= 640.dp`).
  */
 @Composable
 fun DeviceToolsScreen(
@@ -94,284 +97,111 @@ fun DeviceToolsScreen(
         showScrollJumpControls = false,
         listState = listState,
     ) {
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(all = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(space = 16.dp),
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .background(color = palette.background),
         ) {
-        // 1. Device & Build Info
-        item(key = "device_info_card") {
-            Surface(
-                shape = RoundedCornerShape(size = 12.dp),
-                color = palette.surface,
-                border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(all = 14.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = stringResource(id = R.string.apptrace_tools_device_info_section),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = palette.onSurfaceVariant,
-                            letterSpacing = 0.6.sp,
-                        )
-                        TextButton(
-                            onClick = {
-                                onIntent(
-                                    InspectorIntent.CopyText(
-                                        label = deviceReportLabel,
-                                        text = snapshot.toReportText(),
-                                    ),
-                                )
-                            },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                        ) {
-                            Text(
-                                text = stringResource(id = R.string.apptrace_leaks_copy_report),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.primary,
-                            )
-                        }
-                    }
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = palette.outlineVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                    SelectionContainer {
-                        Column(verticalArrangement = Arrangement.spacedBy(space = 6.dp)) {
-                            snapshot.entries.forEach { (label, value) ->
-                                Row(
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(
-                                        text = label,
-                                        fontSize = 12.sp,
-                                        color = palette.onSurfaceVariant,
-                                        modifier = Modifier.padding(end = 12.dp),
-                                    )
-                                    Text(
-                                        text = value,
-                                        fontSize = 12.sp,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.Medium,
-                                        color = palette.onSurface,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+            val isTablet = maxWidth >= 640.dp
 
-        // 2. Deeplink Launcher
-        item(key = "deeplink_card") {
-            Surface(
-                shape = RoundedCornerShape(size = 12.dp),
-                color = palette.surface,
-                border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(space = 10.dp),
-                    modifier = Modifier.padding(all = 14.dp),
+            if (isTablet) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(space = 16.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(all = 16.dp),
                 ) {
-                    Text(
-                        text = stringResource(id = R.string.apptrace_tools_deeplink_section),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.onSurfaceVariant,
-                        letterSpacing = 0.6.sp,
-                    )
-                    CommonTextField(
-                        value = deeplinkInput,
-                        onValueChange = { deeplinkInput = it },
-                        placeholder = stringResource(id = R.string.apptrace_tools_deeplink_placeholder),
-                        palette = palette,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    val normalizedDeeplink = remember(key1 = deeplinkInput) {
-                        DeviceInfoCollector.normalizeDeeplink(deeplinkInput)
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(space = 16.dp),
+                        modifier = Modifier.weight(weight = 1f),
+                    ) {
+                        DeviceInfoCard(
+                            snapshot = snapshot,
+                            deviceReportLabel = deviceReportLabel,
+                            palette = palette,
+                            onIntent = onIntent,
+                        )
+                        DeeplinkCard(
+                            deeplinkInput = deeplinkInput,
+                            onValueChange = { deeplinkInput = it },
+                            recentLinks = recentLinks,
+                            palette = palette,
+                        )
+                        QuickActionsCard(
+                            palette = palette,
+                            isClearingCache = isClearingCache,
+                            snapshot = snapshot,
+                            bugSnapshotSubject = bugSnapshotSubject,
+                            onShowClearCache = { showClearCacheConfirm = true },
+                            onShowRestart = { showRestartConfirm = true },
+                            onIntent = onIntent,
+                        )
+                        FileBrowserSection(palette = palette, refreshKey = cacheRefreshVersion)
                     }
-                    CommonButton(
-                        text = stringResource(id = R.string.apptrace_tools_deeplink_launch),
-                        palette = palette,
-                        enabled = normalizedDeeplink != null,
-                        onClick = {
-                            val normalized = normalizedDeeplink ?: return@CommonButton
-                            runCatching {
-                                val intent = Intent(Intent.ACTION_VIEW, normalized.toUri()).apply {
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                }
-                                context.startActivity(intent)
-                                if (normalized !in recentLinks) {
-                                    recentLinks.add(0, normalized)
-                                    if (recentLinks.size > 5) recentLinks.removeAt(recentLinks.lastIndex)
-                                }
-                            }.onFailure { err ->
-                                AppTraceMessageBus.show(
-                                    text = context.getString(
-                                        R.string.apptrace_tools_deeplink_error,
-                                        err.message.orEmpty(),
-                                    ),
-                                    isLong = true,
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (recentLinks.isNotEmpty()) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(state = rememberScrollState()),
-                        ) {
-                            recentLinks.forEach { link ->
-                                Surface(
-                                    shape = RoundedCornerShape(size = 8.dp),
-                                    color = palette.surface,
-                                    border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
-                                    modifier = Modifier.clickable { deeplinkInput = link },
-                                ) {
-                                    Text(
-                                        text = link,
-                                        fontSize = 11.sp,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = palette.onSurface,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    )
-                                }
-                            }
-                        }
+
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(space = 16.dp),
+                        modifier = Modifier.weight(weight = 1f),
+                    ) {
+                        FeatureFlagsSection(palette = palette)
+                        LayoutInspectorSection(palette = palette, onIntent = onIntent)
+                        BackgroundJobsSection(palette = palette)
                     }
                 }
-            }
-        }
-
-        // 3. Quick App Actions
-        item(key = "app_actions_card") {
-            Surface(
-                shape = RoundedCornerShape(size = 12.dp),
-                color = palette.surface,
-                border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(space = 8.dp),
-                    modifier = Modifier.padding(all = 14.dp),
+            } else {
+                LazyColumn(
+                    state = listState,
+                    contentPadding = PaddingValues(all = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(space = 16.dp),
+                    modifier = Modifier.fillMaxSize(),
                 ) {
-                    Text(
-                        text = stringResource(id = R.string.apptrace_tools_quick_actions_section),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.onSurfaceVariant,
-                        letterSpacing = 0.6.sp,
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        CommonButton(
-                            text = stringResource(id = R.string.apptrace_tools_app_info),
+                    item(key = "device_info_card") {
+                        DeviceInfoCard(
+                            snapshot = snapshot,
+                            deviceReportLabel = deviceReportLabel,
                             palette = palette,
-                            containerColor = palette.surfaceContainer,
-                            contentColor = palette.onSurface,
-                            onClick = {
-                                runCatching {
-                                    val intent = Intent(
-                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        Uri.fromParts("package", context.packageName, null),
-                                    ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-                                    context.startActivity(intent)
-                                }
-                            },
-                            modifier = Modifier.weight(weight = 1f),
-                        )
-                        CommonButton(
-                            text = stringResource(
-                                id = if (isClearingCache) {
-                                    R.string.apptrace_tools_clearing_cache
-                                } else {
-                                    R.string.apptrace_tools_clear_cache
-                                },
-                            ),
-                            palette = palette,
-                            enabled = !isClearingCache,
-                            containerColor = palette.errorSoft,
-                            contentColor = palette.error,
-                            onClick = { showClearCacheConfirm = true },
-                            modifier = Modifier.weight(weight = 1f),
+                            onIntent = onIntent,
                         )
                     }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        CommonButton(
-                            text = stringResource(id = R.string.apptrace_tools_bug_snapshot),
+
+                    item(key = "deeplink_card") {
+                        DeeplinkCard(
+                            deeplinkInput = deeplinkInput,
+                            onValueChange = { deeplinkInput = it },
+                            recentLinks = recentLinks,
                             palette = palette,
-                            onClick = {
-                                val md = BugSnapshotBuilder.buildMarkdown(
-                                    deviceSnapshot = snapshot,
-                                    logs = BugSnapshotBuilder.logsProvider(),
-                                    events = BugSnapshotBuilder.eventsProvider(),
-                                    jobs = BackgroundJobsRegistry.jobs.value,
-                                )
-                                onIntent(
-                                    InspectorIntent.ShareFile(
-                                        subject = bugSnapshotSubject,
-                                        fileName = "apptrace-bug-snapshot.md",
-                                        mimeType = AppTraceConstants.MIME_MARKDOWN,
-                                        content = md,
-                                    ),
-                                )
-                            },
-                            modifier = Modifier.weight(weight = 1f),
                         )
-                        CommonButton(
-                            text = stringResource(id = R.string.apptrace_tools_restart_app),
+                    }
+
+                    item(key = "app_actions_card") {
+                        QuickActionsCard(
                             palette = palette,
-                            containerColor = palette.warningSoft,
-                            contentColor = palette.warning,
-                            onClick = { showRestartConfirm = true },
-                            modifier = Modifier.weight(weight = 1f),
+                            isClearingCache = isClearingCache,
+                            snapshot = snapshot,
+                            bugSnapshotSubject = bugSnapshotSubject,
+                            onShowClearCache = { showClearCacheConfirm = true },
+                            onShowRestart = { showRestartConfirm = true },
+                            onIntent = onIntent,
                         )
+                    }
+
+                    item(key = "file_browser_card") {
+                        FileBrowserSection(palette = palette, refreshKey = cacheRefreshVersion)
+                    }
+
+                    item(key = "feature_flags_card") {
+                        FeatureFlagsSection(palette = palette)
+                    }
+
+                    item(key = "layout_inspector_card") {
+                        LayoutInspectorSection(palette = palette, onIntent = onIntent)
+                    }
+
+                    item(key = "background_jobs_card") {
+                        BackgroundJobsSection(palette = palette)
                     }
                 }
             }
-        }
-
-        // 4. File & Cache Browser
-        item(key = "file_browser_card") {
-            FileBrowserSection(palette = palette, refreshKey = cacheRefreshVersion)
-        }
-
-        // 5. Feature Flag / Config Overrides
-        item(key = "feature_flags_card") {
-            FeatureFlagsSection(palette = palette)
-        }
-
-        // 6. Layout Hierarchy Snapshot
-        item(key = "layout_inspector_card") {
-            LayoutInspectorSection(palette = palette, onIntent = onIntent)
-        }
-
-        // 7. Background Jobs
-        item(key = "background_jobs_card") {
-            BackgroundJobsSection(palette = palette)
-        }
         }
     }
 
@@ -438,7 +268,277 @@ fun DeviceToolsScreen(
     }
 }
 
-@Preview(name = "DeviceToolsScreen — Light", showBackground = true, widthDp = 390, heightDp = 760)
+@Composable
+private fun DeviceInfoCard(
+    snapshot: DeviceEnvSnapshot,
+    deviceReportLabel: String,
+    palette: AppTracePalette,
+    onIntent: (InspectorIntent) -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(size = 12.dp),
+        color = palette.surface,
+        border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(all = 14.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(id = R.string.apptrace_tools_device_info_section),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.onSurfaceVariant,
+                    letterSpacing = 0.6.sp,
+                )
+                TextButton(
+                    onClick = {
+                        onIntent(
+                            InspectorIntent.CopyText(
+                                label = deviceReportLabel,
+                                text = snapshot.toReportText(),
+                            ),
+                        )
+                    },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.apptrace_leaks_copy_report),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.primary,
+                    )
+                }
+            }
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = palette.outlineVariant.copy(alpha = 0.6f),
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            SelectionContainer {
+                Column(verticalArrangement = Arrangement.spacedBy(space = 6.dp)) {
+                    snapshot.entries.forEach { (label, value) ->
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 12.sp,
+                                color = palette.onSurfaceVariant,
+                                modifier = Modifier.padding(end = 12.dp),
+                            )
+                            Text(
+                                text = value,
+                                fontSize = 12.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Medium,
+                                color = palette.onSurface,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeeplinkCard(
+    deeplinkInput: String,
+    onValueChange: (String) -> Unit,
+    recentLinks: List<String>,
+    palette: AppTracePalette,
+) {
+    val context = LocalContext.current
+    val normalizedDeeplink = remember(key1 = deeplinkInput) {
+        DeviceInfoCollector.normalizeDeeplink(deeplinkInput)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(size = 12.dp),
+        color = palette.surface,
+        border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(space = 10.dp),
+            modifier = Modifier.padding(all = 14.dp),
+        ) {
+            Text(
+                text = stringResource(id = R.string.apptrace_tools_deeplink_section),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.onSurfaceVariant,
+                letterSpacing = 0.6.sp,
+            )
+            CommonTextField(
+                value = deeplinkInput,
+                onValueChange = onValueChange,
+                placeholder = stringResource(id = R.string.apptrace_tools_deeplink_placeholder),
+                palette = palette,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            CommonButton(
+                text = stringResource(id = R.string.apptrace_tools_deeplink_launch),
+                palette = palette,
+                enabled = normalizedDeeplink != null,
+                onClick = {
+                    val normalized = normalizedDeeplink ?: return@CommonButton
+                    runCatching {
+                        val intent = Intent(Intent.ACTION_VIEW, normalized.toUri()).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        context.startActivity(intent)
+                    }.onFailure { err ->
+                        AppTraceMessageBus.show(
+                            text = context.getString(
+                                R.string.apptrace_tools_deeplink_error,
+                                err.message.orEmpty(),
+                            ),
+                            isLong = true,
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (recentLinks.isNotEmpty()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(state = rememberScrollState()),
+                ) {
+                    recentLinks.forEach { link ->
+                        Surface(
+                            shape = RoundedCornerShape(size = 8.dp),
+                            color = palette.surface,
+                            border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+                            modifier = Modifier.clickable { onValueChange(link) },
+                        ) {
+                            Text(
+                                text = link,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                color = palette.onSurface,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickActionsCard(
+    palette: AppTracePalette,
+    isClearingCache: Boolean,
+    snapshot: DeviceEnvSnapshot,
+    bugSnapshotSubject: String,
+    onShowClearCache: () -> Unit,
+    onShowRestart: () -> Unit,
+    onIntent: (InspectorIntent) -> Unit,
+) {
+    val context = LocalContext.current
+
+    Surface(
+        shape = RoundedCornerShape(size = 12.dp),
+        color = palette.surface,
+        border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+            modifier = Modifier.padding(all = 14.dp),
+        ) {
+            Text(
+                text = stringResource(id = R.string.apptrace_tools_quick_actions_section),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.onSurfaceVariant,
+                letterSpacing = 0.6.sp,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                CommonButton(
+                    text = stringResource(id = R.string.apptrace_tools_app_info),
+                    palette = palette,
+                    containerColor = palette.surfaceContainer,
+                    contentColor = palette.onSurface,
+                    onClick = {
+                        runCatching {
+                            val intent = Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", context.packageName, null),
+                            ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                            context.startActivity(intent)
+                        }
+                    },
+                    modifier = Modifier.weight(weight = 1f),
+                )
+                CommonButton(
+                    text = stringResource(
+                        id = if (isClearingCache) {
+                            R.string.apptrace_tools_clearing_cache
+                        } else {
+                            R.string.apptrace_tools_clear_cache
+                        },
+                    ),
+                    palette = palette,
+                    enabled = !isClearingCache,
+                    containerColor = palette.errorSoft,
+                    contentColor = palette.error,
+                    onClick = onShowClearCache,
+                    modifier = Modifier.weight(weight = 1f),
+                )
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                CommonButton(
+                    text = stringResource(id = R.string.apptrace_tools_bug_snapshot),
+                    palette = palette,
+                    onClick = {
+                        val md = BugSnapshotBuilder.buildMarkdown(
+                            deviceSnapshot = snapshot,
+                            logs = BugSnapshotBuilder.logsProvider(),
+                            events = BugSnapshotBuilder.eventsProvider(),
+                            jobs = BackgroundJobsRegistry.jobs.value,
+                        )
+                        onIntent(
+                            InspectorIntent.ShareFile(
+                                subject = bugSnapshotSubject,
+                                fileName = "apptrace-bug-snapshot.md",
+                                mimeType = AppTraceConstants.MIME_MARKDOWN,
+                                content = md,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.weight(weight = 1f),
+                )
+                CommonButton(
+                    text = stringResource(id = R.string.apptrace_tools_restart_app),
+                    palette = palette,
+                    containerColor = palette.warningSoft,
+                    contentColor = palette.warning,
+                    onClick = onShowRestart,
+                    modifier = Modifier.weight(weight = 1f),
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Phone — Light", showBackground = true, widthDp = 390, heightDp = 760)
+@Preview(name = "Tablet — Light", showBackground = true, widthDp = 840, heightDp = 760)
 @Composable
 private fun DeviceToolsScreenLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
@@ -446,7 +546,8 @@ private fun DeviceToolsScreenLightPreview() {
     }
 }
 
-@Preview(name = "DeviceToolsScreen — Dark", showBackground = true, widthDp = 390, heightDp = 760)
+@Preview(name = "Phone — Dark", showBackground = true, widthDp = 390, heightDp = 760)
+@Preview(name = "Tablet — Dark", showBackground = true, widthDp = 840, heightDp = 760)
 @Composable
 private fun DeviceToolsScreenDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
