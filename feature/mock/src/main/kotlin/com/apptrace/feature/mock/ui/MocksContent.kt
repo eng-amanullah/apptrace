@@ -3,7 +3,9 @@ package com.apptrace.feature.mock.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -248,25 +250,31 @@ fun MocksContent(
                     color = palette.outlineVariant.copy(alpha = 0.6f),
                 )
 
-            LazyColumn(
-                state = listState,
-                contentPadding = if (groupByEndpoint) {
-                    PaddingValues(vertical = 8.dp)
-                } else {
-                    PaddingValues(all = 0.dp)
-                },
-                verticalArrangement = if (groupByEndpoint) {
-                    Arrangement.spacedBy(space = 8.dp)
-                } else {
-                    Arrangement.Top
-                },
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .weight(weight = 1f)
-                    .background(
-                        color = if (groupByEndpoint) palette.background else palette.surface,
-                    ),
+                    .weight(weight = 1f),
             ) {
+                val isTablet = this.maxWidth >= 640.dp
+
+                LazyColumn(
+                    state = listState,
+                    contentPadding = if (groupByEndpoint) {
+                        PaddingValues(vertical = 8.dp)
+                    } else {
+                        PaddingValues(all = 0.dp)
+                    },
+                    verticalArrangement = if (groupByEndpoint) {
+                        Arrangement.spacedBy(space = 8.dp)
+                    } else {
+                        Arrangement.Top
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            color = if (groupByEndpoint) palette.background else palette.surface,
+                        ),
+                ) {
 
             if (visibleGroups.isEmpty() && isLoading && searchQuery.isBlank()) {
                 item(key = "mock_loading_shimmer") {
@@ -379,7 +387,8 @@ fun MocksContent(
             }
         }
     }
-    }
+}
+}
 
     if (showDeleteConfirm && selectedRuleIds.isNotEmpty()) {
         val count = selectedRuleIds.size
